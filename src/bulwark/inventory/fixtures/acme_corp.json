@@ -1,0 +1,984 @@
+[
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "airgapped",
+    "hostname": "acme-ot-historian-01",
+    "ip": "10.90.0.11",
+    "maintenance_window": "0 4 1 * *",
+    "os": "Red Hat Enterprise Linux 8.9",
+    "owner_team": "platform-engineering",
+    "revenue_dependency_usd_per_hour": 7200.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssh",
+        "cpe_vendor": "openbsd",
+        "name": "OpenSSH",
+        "version": "8.2"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "pci"
+    ],
+    "decommission_date": null,
+    "exposure": "internet",
+    "hostname": "acme-edge-fw-01",
+    "ip": "203.0.113.2",
+    "maintenance_window": "0 3 * * 0",
+    "os": "Cisco ASA Software 9.12.4",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 120000.0,
+    "software": [
+      {
+        "cpe_part": "o",
+        "cpe_product": "adaptive_security_appliance_software",
+        "cpe_vendor": "cisco",
+        "name": "Cisco ASA Software",
+        "version": "9.12.4"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "pci"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-pci-cardproc-01",
+    "ip": "10.20.30.40",
+    "maintenance_window": "0 4 1 * *",
+    "os": "Red Hat Enterprise Linux 9.3",
+    "owner_team": "payments",
+    "revenue_dependency_usd_per_hour": 91000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "mysql",
+        "cpe_vendor": "oracle",
+        "name": "MySQL",
+        "version": "8.0.28"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-analytics-batch-01",
+    "ip": "10.20.30.41",
+    "maintenance_window": "0 2 * * *",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "data-platform",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "postgresql",
+        "cpe_vendor": "postgresql",
+        "name": "PostgreSQL",
+        "version": "14.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internet",
+    "hostname": "acme-web-public-01",
+    "ip": "203.0.113.20",
+    "maintenance_window": "0 2 * * *",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "http_server",
+        "cpe_vendor": "apache",
+        "name": "Apache HTTP Server",
+        "version": "2.4.49"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-web-internal-01",
+    "ip": "10.20.31.20",
+    "maintenance_window": "0 2 * * *",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "http_server",
+        "cpe_vendor": "apache",
+        "name": "Apache HTTP Server",
+        "version": "2.4.49"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-mon-zabbix-01",
+    "ip": "10.20.32.15",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Debian GNU/Linux 11",
+    "owner_team": "corporate-it",
+    "revenue_dependency_usd_per_hour": 4800.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "zabbix",
+        "cpe_vendor": "zabbix",
+        "name": "Zabbix",
+        "version": "5.0.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "sox"
+    ],
+    "decommission_date": "2026-06-17",
+    "exposure": "dmz",
+    "hostname": "acme-legacy-crm-01",
+    "ip": "198.51.100.77",
+    "maintenance_window": "unscheduled",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "corporate-it",
+    "revenue_dependency_usd_per_hour": 48000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "confluence_server",
+        "cpe_vendor": "atlassian",
+        "name": "Atlassian Confluence Server",
+        "version": "7.13.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [
+      "sox"
+    ],
+    "decommission_date": "2027-07-25",
+    "exposure": "internal",
+    "hostname": "acme-app-01",
+    "ip": "10.20.0.10",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Debian GNU/Linux 11",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "http_server",
+        "cpe_vendor": "apache",
+        "name": "Apache HTTP Server",
+        "version": "2.4.49"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci"
+    ],
+    "decommission_date": null,
+    "exposure": "dmz",
+    "hostname": "acme-api-02",
+    "ip": "198.51.100.11",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-db-03",
+    "ip": "10.20.2.12",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": 91000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "postgresql",
+        "cpe_vendor": "postgresql",
+        "name": "PostgreSQL",
+        "version": "14.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "dmz",
+    "hostname": "acme-cache-04",
+    "ip": "198.51.100.13",
+    "maintenance_window": "unscheduled",
+    "os": "Red Hat Enterprise Linux 8.9",
+    "owner_team": "payments",
+    "revenue_dependency_usd_per_hour": 7200.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "redis",
+        "cpe_vendor": "redis",
+        "name": "Redis",
+        "version": "6.2.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-file-05",
+    "ip": "10.20.4.14",
+    "maintenance_window": "0 2 * * *",
+    "os": "Windows Server 2019",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 900.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "samba",
+        "cpe_vendor": "samba",
+        "name": "Samba",
+        "version": "4.13.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-ci-06",
+    "ip": "10.20.5.15",
+    "maintenance_window": "0 23 15 * *",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 62500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "jenkins",
+        "cpe_vendor": "jenkins",
+        "name": "Jenkins",
+        "version": "2.319"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci",
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-search-07",
+    "ip": "10.20.6.16",
+    "maintenance_window": "0 4 1 * *",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "elasticsearch",
+        "cpe_vendor": "elastic",
+        "name": "Elasticsearch",
+        "version": "7.10.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci",
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-proxy-08",
+    "ip": "10.20.7.17",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Amazon Linux 2",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssl",
+        "cpe_vendor": "openssl",
+        "name": "OpenSSL",
+        "version": "1.0.1f"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-wiki-09",
+    "ip": "10.20.8.18",
+    "maintenance_window": "0 4 1 * *",
+    "os": "Windows Server 2022",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": 48000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "confluence_server",
+        "cpe_vendor": "atlassian",
+        "name": "Atlassian Confluence Server",
+        "version": "7.13.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internet",
+    "hostname": "acme-jump-10",
+    "ip": "203.0.113.19",
+    "maintenance_window": "0 23 15 * *",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": 62500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssh",
+        "cpe_vendor": "openbsd",
+        "name": "OpenSSH",
+        "version": "8.2"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-app-11",
+    "ip": "10.20.10.20",
+    "maintenance_window": "0 2 * * *",
+    "os": "Red Hat Enterprise Linux 9.3",
+    "owner_team": "platform-engineering",
+    "revenue_dependency_usd_per_hour": 48000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "http_server",
+        "cpe_vendor": "apache",
+        "name": "Apache HTTP Server",
+        "version": "2.4.49"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": "2026-12-23",
+    "exposure": "internal",
+    "hostname": "acme-api-12",
+    "ip": "10.20.11.21",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Red Hat Enterprise Linux 8.9",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 4800.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "dmz",
+    "hostname": "acme-db-13",
+    "ip": "198.51.100.22",
+    "maintenance_window": "unscheduled",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": 7200.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "postgresql",
+        "cpe_vendor": "postgresql",
+        "name": "PostgreSQL",
+        "version": "14.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-cache-14",
+    "ip": "10.20.13.23",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "redis",
+        "cpe_vendor": "redis",
+        "name": "Redis",
+        "version": "6.2.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-file-15",
+    "ip": "10.20.14.24",
+    "maintenance_window": "unscheduled",
+    "os": "Windows Server 2022",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 900.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "samba",
+        "cpe_vendor": "samba",
+        "name": "Samba",
+        "version": "4.13.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-ci-16",
+    "ip": "10.20.15.25",
+    "maintenance_window": "0 3 * * 0",
+    "os": "Red Hat Enterprise Linux 9.3",
+    "owner_team": "corporate-it",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "jenkins",
+        "cpe_vendor": "jenkins",
+        "name": "Jenkins",
+        "version": "2.319"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-search-17",
+    "ip": "10.20.16.26",
+    "maintenance_window": "unscheduled",
+    "os": "Red Hat Enterprise Linux 9.3",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "elasticsearch",
+        "cpe_vendor": "elastic",
+        "name": "Elasticsearch",
+        "version": "7.10.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "dmz",
+    "hostname": "acme-proxy-18",
+    "ip": "198.51.100.27",
+    "maintenance_window": "0 2 * * *",
+    "os": "Amazon Linux 2",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssl",
+        "cpe_vendor": "openssl",
+        "name": "OpenSSL",
+        "version": "1.0.1f"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "hipaa"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-wiki-19",
+    "ip": "10.20.18.28",
+    "maintenance_window": "0 3 * * 0",
+    "os": "Windows Server 2022",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 48000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "confluence_server",
+        "cpe_vendor": "atlassian",
+        "name": "Atlassian Confluence Server",
+        "version": "7.13.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "hipaa"
+    ],
+    "decommission_date": null,
+    "exposure": "dmz",
+    "hostname": "acme-jump-20",
+    "ip": "198.51.100.29",
+    "maintenance_window": "0 3 * * 0",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "data-platform",
+    "revenue_dependency_usd_per_hour": 450.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssh",
+        "cpe_vendor": "openbsd",
+        "name": "OpenSSH",
+        "version": "8.2"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-app-21",
+    "ip": "10.20.20.30",
+    "maintenance_window": "0 2 * * *",
+    "os": "Debian GNU/Linux 11",
+    "owner_team": "payments",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "http_server",
+        "cpe_vendor": "apache",
+        "name": "Apache HTTP Server",
+        "version": "2.4.49"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-api-22",
+    "ip": "10.20.21.31",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Red Hat Enterprise Linux 8.9",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": 900.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [],
+    "decommission_date": "2026-11-19",
+    "exposure": "internal",
+    "hostname": "acme-db-23",
+    "ip": "10.20.22.32",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Amazon Linux 2",
+    "owner_team": "data-platform",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "postgresql",
+        "cpe_vendor": "postgresql",
+        "name": "PostgreSQL",
+        "version": "14.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-cache-24",
+    "ip": "10.20.23.33",
+    "maintenance_window": "0 23 15 * *",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 48000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "redis",
+        "cpe_vendor": "redis",
+        "name": "Redis",
+        "version": "6.2.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [
+      "hipaa"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-file-25",
+    "ip": "10.20.24.34",
+    "maintenance_window": "0 2 * * *",
+    "os": "Windows Server 2019",
+    "owner_team": "customer-web",
+    "revenue_dependency_usd_per_hour": 7200.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "samba",
+        "cpe_vendor": "samba",
+        "name": "Samba",
+        "version": "4.13.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci"
+    ],
+    "decommission_date": null,
+    "exposure": "internet",
+    "hostname": "acme-ci-26",
+    "ip": "203.0.113.35",
+    "maintenance_window": "0 2 * * *",
+    "os": "Debian GNU/Linux 11",
+    "owner_team": "platform-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "jenkins",
+        "cpe_vendor": "jenkins",
+        "name": "Jenkins",
+        "version": "2.319"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-search-27",
+    "ip": "10.20.26.36",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Red Hat Enterprise Linux 9.3",
+    "owner_team": "platform-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "elasticsearch",
+        "cpe_vendor": "elastic",
+        "name": "Elasticsearch",
+        "version": "7.10.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "critical",
+    "compliance_scopes": [
+      "hipaa"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-proxy-28",
+    "ip": "10.20.27.37",
+    "maintenance_window": "0 3 * * 0",
+    "os": "Ubuntu 22.04.4 LTS",
+    "owner_team": "network-engineering",
+    "revenue_dependency_usd_per_hour": 120000.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssl",
+        "cpe_vendor": "openssl",
+        "name": "OpenSSL",
+        "version": "1.0.1f"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [
+      "pci",
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-wiki-29",
+    "ip": "10.20.28.38",
+    "maintenance_window": "0 4 1 * *",
+    "os": "Windows Server 2019",
+    "owner_team": "platform-engineering",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "confluence_server",
+        "cpe_vendor": "atlassian",
+        "name": "Atlassian Confluence Server",
+        "version": "7.13.0"
+      }
+    ]
+  },
+  {
+    "business_tier": "important",
+    "compliance_scopes": [
+      "hipaa"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-jump-30",
+    "ip": "10.20.29.39",
+    "maintenance_window": "0 1 * * 6",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "data-platform",
+    "revenue_dependency_usd_per_hour": 11500.0,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "openssh",
+        "cpe_vendor": "openbsd",
+        "name": "OpenSSH",
+        "version": "8.2"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci",
+      "sox"
+    ],
+    "decommission_date": null,
+    "exposure": "internal",
+    "hostname": "acme-app-31",
+    "ip": "10.20.30.40",
+    "maintenance_window": "0 4 1 * *",
+    "os": "Ubuntu 20.04.6 LTS",
+    "owner_team": "platform-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "http_server",
+        "cpe_vendor": "apache",
+        "name": "Apache HTTP Server",
+        "version": "2.4.49"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  },
+  {
+    "business_tier": "standard",
+    "compliance_scopes": [
+      "pci"
+    ],
+    "decommission_date": null,
+    "exposure": "internet",
+    "hostname": "acme-api-32",
+    "ip": "203.0.113.41",
+    "maintenance_window": "0 3 * * 0",
+    "os": "Amazon Linux 2",
+    "owner_team": "security-engineering",
+    "revenue_dependency_usd_per_hour": null,
+    "software": [
+      {
+        "cpe_part": "a",
+        "cpe_product": "nginx",
+        "cpe_vendor": "f5",
+        "name": "nginx",
+        "version": "1.20.0"
+      },
+      {
+        "cpe_part": "a",
+        "cpe_product": "log4j",
+        "cpe_vendor": "apache",
+        "name": "Apache Log4j",
+        "version": "2.14.1"
+      }
+    ]
+  }
+]

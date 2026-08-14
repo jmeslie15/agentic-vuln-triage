@@ -1,0 +1,31 @@
+"""Assessment and prioritization: pure arithmetic, no model, no I/O.
+
+Every function in this package is deterministic, total, and unit-tested. None
+of them calls a language model, and none of them ever will. A model that is
+asked to do arithmetic will sometimes get it wrong, will get it wrong
+differently on each run, and cannot be regression-tested — which makes it the
+worst possible place to put the numbers a remediation decision rests on.
+
+The division of labour for the rest of the system: this layer computes, and the
+model explains what was computed and argues about what it means.
+"""
+
+from bulwark.scoring.effort import (
+    EffortEstimate,
+    RemediationType,
+    classify_remediation,
+    estimate_effort,
+)
+from bulwark.scoring.exposure import reachability_multiplier
+from bulwark.scoring.risk import RiskBreakdown, assess, rank
+
+__all__ = [
+    "EffortEstimate",
+    "RemediationType",
+    "RiskBreakdown",
+    "assess",
+    "classify_remediation",
+    "estimate_effort",
+    "rank",
+    "reachability_multiplier",
+]

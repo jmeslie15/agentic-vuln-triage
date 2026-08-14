@@ -1,0 +1,412 @@
+"""Command-line entry point.
+
+    uv run python -m bulwark.cli triage --inventory <path>
+
+The output is designed so that a reader can disagree with it. Every row shows
+the factors that produced its position, not just the number they produced, and
+the footer states what the run was working from and what it deliberately set
+aside. A ranking that cannot be argued with is a ranking that cannot be
+trusted.
+
+There is no model in this code path. Everything printed here is arithmetic over
+public data and a local file.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from collections import Counter, defaultdict
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from bulwark.config import Settings, get_settings
+from bulwark.correlate.match import CorrelatedFinding, CorrelationResult, correlate
+from bulwark.ingest import epss, kev, nvd
+from bulwark.ingest.cache import DiskCache, FeedClient, FeedError, build_client
+from bulwark.ingest.models import CVERecord
+from bulwark.inventory.loader import InventoryError, load_inventory
+from bulwark.inventory.schema import Asset
+from bulwark.scoring.effort import EffortEstimate, estimate_effort
+from bulwark.scoring.risk import RiskBreakdown, rank
+
+app = typer.Typer(
+    name="bulwark",
+    help="Identify, assess and prioritize known vulnerabilities for a supplied environment.",
+    add_completion=False,
+    no_args_is_help=True,
+)
+
+#: Width used when output is not going to a terminal. Rich falls back to 80
+#: columns when it cannot measure the destination, which silently crushes the
+#: ranking table into unreadable slivers the moment anyone pipes the output into
+#: a file or a code review. The ranking is the artefact; it has to survive being
+#: redirected.
+_NON_TERMINAL_WIDTH = 190
+
+console = Console(width=None if sys.stdout.isatty() else _NON_TERMINAL_WIDTH)
+error_console = Console(stderr=True)
+
+#: Rows that would otherwise print as "0.00" get this instead, so that
+#: "vanishingly small" is visually distinct from "we have no number".
+_NEGLIGIBLE = "<0.01"
+
+
+def _distinct_product_cpes(assets: list[Asset]) -> list[str]:
+    """Every distinct product in the estate, as a version-less CPE string.
+
+    Version-less on purpose. The request asks NVD for a product's whole
+    published history; deciding whether the installed version falls inside any
+    given CVE's affected range is done locally, by the correlation layer, from
+    each record's own applicability statements. NVD narrows what it sends us,
+    it does not decide what we report.
+    """
+    return sorted(
+        {service.to_cpe23_any_version() for asset in assets for service in asset.software}
+    )
+
+
+def _gather_intelligence(
+    assets: list[Asset],
+    *,
+    client: FeedClient,
+    settings: Settings,
+    refresh: bool,
+) -> tuple[list[CVERecord], list[Any], list[Any]]:
+    """Retrieve every feed the run needs, cache-first."""
+    cve_records = nvd.fetch(
+        settings.triage_cve_floor_date,
+        client=client,
+        cpe_names=_distinct_product_cpes(assets),
+        refresh=refresh,
+        settings=settings,
+    )
+    kev_entries = kev.fetch(
+        settings.triage_cve_floor_date,
+        client=client,
+        refresh=refresh,
+        settings=settings,
+    )
+    epss_scores = epss.fetch(
+        datetime.now(UTC).date() - timedelta(days=settings.epss_max_staleness_days),
+        client=client,
+        cve_ids={record.cve_id for record in cve_records},
+        refresh=refresh,
+        settings=settings,
+    )
+    return cve_records, kev_entries, epss_scores
+
+
+def _effort_by_cve(
+    scored: list[tuple[CorrelatedFinding, RiskBreakdown]],
+    settings: Settings,
+) -> dict[str, EffortEstimate]:
+    """Estimate remediation effort once per CVE, across every host it touches.
+
+    Per CVE rather than per row: upgrading a package is one piece of work
+    whether it lands on one host or nine, and charging the full cost to every
+    row would make widely deployed software look untouchable.
+    """
+    assets_by_cve: dict[str, list[Asset]] = defaultdict(list)
+    cve_by_id: dict[str, CVERecord] = {}
+    for finding, _ in scored:
+        assets_by_cve[finding.cve.cve_id].append(finding.asset)
+        cve_by_id[finding.cve.cve_id] = finding.cve
+
+    return {
+        cve_id: estimate_effort(cve_by_id[cve_id], assets, settings)
+        for cve_id, assets in assets_by_cve.items()
+    }
+
+
+def _format_small(value: float) -> str:
+    """Render a factor, distinguishing "tiny" from "zero"."""
+    if value == 0.0:
+        return "0"
+    return _NEGLIGIBLE if value < 0.01 else f"{value:.2f}"
+
+
+def _build_table(
+    rows: list[tuple[CorrelatedFinding, RiskBreakdown]],
+    efforts: dict[str, EffortEstimate],
+) -> Table:
+    """Render the ranking, with every factor that produced it beside it."""
+    table = Table(
+        title="Triage ranking — CVE to asset pairs, highest priority first",
+        title_style="bold",
+        header_style="bold",
+        row_styles=["", "dim"],
+        expand=False,
+    )
+    table.add_column("#", justify="right", no_wrap=True)
+    table.add_column("CVE", no_wrap=True)
+    table.add_column("Asset", no_wrap=True)
+    table.add_column("Service", no_wrap=True)
+    table.add_column("Exposure", no_wrap=True)
+    table.add_column("CVSS", justify="right", no_wrap=True)
+    table.add_column("EPSS", justify="right", no_wrap=True)
+    table.add_column("KEV", justify="center", no_wrap=True)
+    table.add_column("Reach", justify="right", no_wrap=True)
+    table.add_column("Biz", justify="right", no_wrap=True)
+    table.add_column("Risk", justify="right", no_wrap=True)
+    table.add_column("Fix", no_wrap=True)
+    table.add_column("Hrs", justify="right", no_wrap=True)
+
+    for position, (finding, breakdown) in enumerate(rows, start=1):
+        effort = efforts[breakdown.cve_id]
+        business = breakdown.business_weight * breakdown.compliance_multiplier
+        table.add_row(
+            str(position),
+            breakdown.cve_id,
+            breakdown.hostname,
+            f"{finding.service.name} {finding.service.version}",
+            breakdown.exposure,
+            f"{breakdown.cvss_base_score:.1f}",
+            _format_small(breakdown.epss_probability),
+            "yes" if breakdown.in_kev else "-",
+            f"{breakdown.reachability:.2f}",
+            f"{business:.2f}",
+            f"{breakdown.composite:.2f}",
+            effort.remediation_type.value.replace("_", " "),
+            f"{effort.total_hours:.1f}",
+        )
+    return table
+
+
+def _snapshot_line(cache: DiskCache) -> str:
+    """State how old each feed's data is, rather than implying it is fresh."""
+    parts: list[str] = []
+    for source in ("nvd", "kev", "epss"):
+        fetched = cache.last_fetched(source)
+        parts.append(f"{source.upper()} {fetched.date().isoformat() if fetched else 'not cached'}")
+    return "  ·  ".join(parts)
+
+
+def _print_footer(
+    result: CorrelationResult,
+    *,
+    shown: int,
+    total: int,
+    cache: DiskCache,
+    settings: Settings,
+) -> None:
+    """Say what the run was working from, and what it set aside."""
+    console.print()
+    console.print(f"[bold]Feed snapshots[/bold]  {_snapshot_line(cache)}")
+    console.print(
+        f"[bold]Coverage[/bold]  {result.assets_considered} assets assessed  ·  "
+        f"{total} CVE-to-asset pairs identified  ·  showing top {shown}"
+    )
+
+    if result.excluded_assets:
+        console.print()
+        console.print("[bold yellow]Held out as a data-quality question[/bold yellow]")
+        for excluded in result.excluded_assets:
+            console.print(f"  · {excluded.hostname}: {excluded.reason}")
+
+    if result.ambiguous:
+        console.print()
+        hosts = sorted({entry.hostname for entry in result.ambiguous})
+        offenders = Counter(entry.offending_version for entry in result.ambiguous)
+        console.print(
+            f"[bold yellow]Version comparisons declined[/bold yellow]  "
+            f"{len(result.ambiguous)} across {len(hosts)} host(s). The parser refused to order "
+            f"these version strings rather than guess, so these pairs are unresolved, not safe."
+        )
+        for offending, count in offenders.most_common(5):
+            console.print(f"  · {offending!r} ({count})")
+
+    if result.unscored_cve_ids:
+        console.print()
+        console.print(
+            f"[bold yellow]Unscored by NVD[/bold yellow]  {len(result.unscored_cve_ids)} CVE(s) "
+            f"carry no CVSS v3.1 metrics and rank at the bottom on severity 0.0. "
+            f"That is missing data, not evidence of harmlessness."
+        )
+
+    console.print()
+    console.print(
+        "[dim]Scores are an ordering heuristic, not an estimate of loss. "
+        "No language model was involved in producing this ranking. "
+        f"Assessed as of {settings.inventory_as_of_date.isoformat()}.[/dim]"
+    )
+
+
+def _as_json(
+    rows: list[tuple[CorrelatedFinding, RiskBreakdown]],
+    efforts: dict[str, EffortEstimate],
+    result: CorrelationResult,
+    cache: DiskCache,
+) -> str:
+    """Render the same run as JSON, for anything downstream of the terminal."""
+    payload: dict[str, Any] = {
+        "feed_snapshots": {
+            source: (lambda f: f.isoformat() if f else None)(cache.last_fetched(source))
+            for source in ("nvd", "kev", "epss")
+        },
+        "assets_assessed": result.assets_considered,
+        "pairs_identified": len(result.findings),
+        "excluded_assets": [
+            {"hostname": e.hostname, "reason": e.reason} for e in result.excluded_assets
+        ],
+        "ambiguous_versions": [
+            {
+                "hostname": a.hostname,
+                "service": a.service_name,
+                "installed_version": a.installed_version,
+                "cve_id": a.cve_id,
+                "offending_version": a.offending_version,
+                "reason": a.reason,
+            }
+            for a in result.ambiguous
+        ],
+        "unscored_cve_ids": list(result.unscored_cve_ids),
+        "ranking": [
+            {
+                "rank": position,
+                "cve_id": breakdown.cve_id,
+                "hostname": breakdown.hostname,
+                "service": f"{finding.service.name} {finding.service.version}",
+                "exposure": breakdown.exposure,
+                "business_tier": breakdown.business_tier,
+                "cvss_base_score": breakdown.cvss_base_score,
+                "epss_probability": breakdown.epss_probability,
+                "in_kev": breakdown.in_kev,
+                "exploitation_probability": breakdown.exploitation_probability,
+                "reachability": breakdown.reachability,
+                "business_weight": breakdown.business_weight,
+                "compliance_multiplier": breakdown.compliance_multiplier,
+                "composite_risk": breakdown.composite,
+                "remediation_type": efforts[breakdown.cve_id].remediation_type.value,
+                "effort_hours": efforts[breakdown.cve_id].total_hours,
+                "evidence": {
+                    "cpe_criteria": finding.evidence.cpe_criteria,
+                    "reason": finding.evidence.reason,
+                },
+            }
+            for position, (finding, breakdown) in enumerate(rows, start=1)
+        ],
+    }
+    return json.dumps(payload, indent=2, sort_keys=True)
+
+
+@app.command()
+def triage(
+    inventory: Annotated[
+        Path,
+        typer.Option(
+            "--inventory",
+            "-i",
+            help="Path to a local inventory JSON file. Local paths only.",
+            exists=False,
+        ),
+    ],
+    top: Annotated[
+        int | None,
+        typer.Option("--top", "-n", help="Rows to print. Omit for the configured default."),
+    ] = None,
+    refresh: Annotated[
+        bool,
+        typer.Option("--refresh", help="Bypass the cache and refetch every feed."),
+    ] = False,
+    output_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON instead of a table."),
+    ] = False,
+) -> None:
+    """Rank the CVE-to-asset pairs in an inventory by composite risk."""
+    settings = get_settings()
+    row_limit = top if top is not None else settings.triage_default_row_limit
+
+    try:
+        assets = load_inventory(inventory)
+    except InventoryError as exc:
+        error_console.print(f"[bold red]Inventory error[/bold red]\n{exc}")
+        raise typer.Exit(code=2) from exc
+
+    cache = DiskCache(settings.cache_dir)
+    with build_client(settings) as http_client:
+        client = FeedClient(client=http_client, cache=cache, settings=settings)
+        try:
+            cve_records, kev_entries, epss_scores = _gather_intelligence(
+                assets, client=client, settings=settings, refresh=refresh
+            )
+        except FeedError as exc:
+            error_console.print(f"[bold red]Feed error[/bold red]\n{exc}")
+            raise typer.Exit(code=3) from exc
+
+    result = correlate(
+        assets,
+        cve_records,
+        kev_entries=kev_entries,
+        epss_scores=epss_scores,
+        settings=settings,
+    )
+    scored = rank(result.findings, settings)
+    efforts = _effort_by_cve(scored, settings)
+    rows = scored[:row_limit]
+
+    if output_json:
+        console.print_json(_as_json(rows, efforts, result, cache))
+        return
+
+    console.print(_build_table(rows, efforts))
+    _print_footer(
+        result,
+        shown=len(rows),
+        total=len(scored),
+        cache=cache,
+        settings=settings,
+    )
+
+
+@app.command()
+def inventory_summary(
+    inventory: Annotated[
+        Path,
+        typer.Option("--inventory", "-i", help="Path to a local inventory JSON file."),
+    ],
+) -> None:
+    """Describe an inventory without touching any feed.
+
+    Useful on its own, and useful as the first thing to run when a triage
+    result looks wrong: most surprising rankings turn out to be a surprising
+    inventory.
+    """
+    settings = get_settings()
+    try:
+        assets = load_inventory(inventory)
+    except InventoryError as exc:
+        error_console.print(f"[bold red]Inventory error[/bold red]\n{exc}")
+        raise typer.Exit(code=2) from exc
+
+    as_of: date = settings.inventory_as_of_date
+    table = Table(title=f"{inventory.name} — {len(assets)} assets", header_style="bold")
+    table.add_column("Exposure")
+    table.add_column("Assets", justify="right")
+    table.add_column("Regulated", justify="right")
+    table.add_column("Past decommission", justify="right")
+
+    for tier in ("internet", "dmz", "internal", "airgapped"):
+        in_tier = [a for a in assets if a.exposure == tier]
+        table.add_row(
+            tier,
+            str(len(in_tier)),
+            str(sum(1 for a in in_tier if a.is_regulated)),
+            str(sum(1 for a in in_tier if a.is_decommissioned(as_of))),
+        )
+
+    console.print(table)
+    console.print(
+        f"[dim]Distinct products: {len(_distinct_product_cpes(assets))}  ·  "
+        f"as of {as_of.isoformat()}[/dim]"
+    )
+
+
+if __name__ == "__main__":
+    app()

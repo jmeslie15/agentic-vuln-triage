@@ -1,0 +1,135 @@
+[project]
+name = "bulwark"
+version = "0.1.0"
+description = "Identifies which known vulnerabilities threaten a specific environment, and reasons about which ones to fix first."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+
+# Bounds here declare intent; `uv.lock` is committed and pins the entire
+# resolved tree, transitive dependencies included, to exact versions. That is
+# what makes a cold clone reproducible.
+dependencies = [
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.5,<3",
+    "httpx>=0.27,<0.29",
+    "typer>=0.12,<0.20",
+    "rich>=13.8,<15",
+]
+
+[project.scripts]
+bulwark = "bulwark.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+    "pytest-cov>=5.0,<8",
+    "hypothesis>=6.112,<7",
+    "respx>=0.21,<0.23",
+    "mypy>=1.11,<2",
+    "ruff>=0.6,<0.16",
+    "pre-commit>=3.8,<5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bulwark"]
+
+# --------------------------------------------------------------------------
+# ruff
+# --------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import sorting
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "A",    # builtin shadowing
+    "C4",   # comprehensions
+    "DTZ",  # naive datetime usage — reproducibility depends on this
+    "PTH",  # prefer pathlib
+    "SIM",  # simplify
+    "RUF",  # ruff-specific
+    "ANN",  # missing type annotations
+    "D",    # docstrings
+    "S",    # bandit security rules
+]
+ignore = [
+    "D203",  # conflicts with D211 (blank line before class docstring)
+    "D213",  # conflicts with D212 (multi-line summary position)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+known-first-party = ["bulwark"]
+known-local-folder = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, take fixtures without annotating every one, and name their
+# intent in the test name rather than in a docstring that would repeat it.
+"tests/**" = [
+    "S101",   # assert is the point
+    "D100",   # module docstring
+    "D101",   # docstring on a test class
+    "D102",   # docstring on a test method
+    "D103",   # docstring on a test function
+    "D104",   # docstring on the tests package
+    "ANN001", # annotations on fixture parameters
+    "ANN201", # return annotation on a test
+]
+
+# --------------------------------------------------------------------------
+# mypy
+# --------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+strict = true
+warn_unreachable = true
+enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
+
+# --------------------------------------------------------------------------
+# pytest
+# --------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+]
+# The scoring layer is what every later claim is judged against, so its coverage
+# is gated rather than merely measured:
+#
+#   uv run pytest tests/unit --cov=src/bulwark/scoring --cov-fail-under=100
+#
+# Deliberately not in `addopts`. Putting it there gates every invocation,
+# including `pytest tests/unit/test_cpe.py`, which then fails for the wholly
+# unrelated reason that one file does not exercise the scoring package. A check
+# that cries wolf on a normal workflow is a check people learn to bypass. The
+# gate belongs in the pipeline; wiring it there is M7's job.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/bulwark"]
+
+[tool.coverage.report]
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    'if __name__ == "__main__":',
+]

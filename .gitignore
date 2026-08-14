@@ -1,0 +1,27 @@
+# Environments and secrets
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Bulwark's on-disk intelligence cache. The layout is stable and a snapshot is
+# committed as eval golden data in M3, but the working cache stays untracked.
+var/cache/
+
+# macOS
+.DS_Store
