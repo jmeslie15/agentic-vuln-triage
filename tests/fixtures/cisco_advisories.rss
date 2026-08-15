@@ -1,0 +1,1820 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+  <!-- I2R 9899 -->
+  
+    
+    <title>Cisco Security Advisory</title>
+    
+  
+   
+   
+    
+    
+    
+    <link>http://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml</link>
+    
+    <description>
+    	
+    </description>
+    <language>en-us</language>
+    <copyright>
+         1992-2010 Cisco Systems, Inc. All rights reserved.
+    </copyright>
+    <category>Cisco Security Advisory</category> 
+    <generator>
+    	Cisco Systems, Inc.
+    </generator>
+    <atom:link href="http://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml" rel="self" type="application/rss+xml" ></atom:link>
+    <ttl>15</ttl>
+
+    
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Advance Notification for Publication of August 19, 2026, Security Advisories</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-LDquvx5d?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Advance%20Notification%20for%20Publication%20of%20August%2019,%202026,%20Security%20Advisories%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;On August 19, 2026, the Cisco Product Security Incident Response Team (PSIRT) will publish advisories to disclose security vulnerability information along with fixed software releases for the following Cisco products:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;BroadWorks&lt;/li&gt;
+&lt;li&gt;Crosswork&lt;/li&gt;
+&lt;li&gt;Industrial Ethernet 1000 Series Switches&lt;/li&gt;
+&lt;li&gt;Packaged Contact Center Enterprise and&amp;nbsp;Unified Contact Center Enterprise&lt;/li&gt;
+&lt;li&gt;RoomOS&lt;/li&gt;
+&lt;li&gt;Secure Workload&lt;/li&gt;
+&lt;li&gt;Unified Intelligence Center&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;To fully remediate vulnerabilities to be disclosed on August 19, 2026, Cisco strongly recommends that customers upgrade to the fixed software indicated in the advisories.&lt;/p&gt;
+&lt;p&gt;For more information about changes in Cisco PSIRT vulnerability disclosure, see &lt;a href=&#034;https://blogs.cisco.com/security/strengthening-the-foundation-a-predictable-customer-focused-response-to-ai-accelerated-vulnerability-discovery&#034;&gt;Strengthening the Foundation: A Predictable, Customer-Focused Response to AI-Accelerated Vulnerability Discovery&lt;/a&gt;.&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Informational
+		    
+		    
+         </description>
+          
+		  <pubDate>2026-08-14 19:21:24.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-LDquvx5d</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>ClamAV Vulnerabilities Affecting Cisco Products: August 2026</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-WuuvVd26?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=ClamAV%20Vulnerabilities%20Affecting%20Cisco%20Products:%20August%202026%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in ClamAV could allow a remote attacker to cause a denial of service (DoS) condition, interrupting scanning operations.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;For additional information on these vulnerabilities in ClamAV, see the &lt;a href=&#034;https://blog.clamav.net/2026/08/clamav-154-and-146-security-patch.html&#034;&gt;ClamAV blog&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities in affected Cisco platforms. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Notes:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The Security Impact Rating (SIR) for these vulnerabilities is High for Windows-based platforms only because those platforms run the ClamAV scanning process in a privileged security context. The platforms that are highly impacted include Cisco Secure Endpoint Connector for Windows.&lt;/li&gt;
+&lt;li&gt;The SIR for these vulnerabilities is Medium on other platforms, including Linux and Mac platforms, because those platforms run the ClamAV scanning process in a lower-privileged security context. The affected platforms include Secure Endpoint Connector for Linux and Mac.&lt;/li&gt;
+&lt;li&gt;Cisco Secure Endpoint Private Cloud itself is not impacted by these vulnerabilities. However, the Cisco Secure Endpoint Connector software that is distributed from the device is impacted.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-WuuvVd26&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-WuuvVd26&lt;/a&gt;&lt;/p&gt;
+
+
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20337,CVE-2026-20338,CVE-2026-20339,CVE-2026-20345,CVE-2026-20346,CVE-2026-20347,CVE-2026-20348
+		    
+         </description>
+          
+		  <pubDate>2026-08-13 20:11:34.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-WuuvVd26</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Secure Firewall Management Center Software Static Credential Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Secure%20Firewall%20Management%20Center%20Software%20Static%20Credential%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web interface of Cisco Secure Firewall Management Center (FMC) Software could allow an unauthenticated, remote attacker to log in to an affected device using a low-privileged account to access sensitive data within the impacted systems.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to the presence of static user credentials for a low-privileged&lt;em&gt;&amp;nbsp;&lt;/em&gt;account. An attacker could exploit this vulnerability by using the account to log in to an affected system. A successful exploit could allow the attacker to log in to the affected system and access sensitive data as the low-privileged user.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Note:&amp;nbsp;&lt;/strong&gt;If the FMC management interface does not have public internet access, the attack surface that is associated with this vulnerability is reduced.&amp;nbsp;&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;Cisco has assigned this security advisory a Security Impact Rating (SIR) of High rather than Medium as the score indicates. The reason is that this vulnerability can be used with other Cisco Secure FMC Software vulnerabilities to elevate privileges.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20316
+		    
+         </description>
+          
+		  <pubDate>2026-08-11 19:01:08.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense Software Remote Access SSL VPN Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-dos-dzv4mQFF?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Secure%20Firewall%20Adaptive%20Security%20Appliance%20and%20Secure%20Firewall%20Threat%20Defense%20Software%20Remote%20Access%20SSL%20VPN%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the Remote Access SSL VPN service for Cisco Secure Firewall Adaptive Security Appliance (ASA) Software and Cisco Secure Firewall Threat Defense (FTD) Software could allow an unauthenticated, remote attacker to cause the device to reload unexpectedly, resulting in a denial of service (DoS) condition.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient error checking when processing HTTP requests. An attacker could exploit this vulnerability by sending a crafted HTTP request to the Remote Access SSL VPN service on an affected device. A successful exploit could allow the attacker to cause the affected device to reload, resulting in a DoS condition.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-dos-dzv4mQFF&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-dos-dzv4mQFF&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20349
+		    
+         </description>
+          
+		  <pubDate>2026-08-11 16:39:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-dos-dzv4mQFF</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Manager Information Disclosure Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-infodis-SPuJBDCe?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Manager%20Information%20Disclosure%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web-based management interface of Cisco Catalyst SD-WAN Manager could allow an authenticated, remote attacker to view sensitive information in clear text on an affected system.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient access control enforcement for specific template types that are not included in the encryption allowlist. A low-privileged attacker could exploit this vulnerability by viewing logs on the local system or on a remote logging server. A successful exploit could allow the attacker to view sensitive authentication credentials, which could lead to further compromise of network infrastructure and connected services.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-infodis-SPuJBDCe&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-infodis-SPuJBDCe&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20294
+		    
+         </description>
+          
+		  <pubDate>2026-08-07 21:26:16.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-infodis-SPuJBDCe</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Advance Notification for Publication of August 5, 2026, Security Advisories</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-L4XfJg8S?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Advance%20Notification%20for%20Publication%20of%20August%205,%202026,%20Security%20Advisories%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;On August 5, 2026, the Cisco Product Security Incident Response Team (PSIRT) published the following advisories:&lt;/p&gt;
+&lt;table width=&#034;100%&#034;&gt;&lt;colgroup&gt;&lt;col style=&#034;width: 35%;&#034;&gt;&lt;col style=&#034;width: 25%;&#034;&gt;&lt;col style=&#034;width: 20%;&#034;&gt;&lt;col style=&#034;width: 20%;&#034;&gt;&lt;/colgroup&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;Cisco Security Advisory&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;CVE ID&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;Security Impact Rating&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;CVSS Base Score&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K&#034;&gt;Cisco Catalyst SD-WAN Software Security Hardening Release: August 2026&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20303&lt;br&gt;CVE-2026-20304&lt;br&gt;CVE-2026-20310&lt;br&gt;CVE-2026-20312&lt;br&gt;CVE-2026-20313&lt;/td&gt;
+&lt;td&gt;Critical&lt;/td&gt;
+&lt;td&gt;9.9&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-iosxe-V8NMuMZJ&#034;&gt;Cisco IOS XE Software Security Hardening Release: August 2026&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20267&lt;br&gt;CVE-2026-20268&lt;br&gt;CVE-2026-20269&lt;br&gt;CVE-2026-20270&lt;br&gt;CVE-2026-20271&lt;br&gt;CVE-2026-20272&lt;br&gt;CVE-2026-20273&lt;/td&gt;
+&lt;td&gt;Critical&lt;/td&gt;
+&lt;td&gt;9.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-arg-inject-upSHdMfU&#034;&gt;Cisco Integrated Management Controller Argument Injection Vulnerabilities&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20200&lt;br&gt;CVE-2026-20288&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;8.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ios-xmcp-thbAr34t&#034;&gt;Cisco IOS Software and IOS XE Software Extensible Messaging Client Protocol Denial of Service Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20301&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;8.6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-bing-MGHrFAkd&#034;&gt;Cisco IOS XE Software Blocks Extensible Exchange Protocol Denial of Service Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20263&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;8.6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-snmp-dos-ZAqNm4MD&#034;&gt;Cisco IOS XE Software SNMP Denial of Service Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20124&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;7.7&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-infodis-SPuJBDCe&#034;&gt;Cisco Catalyst SD-WAN Manager Information Disclosure Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20294&lt;/td&gt;
+&lt;td&gt;Medium&lt;/td&gt;
+&lt;td&gt;6.5&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-xe-webui-dos-PtAODAWW&#034;&gt;Cisco IOS XE Software Web-Based Management Interface Denial of Service Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20311&lt;/td&gt;
+&lt;td&gt;Medium&lt;/td&gt;
+&lt;td&gt;6.3&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-roomos-infodisc-qBXjfmWm&#034;&gt;Cisco RoomOS Logging Subsystem Information Disclosure Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20289&lt;/td&gt;
+&lt;td&gt;Medium&lt;/td&gt;
+&lt;td&gt;5.7&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ts-agent-fw-bypass-MYBTMrev&#034;&gt;Cisco Terminal Services Agent Firewall Rules Bypass Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20028&lt;/td&gt;
+&lt;td&gt;Medium&lt;/td&gt;
+&lt;td&gt;5.0&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-xss-7EhBFxBp&#034;&gt;Cisco Integrated Management Controller Cross-Site Scripting Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20198&lt;/td&gt;
+&lt;td&gt;Medium&lt;/td&gt;
+&lt;td&gt;4.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Informational
+		    
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:01:06.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-L4XfJg8S</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IOS XE Software Web-Based Management Interface Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-xe-webui-dos-PtAODAWW?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IOS%20XE%20Software%20Web-Based%20Management%20Interface%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web-based management interface of Cisco IOS XE Software could allow an authenticated, remote attacker with low privileges to cause a denial of service (DoS) condition on an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient error handling in the web-based management interface. An attacker could exploit this vulnerability by authenticating with a malformed certificate. A successful exploit could allow the attacker to cause the affected device to reload, resulting in a DoS condition.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-xe-webui-dos-PtAODAWW&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-xe-webui-dos-PtAODAWW&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20311
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-xe-webui-dos-PtAODAWW</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Integrated Management Controller Cross-Site Scripting Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-xss-7EhBFxBp?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Integrated%20Management%20Controller%20Cross-Site%20Scripting%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web-based management interface of Cisco Integrated Management Controller (IMC) could allow an authenticated, remote attacker to conduct a cross-site scripting (XSS) attack against a user of the interface.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation of user input. An attacker could exploit this vulnerability by persuading a user of an affected interface to click a crafted link. A successful exploit could allow the attacker to execute arbitrary script code in the browser of the targeted user or access sensitive, browser-based information.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-xss-7EhBFxBp&#034; rel=&#034;nofollow&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-xss-7EhBFxBp&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20198
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-xss-7EhBFxBp</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco RoomOS Logging Subsystem Information Disclosure Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-roomos-infodisc-qBXjfmWm?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20RoomOS%20Logging%20Subsystem%20Information%20Disclosure%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the logging subsystem of Cisco RoomOS could allow an authenticated, local attacker with low privileges to access sensitive information.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to the logging of sensitive information. An attacker could exploit this vulnerability by enabling a specific logging level and then collecting the system logs. A successful exploit could allow the attacker to view sensitive information like user login credentials.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-roomos-infodisc-qBXjfmWm&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-roomos-infodisc-qBXjfmWm&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20289
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-roomos-infodisc-qBXjfmWm</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IOS XE Software Blocks Extensible Exchange Protocol Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-bing-MGHrFAkd?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IOS%20XE%20Software%20Blocks%20Extensible%20Exchange%20Protocol%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the Blocks Extensible Exchange Protocol (BEEP) feature of Cisco IOS XE Software could allow an unauthenticated, remote attacker to cause a denial of service (DoS) condition on an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to improper handling when parsing a specific BEEP SOAP request. An attacker could exploit this vulnerability by sending a specific BEEP SOAP request to an affected device. A successful exploit could allow the attacker to cause the device to reload unexpectedly, resulting in a DoS condition.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-bing-MGHrFAkd&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-bing-MGHrFAkd&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20263
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-bing-MGHrFAkd</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IOS XE Software SNMP Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-snmp-dos-ZAqNm4MD?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IOS%20XE%20Software%20SNMP%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the Simple Network Management Protocol (SNMP) subsystem of Cisco IOS XE Software could allow an authenticated, remote attacker to cause an affected device to reload, resulting in a denial of service (DoS) condition.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to improper error handling when parsing SNMP requests. This vulnerability affects all versions of SNMP &amp;mdash; Versions 1, 2c, and 3. An attacker could exploit this vulnerability by sending a malformed SNMP request to an affected device. A successful exploit could allow the attacker to cause the device to reload unexpectedly. The attacker must have the SNMPv1 or v2c &lt;em&gt;read-only&lt;/em&gt; or &lt;em&gt;read-write&lt;/em&gt; community string or valid SNMPv3 user credentials on the affected device.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability. There is a mitigation that addresses this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-snmp-dos-ZAqNm4MD&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-snmp-dos-ZAqNm4MD&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20124
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-snmp-dos-ZAqNm4MD</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IOS Software and IOS XE Software Extensible Messaging Client Protocol Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ios-xmcp-thbAr34t?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IOS%20Software%20and%20IOS%20XE%20Software%20Extensible%20Messaging%20Client%20Protocol%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the Extensible Messaging Client Protocol (XMCP), also referred to as the External Client protocol, of Cisco IOS Software and Cisco IOS XE Software could allow an unauthenticated, remote attacker to cause a denial of service (DoS) condition on an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to improper handling of malformed XMCP packets. An attacker could exploit this vulnerability by sending a malformed XMCP packet to an affected device. A successful exploit could allow the attacker to cause the affected device to reload unexpectedly, resulting in a DoS condition. The attacker does not need the XMCP client username to exploit this vulnerability.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability. There is a mitigation that addresses this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ios-xmcp-thbAr34t&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ios-xmcp-thbAr34t&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20301
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ios-xmcp-thbAr34t</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IOS XE Software Security Hardening Release: August 2026</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-iosxe-V8NMuMZJ?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IOS%20XE%20Software%20Security%20Hardening%20Release:%20August%202026%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;As part of Cisco&#039;s ongoing commitment to proactive security and product quality, the Cisco IOS XE Software engineering team has conducted a comprehensive internal security review. This review resulted in software hardening releases that address multiple internally discovered vulnerabilities.&lt;/p&gt;
+&lt;p&gt;These vulnerabilities were found during internal testing and are not known to be actively exploited. To assist customers in patching and to streamline the disclosure process, Cisco has grouped these issues by their underlying vulnerability class &amp;mdash; Common Weakness Enumeration (CWE) &amp;mdash; and assigned a single Common Vulnerabilities and Exposures Identifier (CVE ID) to each CWE grouping.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-iosxe-V8NMuMZJ&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-iosxe-V8NMuMZJ&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20267,CVE-2026-20268,CVE-2026-20269,CVE-2026-20270,CVE-2026-20271,CVE-2026-20272,CVE-2026-20273
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-iosxe-V8NMuMZJ</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Integrated Management Controller Argument Injection Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-arg-inject-upSHdMfU?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Integrated%20Management%20Controller%20Argument%20Injection%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in the web-based management interface of Cisco Integrated Management Controller (IMC) could allow an authenticated, remote attacker to execute arbitrary commands on the underlying operating system of an affected system and elevate privileges to &lt;em&gt;root&lt;/em&gt;.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-arg-inject-upSHdMfU&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-arg-inject-upSHdMfU&lt;/a&gt;&lt;/p&gt;
+
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20200,CVE-2026-20288
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cimc-arg-inject-upSHdMfU</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Terminal Services Agent Firewall Rules Bypass Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ts-agent-fw-bypass-MYBTMrev?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Terminal%20Services%20Agent%20Firewall%20Rules%20Bypass%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the network driver of Cisco Terminal Service (TS) Agent could allow an authenticated, remote attacker to bypass firewall rules that are associated with the account of the attacker.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to an incorrect mapping of network connections to user accounts. An attacker with at least user-level credentials could exploit this vulnerability by sending crafted network traffic to an affected device. A successful exploit could allow the attacker to inherit the firewall rules associated with a different user in the system.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ts-agent-fw-bypass-MYBTMrev&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ts-agent-fw-bypass-MYBTMrev&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20028
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ts-agent-fw-bypass-MYBTMrev</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Software Security Hardening Release: August 2026</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Software%20Security%20Hardening%20Release:%20August%202026%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;As part of Cisco&#039;s ongoing commitment to proactive security and product quality, the Cisco Catalyst SD-WAN Software engineering team has conducted a comprehensive internal security review. This review resulted in software hardening releases that address multiple internally discovered vulnerabilities. &amp;nbsp;&lt;/p&gt;
+&lt;p&gt;These vulnerabilities were found during internal testing and are not known to be actively exploited. To assist customers in patching and streamline the disclosure process, Cisco has grouped these issues by their underlying vulnerability class &amp;mdash; Common Weakness Enumeration (CWE) &amp;mdash; and assigned a single Common Vulnerabilities and Exposures identifier (CVE ID) to each CWE grouping.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20303,CVE-2026-20304,CVE-2026-20310,CVE-2026-20312,CVE-2026-20313
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IOS XE Software Web-Based Management Interface Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webui-dos-qdc7qx3?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IOS%20XE%20Software%20Web-Based%20Management%20Interface%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web-based management interface of Cisco IOS XE Software could allow an authenticated, remote attacker with low privileges to perform a denial of service (DoS) attack against an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient input validation. An attacker could exploit this vulnerability by sending crafted input to the web-based management interface of an affected device. A successful exploit could allow the attacker to cause the web-based management interface to become unresponsive.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webui-dos-qdc7qx3&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webui-dos-qdc7qx3&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20308
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webui-dos-qdc7qx3</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Secure Firewall Management Center Software Authentication Bypass Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Secure%20Firewall%20Management%20Center%20Software%20Authentication%20Bypass%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web interface of Cisco Secure Firewall Management Center (FMC) Software could allow an unauthenticated, remote attacker to bypass authentication and execute script files on an affected device to obtain &lt;em&gt;root &lt;/em&gt;access to the underlying operating system.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to an improper system process that is created at boot time. An attacker could exploit this vulnerability by sending crafted HTTP requests to an affected device. A successful exploit could allow the attacker to execute a variety of scripts and commands that allow&amp;nbsp;&lt;em&gt;root&lt;/em&gt; access to the device.&amp;nbsp;&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; If the FMC management interface does not have public internet access, the attack surface that is associated with this vulnerability is reduced.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;This advisory is part of the March 2026 release of the Cisco Secure Firewall ASA, Secure FMC, and Secure FTD Software Security Advisory Bundled Publication. For a complete list of the advisories and links to them, see&amp;nbsp;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/viewErp.x?alertId=ERP-75736&#034;&gt;Cisco Event Response: March 2026 Semiannual Cisco Secure Firewall ASA, Secure FMC, and Secure FTD Software Security Advisory Bundled Publication&lt;/a&gt;.&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20079
+		    
+         </description>
+          
+		  <pubDate>2026-08-05 14:37:42.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-onprem-fmc-authbypass-5JPp45V2</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Controller, Catalyst SD-WAN Manager, and Catalyst SD-WAN Validator Authenticated Privilege Escalation Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-privesc-4uxFrdzx?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Controller,%20Catalyst%20SD-WAN%20Manager,%20and%20Catalyst%20SD-WAN%20Validator%20Authenticated%20Privilege%20Escalation%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the CLI of Cisco Catalyst SD-WAN Controller, formerly SD-WAN vSmart, Cisco Catalyst SD-WAN Manager, formerly SD-WAN vManage, and Cisco Catalyst SD-WAN Validator, formerly SD-WAN vBond, could allow an authenticated, local attacker to execute arbitrary commands as &lt;em&gt;root&lt;/em&gt; by supplying a crafted file to the affected system.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation of user-supplied input. An attacker could exploit this vulnerability by uploading a crafted file to the affected system. A successful exploit could allow the attacker to perform command injection attacks on an affected system and elevate their privileges as the &lt;em&gt;root&lt;/em&gt; user.&lt;/p&gt;
+&lt;p&gt;To exploit this vulnerability, the attacker must have &lt;em&gt;netadmin&lt;/em&gt; privileges on the affected system. This would require valid credentials or exploitation of &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa2-v69WY2SW&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;CVE-2026-20182&lt;/a&gt; or &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;CVE-2026-20127&lt;/a&gt;. Cisco is not aware of successful exploitation by other methods. Cisco has observed limited cases where the exploitation of this bug resulted in a configuration change pushed to edge devices.&lt;/p&gt;
+&lt;p&gt;Cisco recommends that customers upgrade to the fixed software that is documented in the &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa2-v69WY2SW&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;Catalyst SD-WAN Security Advisory&lt;/a&gt; that was published on May 14, 2026, and verify the configuration of the edge devices.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Important: &lt;/strong&gt;To preserve possible indicators of compromise, customers should issue the &lt;a href=&#034;https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/225842-remediate-catalyst-sd-wan-security.html&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;&lt;strong&gt;request admin-tech&lt;/strong&gt;&lt;/a&gt; command from each of the control components in the SD-WAN deployment before upgrading. After the &lt;em&gt;admin-tech&lt;/em&gt; file has been collected, software should be upgraded at the earliest opportunity.&lt;/p&gt;
+&lt;p&gt;Before upgrading an SD-WAN deployment to a fixed release, retain relevant logs. After upgrading, verify that the system has not been compromised by checking the logs for the indicators of compromise as documented in this advisory. If the logs show indicators of compromise and the system is confirmed to be compromised, applying the software update alone will not resolve the vulnerability. In such cases, follow the specific remediation steps that will be provided by the Cisco Technical Assistance Center (TAC) to help secure the system.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Live Protect Shield&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Cisco has released a Live Protect shield for CVE-2026-20245 to provide temporary security coverage to allow time for software upgrade planning, including preserving any information that customers may require for governance or compliance purposes.&lt;/p&gt;
+&lt;p&gt;This shield offers only temporary partial protection. The only way to remediate this vulnerability is to upgrade to the first fixed software release, as noted in the &lt;a href=&#034;#fs&#034; rel=&#034;nofollow&#034;&gt;Fixed Releases &lt;/a&gt;section of this advisory. Cisco strongly recommends prioritizing system upgrades and scheduling them as soon as possible to ensure remediation.&lt;/p&gt;
+&lt;p&gt;Before deploying the shield, read the following information:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Before deploying this shield, set up disaster recovery operations, which have been tested to continue to operate. The new SD-WAN Disaster Recovery operations will not succeed after deployment of this shield. For more information, see &lt;a href=&#034;https://www.cisco.com/c/en/us/td/docs/routers
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20245
+		    
+         </description>
+          
+		  <pubDate>2026-07-21 16:01:27.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-privesc-4uxFrdzx</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Identity Services Engine Stored Cross-Site Scripting Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-xss-42tgsdMG?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Identity%20Services%20Engine%20Stored%20Cross-Site%20Scripting%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;Multiple vulnerabilities in the web-based management interface of Cisco Identity Services Engine (ISE) guest portals could allow an authenticated, remote attacker to conduct cross-site scripting (XSS) attacks against a user of the interface.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;These vulnerabilities are due to insufficient validation of user-supplied input by the web-based management interface of an affected system. An attacker could exploit these vulnerabilities by injecting malicious code into specific pages of the interface. A successful exploit could allow the attacker to execute arbitrary script code in the context of the affected interface or access sensitive, browser-based information. To exploit these vulnerabilities, the attacker must have&amp;nbsp;valid administrative credentials.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-xss-42tgsdMG&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-xss-42tgsdMG&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2025-20204,CVE-2025-20205
+		    
+         </description>
+          
+		  <pubDate>2026-07-20 15:47:15.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-xss-42tgsdMG</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Advance Notification for Publication of July 15, 2026, Security Advisories</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-ILh3ZrP5?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Advance%20Notification%20for%20Publication%20of%20July%2015,%202026,%20Security%20Advisories%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;On July 15, 2026, the Cisco Product Security Incident Response Team (PSIRT) published the following advisories:&lt;/p&gt;
+&lt;table width=&#034;100%&#034;&gt;&lt;colgroup&gt;&lt;col style=&#034;width: 35%;&#034;&gt;&lt;col style=&#034;width: 25%;&#034;&gt;&lt;col style=&#034;width: 20%;&#034;&gt;&lt;col style=&#034;width: 20%;&#034;&gt;&lt;/colgroup&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;Cisco Security Advisory&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;CVE ID&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;Security Impact Rating&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;CVSS Base Score&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-roomos-AqNMbEq&#034;&gt;Cisco RoomOS Security Hardening Release: July 2026&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20150&lt;br&gt;CVE-2026-20153&lt;br&gt;CVE-2026-20156&lt;br&gt;CVE-2026-20157&lt;br&gt;CVE-2026-20158&lt;br&gt;CVE-2026-20187&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;8.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-traversal-xNt7wb2Y&#034;&gt;Cisco Identity Services Engine Path Traversal Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20146&lt;/td&gt;
+&lt;td&gt;Medium&lt;/td&gt;
+&lt;td&gt;5.5&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;To fully remediate the vulnerabilities that were disclosed on July 15, 2026, Cisco strongly recommends that customers upgrade to the fixed software that is indicated in the advisories.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;For more information about changes in Cisco PSIRT vulnerability disclosure, see &lt;a href=&#034;https://blogs.cisco.com/security/strengthening-the-foundation-a-predictable-customer-focused-response-to-ai-accelerated-vulnerability-discovery&#034;&gt;Strengthening the Foundation: A Predictable, Customer-Focused Response to AI-Accelerated Vulnerability Discovery&lt;/a&gt;.&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Informational
+		    
+		    
+         </description>
+          
+		  <pubDate>2026-07-15 16:01:10.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-ILh3ZrP5</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco RoomOS Security Hardening Release: July 2026</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-roomos-AqNMbEq?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20RoomOS%20Security%20Hardening%20Release:%20July%202026%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;As part of Cisco&#039;s ongoing commitment to proactive security and product quality, the Cisco RoomOS engineering team has conducted a comprehensive internal security review. This review resulted in a software hardening release that addresses multiple internally discovered vulnerabilities. &amp;nbsp;&lt;/p&gt;
+&lt;p&gt;These vulnerabilities were found during internal testing and are not known to be actively exploited. To assist customers in patching and to streamline the disclosure process, Cisco has grouped these issues by their underlying vulnerability class &amp;mdash; Common Weakness Enumeration (CWE) &amp;mdash; and assigned a single Common Vulnerabilities and Exposures Identifier (CVE ID) to each CWE grouping.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-roomos-AqNMbEq&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-roomos-AqNMbEq&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20150,CVE-2026-20153,CVE-2026-20156,CVE-2026-20157,CVE-2026-20158,CVE-2026-20187
+		    
+         </description>
+          
+		  <pubDate>2026-07-15 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-roomos-AqNMbEq</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Identity Services Engine Path Traversal Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-traversal-xNt7wb2Y?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Identity%20Services%20Engine%20Path%20Traversal%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in Cisco Identity Services Engine (ISE) and Cisco ISE Passive Identity Connector (ISE-PIC) could allow an authenticated, remote attacker to perform path traversal attacks on the underlying operating system to either read or delete arbitrary files. To exploit this vulnerability, the attacker must have valid administrative credentials.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to improper validation of user-supplied input. An attacker could exploit this vulnerability by sending a crafted HTTP request to an affected system. A successful exploit could allow the attacker to access sensitive files or delete arbitrary files on the affected system.&lt;/p&gt;
+
+&lt;p&gt;Cisco plans to release software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-traversal-xNt7wb2Y&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-traversal-xNt7wb2Y&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20146
+		    
+         </description>
+          
+		  <pubDate>2026-07-15 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-traversal-xNt7wb2Y</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Identity Services Engine Remote Code Execution and Information Disclosure Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-multi-G5WP8vv?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Identity%20Services%20Engine%20Remote%20Code%20Execution%20and%20Information%20Disclosure%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in Cisco Identity Services Engine (ISE) and Cisco ISE Passive Identity Connector (ISE-PIC) could allow a remote attacker to achieve remote code execution or conduct information disclosure attacks on an affected device.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the&amp;nbsp;&lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-multi-G5WP8vv&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-multi-G5WP8vv&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20181,CVE-2026-20190
+		    
+         </description>
+          
+		  <pubDate>2026-07-06 19:20:30.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-multi-G5WP8vv</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst Center Arbitrary File Read Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-catc-file-read-wLH2vf8X?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20Center%20Arbitrary%20File%20Read%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in Cisco Catalyst Center could allow an unauthenticated, remote attacker to read arbitrary files from a restricted container.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation of user-supplied input. An attacker could exploit this vulnerability by sending a crafted HTTP request to an affected device. A successful exploit could allow the attacker to read arbitrary files from a restricted container of the affected device.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-catc-file-read-wLH2vf8X&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-catc-file-read-wLH2vf8X&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20191
+		    
+         </description>
+          
+		  <pubDate>2026-07-06 12:00:33.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-catc-file-read-wLH2vf8X</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>ClamAV Vulnerabilities Affecting Cisco Products: July 2026</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-88cFYyxR?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=ClamAV%20Vulnerabilities%20Affecting%20Cisco%20Products:%20July%202026%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in ClamAV could allow a remote attacker to cause a denial of service (DoS) condition, interrupting scanning operations.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;For additional information on these vulnerabilities in ClamAV, see &lt;a href=&#034;https://blog.clamav.net/2026/07/clamav-153-and-145-security-patch.html&#034;&gt;the ClamAV blog&lt;/a&gt;.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Notes:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The Security Impact Rating (SIR) for these vulnerabilities is High for Windows-based platforms only because those platforms run the ClamAV scanning process in a privileged security context. The platforms that are highly impacted include Cisco Secure Endpoint Connector for Windows.&lt;/li&gt;
+&lt;li&gt;The SIR for these vulnerabilities is Medium on other platforms, including Linux and Mac platforms, because those platforms run the ClamAV scanning process in a lower-privileged security context. The affected platforms include Secure Endpoint Connector for Linux and Mac.&lt;/li&gt;
+&lt;li&gt;Cisco Secure Endpoint Private Cloud itself is not impacted by these vulnerabilities. However, the Cisco Secure Endpoint Connector software that is distributed from the device is impacted.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-88cFYyxR&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-88cFYyxR&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20213,CVE-2026-20214,CVE-2026-20215,CVE-2026-20216,CVE-2026-20217,CVE-2026-20243,CVE-2026-20244
+		    
+         </description>
+          
+		  <pubDate>2026-07-02 20:52:13.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-88cFYyxR</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Advance Notification for Publication of July 1, 2026, Security Advisories</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-vwL7b0S7?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Advance%20Notification%20for%20Publication%20of%20July%201,%202026,%20Security%20Advisories%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;On July 1, 2026, the Cisco Product Security Incident Response Team (PSIRT) published the following advisories:&lt;/p&gt;
+&lt;table width=&#034;100%&#034;&gt;&lt;colgroup&gt;&lt;col style=&#034;width: 35%;&#034;&gt;&lt;col style=&#034;width: 25%;&#034;&gt;&lt;col style=&#034;width: 20%;&#034;&gt;&lt;col style=&#034;width: 20%;&#034;&gt;&lt;/colgroup&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;Cisco Security Advisory&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;CVE-ID&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;Security Impact Rating&lt;/th&gt;
+&lt;th style=&#034;background-color: #e8ebf1; color: #58585b;&#034; align=&#034;left&#034; valign=&#034;top&#034;&gt;CVSS Base Score&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-catc-file-read-wLH2vf8X&#034;&gt;Cisco Catalyst Center Arbitrary File Read Vulnerability&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20191&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;7.5&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-clamav-88cFYyxR&#034;&gt;ClamAV Vulnerabilities Affecting Cisco Products: July 2026&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;CVE-2026-20216&lt;br&gt;CVE-2026-20213&lt;br&gt;CVE-2026-20214&lt;br&gt;CVE-2026-20215&lt;br&gt;CVE-2026-20217&lt;br&gt;CVE-2026-20243&lt;br&gt;CVE-2026-20244&lt;/td&gt;
+&lt;td&gt;High&lt;/td&gt;
+&lt;td&gt;7.5&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;To fully remediate the vulnerabilities that were disclosed on July 1, 2026, Cisco strongly recommends that customers upgrade to the fixed software that is indicated in the advisories.&lt;/p&gt;
+&lt;p&gt;For more information about changes in Cisco PSIRT vulnerability disclosure, see&amp;nbsp;&lt;a href=&#034;https://blogs.cisco.com/security/strengthening-the-foundation-a-predictable-customer-focused-response-to-ai-accelerated-vulnerability-discovery&#034;&gt;Strengthening the Foundation: A Predictable, Customer-Focused Response to AI-Accelerated Vulnerability Discovery&lt;/a&gt;.&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Informational
+		    
+		    
+         </description>
+          
+		  <pubDate>2026-07-01 16:01:07.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-notice-vwL7b0S7</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Unified Communications Manager Server-Side Request Forgery Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cucm-ssrf-cXPnHcW?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Unified%20Communications%20Manager%20Server-Side%20Request%20Forgery%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in Cisco Unified Communications Manager (Unified CM) and Cisco Unified Communications Manager Session Management Edition (Unified CM SME) could allow an unauthenticated, remote attacker to conduct server-side request forgery (SSRF) attacks through an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to improper input validation for specific HTTP requests. An attacker could exploit this vulnerability by sending a crafted HTTP request to an affected device. A successful exploit could allow the attacker to write files to the underlying operating system that could be used later to elevate to &lt;em&gt;root&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; Cisco has assigned this security advisory a Security Impact Rating (SIR) of Critical rather than High as the score indicates. The reason is that exploitation of this vulnerability could result in an attacker elevating privileges to &lt;em&gt;root&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; To exploit this vulnerability, the WebDialer service must be enabled. WebDialer is disabled by default.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cucm-ssrf-cXPnHcW&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cucm-ssrf-cXPnHcW&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20230
+		    
+         </description>
+          
+		  <pubDate>2026-07-01 15:10:08.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cucm-ssrf-cXPnHcW</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Finesse Remote File Inclusion Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-finesse-rfi-gwpkdc89?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Finesse%20Remote%20File%20Inclusion%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in Cisco Finesse could allow an unauthenticated, remote attacker to load arbitrary files from remote locations into an active user session on an affected device, possibly leading to browser-based attacks.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation of user-supplied input for HTTP requests that are sent to an affected device. An attacker who has knowledge of the address of the affected device could exploit this vulnerability by persuading a user to click a crafted link that contains the affected device address. A successful exploit could allow the attacker to conduct browser-based attacks and execute arbitrary script code in the context of the affected interface or access sensitive information on the affected device.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-finesse-rfi-gwpkdc89&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-finesse-rfi-gwpkdc89&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20175
+		    
+         </description>
+          
+		  <pubDate>2026-06-25 14:31:09.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-finesse-rfi-gwpkdc89</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Packaged Contact Center Enterprise and Cisco Unified Contact Center Enterprise Cross-Site Scripting Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ucce-pcce-xss-2JVyg3uD?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Packaged%20Contact%20Center%20Enterprise%20and%20Cisco%20Unified%20Contact%20Center%20Enterprise%20Cross-Site%20Scripting%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p style=&#034;margin-bottom: 15px;&#034;&gt;Multiple vulnerabilities in the web-based management interface of Cisco Packaged Contact Center Enterprise (Packaged CCE) and Cisco Unified Contact Center Enterprise (Unified CCE) could allow an authenticated, remote attacker to conduct a cross-site scripting (XSS) attack against a user of the web-based management interface of an affected device.&amp;nbsp;&lt;/p&gt;
+&lt;p style=&#034;margin-bottom: 15px;&#034;&gt;These vulnerabilities exist because the web-based management interface does not properly validate user-supplied input. An attacker could exploit these vulnerabilities by injecting malicious code into specific pages of the interface. A successful exploit could allow the attacker to execute arbitrary script code in the context of the affected interface or access sensitive, browser-based information. To exploit these vulnerabilities, the attacker must have valid administrative credentials.&lt;/p&gt;
+
+&lt;p style=&#034;margin-bottom: 15px;&#034;&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p style=&#034;margin-bottom: 15px;&#034;&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ucce-pcce-xss-2JVyg3uD&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ucce-pcce-xss-2JVyg3uD&lt;/a&gt;&lt;/p&gt;
+
+
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20055,CVE-2026-20109
+		    
+         </description>
+          
+		  <pubDate>2026-06-22 15:04:09.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ucce-pcce-xss-2JVyg3uD</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Umbrella Virtual Appliance Privilege Escalation Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-umbrella-priv-esc-F4wJB7AU?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Umbrella%20Virtual%20Appliance%20Privilege%20Escalation%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the &lt;em&gt;vmadmin&lt;/em&gt; CLI of Cisco Umbrella Virtual Appliance could allow an authenticated, local attacker to elevate privileges on an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation of user-supplied commands. An attacker with &lt;em&gt;vmadmin &lt;/em&gt;privileges could exploit this vulnerability by using certain commands at the CLI. A successful exploit could allow the attacker to elevate privileges to &lt;em&gt;root.&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-umbrella-priv-esc-F4wJB7AU&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-umbrella-priv-esc-F4wJB7AU&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20246
+		    
+         </description>
+          
+		  <pubDate>2026-06-17 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-umbrella-priv-esc-F4wJB7AU</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Crosswork Network Controller Server-Side Template Injection Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cnc-inj-QNMeEmxk?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Crosswork%20Network%20Controller%20Server-Side%20Template%20Injection%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web-based management interface of Cisco Crosswork Network Controller could allow an&amp;nbsp;authenticated, remote attacker to execute arbitrary commands on an affected device.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient input validation in the configuration&amp;nbsp;template engine of the web-based management interface. An attacker could exploit this vulnerability by sending a crafted request to the affected device. A successful exploit could allow the attacker to execute arbitrary commands on the underlying operating system in limited areas of the file system. This vulnerability affects only areas of the operating system for which the template user has &lt;em&gt;write &lt;/em&gt;permissions.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;To exploit this vulnerability, the attacker must have valid template user credentials with &lt;em&gt;write &lt;/em&gt;permissions. Template users with &lt;em&gt;read &lt;/em&gt;permissions cannot exploit this vulnerability.&amp;nbsp;&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cnc-inj-QNMeEmxk&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cnc-inj-QNMeEmxk&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20220
+		    
+         </description>
+          
+		  <pubDate>2026-06-17 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-cnc-inj-QNMeEmxk</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Webex App Open Redirect Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-app-redirect-KOyxhffH?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Webex%20App%20Open%20Redirect%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the browser-based version of Cisco Webex App could have allowed an unauthenticated, remote attacker to redirect users to a malicious webpage. Cisco has addressed this vulnerability in the Cisco Webex App, and no customer action is needed.&lt;/p&gt;
+&lt;p&gt;This vulnerability existed due to improper input validation of URL parameters in an HTTP request. Prior to this vulnerability being addressed, an attacker could have exploited this vulnerability by persuading a user to click a crafted URL. A successful exploit could have allowed the attacker to redirect a user to a malicious website.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-app-redirect-KOyxhffH&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-app-redirect-KOyxhffH&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20178
+		    
+         </description>
+          
+		  <pubDate>2026-06-17 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-app-redirect-KOyxhffH</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Controller Authentication Bypass Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Controller%20Authentication%20Bypass%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the peering authentication in Cisco Catalyst SD-WAN Controller, formerly SD-WAN vSmart, Cisco Catalyst SD-WAN Manager, formerly SD-WAN vManage, and Cisco Catalyst SD-WAN Validator, formerly SD-WAN vBond, could allow an unauthenticated, remote attacker to bypass authentication and obtain administrative privileges on an affected system.&lt;/p&gt;
+&lt;p&gt;This vulnerability exists because the peering authentication mechanism in an affected system is not working properly. An attacker could exploit this vulnerability by sending crafted requests to an affected system. A successful exploit could allow the attacker to log in to an affected Cisco Catalyst SD-WAN Controller as an internal, high-privileged, non&lt;em&gt;-root&lt;/em&gt;&amp;nbsp;user account. Using this account, the attacker could access NETCONF, which would then allow the attacker to manipulate network configuration for the SD-WAN fabric.&amp;nbsp;&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk&#034; rel=&#034;nofollow&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20127
+		    
+         </description>
+          
+		  <pubDate>2026-06-16 17:39:47.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Controller Authentication Bypass Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa2-v69WY2SW?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Controller%20Authentication%20Bypass%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;&lt;strong&gt;May 2026: This security advisory provides the details and fix information for a vulnerability that was discovered and fixed after the &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa-EHchtZk&#034;&gt;Cisco Catalyst SD-WAN Controller Authentication Bypass Vulnerability&lt;/a&gt; was disclosed in February 2026. This new advisory is for a new vulnerability in the control connection handshaking. The &lt;a href=&#034;#IOC&#034;&gt;Indicators of Compromise&lt;/a&gt; section of this advisory includes Show Control Connections guidance to help with system checks.&amp;nbsp;&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;A vulnerability in the peering authentication in Cisco Catalyst SD-WAN Controller, formerly SD-WAN vSmart, Cisco Catalyst SD-WAN Manager, formerly SD-WAN vManage, and Cisco Catalyst SD-WAN Validator, formerly SD-WAN vBond, could allow an unauthenticated, remote attacker to bypass authentication and obtain administrative privileges on an affected system.&lt;/p&gt;
+&lt;p&gt;This vulnerability exists because the peering authentication mechanism in an affected system is not working properly. An attacker could exploit this vulnerability by sending crafted requests to the affected system. A successful exploit could allow the attacker to log in to an affected Cisco Catalyst SD-WAN Controller as an internal, high-privileged, non-&lt;em&gt;root&lt;/em&gt; user account. Using this account, the attacker could access NETCONF, which would then allow the attacker to manipulate network configuration for the SD-WAN fabric.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Important: &lt;/strong&gt;To preserve possible indicators of compromise, &lt;span class=&#034;more&#034;&gt;customers should issue the &lt;a href=&#034;https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/225842-remediate-catalyst-sd-wan-security.html&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;&lt;strong&gt;request admin-tech&lt;/strong&gt;&lt;/a&gt; command from each of the control components in the SD-WAN deployment before upgrading. After the &lt;em&gt;admin-tech&lt;/em&gt; file has been collected,&lt;/span&gt; software should be upgraded at the earliest opportunity.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;Before upgrading an SD-WAN deployment to a fixed release, retain relevant logs. After upgrading, verify that the system has not been compromised by checking the logs for the indicators of compromise as documented in this advisory. If the logs show indicators of compromise and the system is confirmed to be compromised, applying the software update alone will not resolve the vulnerability. In such cases, follow the specific remediation steps that are provided by the Cisco Technical Assistance Center (TAC) to help secure the system.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link: &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa2-v69WY2SW&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa2-v69WY2SW&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20182
+		    
+         </description>
+          
+		  <pubDate>2026-06-16 17:39:46.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-rpa2-v69WY2SW</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Manager Arbitrary File Write Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-arbfw-c2rZvQ?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Manager%20Arbitrary%20File%20Write%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the &lt;span class=&#034;mce-annotation tox-comment&#034; data-mce-annotation-uid=&#034;CONV-0021229&#034; data-mce-annotation=&#034;tinycomments&#034;&gt;web UI&lt;/span&gt; of Cisco Catalyst SD-WAN Manager, formerly SD-WAN vManage, could allow an authenticated, remote attacker to create a file or overwrite any file on the filesystem of an affected system.&lt;/p&gt;
+&lt;p&gt;This vulnerability exists because the affected software does not properly validate user-supplied input during a file upload process. An attacker could exploit this vulnerability by sending a crafted HTTP request to an affected API endpoint of the affected system. A successful exploit could allow the attacker to create or overwrite any file on the underlying operating system. This file could later be used to elevate to &lt;em&gt;root&lt;/em&gt;. To exploit this vulnerability, the attacker must have valid credentials with at least &lt;em&gt;write &lt;/em&gt;access.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-arbfw-c2rZvQ&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-arbfw-c2rZvQ&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20262
+		    
+         </description>
+          
+		  <pubDate>2026-06-15 22:00:51.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-arbfw-c2rZvQ</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Webex Meetings Cross-Site Scripting Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-xss-jw3NeQzS?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Webex%20Meetings%20Cross-Site%20Scripting%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the web-based user interface of Cisco Webex Meetings could have allowed an unauthenticated, remote attacker to conduct a cross-site scripting (XSS) attack. Cisco has addressed this vulnerability in the Webex Meetings service, and no customer action is needed.&lt;/p&gt;
+&lt;p&gt;This vulnerability existed because of insufficient validation of user input. Prior to this vulnerability being addressed, an attacker could have exploited this vulnerability by persuading a user to follow a malicious link. A successful exploit could have allowed the attacker to execute arbitrary script code in the browser of the targeted user or access sensitive, browser-based information.&lt;/p&gt;
+
+&lt;p&gt;As mentioned, Cisco has addressed this vulnerability in the Webex Meetings service, and no customer action is necessary to update on-premises software or devices. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-xss-jw3NeQzS&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-xss-jw3NeQzS&lt;/a&gt;&lt;/p&gt;
+
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20233
+		    
+         </description>
+          
+		  <pubDate>2026-06-03 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-webex-xss-jw3NeQzS</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Nexus 3000 and 9000 Series Switches Border Gateway Protocol Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-bgp-iefab-3hb2pwtx?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Nexus%203000%20and%209000%20Series%20Switches%20Border%20Gateway%20Protocol%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the Border Gateway Protocol (BGP)&amp;nbsp;&lt;strong&gt;enforce-first-as&lt;/strong&gt; feature of&lt;span class=&#034;ng-binding&#034;&gt;&amp;nbsp;Cisco Nexus 3000 Series Switches and Cisco Nexus 9000 Series Switches in standalone NX-OS mode&lt;/span&gt; could allow an unauthenticated, remote attacker to trigger BGP peer flaps, resulting in a denial of service (DoS) condition.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to incorrect parsing of a transitive BGP attribute. An attacker could exploit this vulnerability by sending a crafted BGP update through an established BGP peer session. If the update propagates to an affected device, it could cause the device to drop the BGP session and flap with the BGP peer that is forwarding this update, resulting in a DoS condition.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-bgp-iefab-3hb2pwtx&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-bgp-iefab-3hb2pwtx&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20171
+		    
+         </description>
+          
+		  <pubDate>2026-05-20 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-bgp-iefab-3hb2pwtx</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Secure Workload Unauthorized API Access Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-csw-pnbsa-g8WEnuy?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Secure%20Workload%20Unauthorized%20API%20Access%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the&amp;nbsp;access validation of internal REST APIs of Cisco Secure Workload could allow an unauthenticated, remote attacker to access site resources with the privileges of the&amp;nbsp;&lt;em&gt;Site Admin&lt;/em&gt; role.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation and authentication when accessing REST API endpoints. An attacker could exploit this vulnerability if they are able to send a crafted API request to an affected endpoint. A successful exploit could allow the attacker to read sensitive information and make configuration changes across tenant boundaries with the privileges of the&amp;nbsp;&lt;em&gt;Site Admin&lt;/em&gt; user.&amp;nbsp;&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-csw-pnbsa-g8WEnuy&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-csw-pnbsa-g8WEnuy&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20223
+		    
+         </description>
+          
+		  <pubDate>2026-05-20 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-csw-pnbsa-g8WEnuy</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco ThousandEyes Virtual Appliance Authenticated Remote Code Execution Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tevacert-rce-RMJVEym5?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20ThousandEyes%20Virtual%20Appliance%20Authenticated%20Remote%20Code%20Execution%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the SSL certificate handling of Cisco ThousandEyes Virtual Appliance could allow an authenticated, remote attacker to execute commands on the underlying operating system as the&amp;nbsp;&lt;em&gt;root&lt;/em&gt; user.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient validation of user-supplied input. An authenticated attacker could exploit this vulnerability by uploading a crafted certificate to an affected device. A successful exploit could allow the attacker to execute arbitrary code as the&amp;nbsp;&lt;em&gt;root&lt;/em&gt; user on the underlying operating system. To exploit this vulnerability, the attacker must have valid administrative credentials.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tevacert-rce-RMJVEym5&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tevacert-rce-RMJVEym5&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20199
+		    
+         </description>
+          
+		  <pubDate>2026-05-20 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tevacert-rce-RMJVEym5</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco ThousandEyes Enterprise Agent BrowserBot Command Injection Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tebbot-cmdinj-wN3yQ5gn?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20ThousandEyes%20Enterprise%20Agent%20BrowserBot%20Command%20Injection%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the BrowserBot component of Cisco ThousandEyes Enterprise Agent could have allowed an authenticated, remote attacker to execute arbitrary commands on Agents on behalf of the BrowserBot synthetics orchestration process. Cisco has addressed this vulnerability in the Cisco ThousandEyes Enterprise Agent, and no customer action is needed.&lt;/p&gt;
+&lt;p&gt;This vulnerability was due to insufficient input validation of command arguments that are supplied by the user. Prior to this vulnerability being addressed, an attacker could have exploited this vulnerability by authenticating to the ThousandEyes SaaS and submitting crafted input into the affected parameter. A successful exploit could have allowed the attacker to execute arbitrary commands within the BrowserBot container as the &lt;em&gt;node&lt;/em&gt; user.&lt;/p&gt;
+&lt;p&gt;To exploit this vulnerability, the attacker must have valid user credentials for the ThousandEyes SaaS and the ability to manage transaction tests.&lt;/p&gt;
+
+&lt;p&gt;As mentioned, Cisco has addressed this vulnerability in the ThousandEyes service, and no customer action is necessary to update on-premises software or devices. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tebbot-cmdinj-wN3yQ5gn&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tebbot-cmdinj-wN3yQ5gn&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20206
+		    
+         </description>
+          
+		  <pubDate>2026-05-20 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-tebbot-cmdinj-wN3yQ5gn</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Continued Evolution of Persistence Mechanism Against Cisco Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-persist-CISAED25-03?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Continued%20Evolution%20of%20Persistence%20Mechanism%20Against%20Cisco%20Secure%20Firewall%20Adaptive%20Security%20Appliance%20and%20Secure%20Firewall%20Threat%20Defense%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;On April 23, 2026, the U.S. Cybersecurity and Infrastructure Security Agency (CISA) issued an update to &lt;a href=&#034;https://cisa.gov/news-events/directives/v1-ed-25-03-identify-and-mitigate-potential-compromise-cisco-devices&#034;&gt;V1: Emergency Directive (ED) 25-03: Identify and Mitigate Potential Compromise of Cisco Devices&lt;/a&gt; related to Cisco Secure Firewall Adaptive Security Appliance (ASA) and Cisco Secure Firewall Threat Defense (FTD) products.&lt;/p&gt;
+&lt;p&gt;According to the update, the ArcaneDoor threat actor has developed a previously unknown persistence mechanism that is preserved across upgrading to the fixed releases that were published in September 2025. This persistence mechanism resides in the Cisco Firepower eXtensible Operating System (FXOS) Software base operating system for Cisco Secure Firewall ASA Software and Cisco Secure FTD Software installations on the affected hardware platforms.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; According to the intelligence Cisco PSIRT has received to date, the initial compromise, begins with the attacker exploiting the following vulnerabilities before customers upgraded to the fixed releases that were made available in September 2025:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;CVE-2025-20333:&lt;/strong&gt; &lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-webvpn-z5xP8EUB&#034;&gt;Cisco Secure Firewall Adaptive Security Appliance Software and Secure Firewall Threat Defense Software VPN Web Server Remote Code Execution Vulnerability&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;CVE-2025-20362:&amp;nbsp;&lt;/strong&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-webvpn-YROOTUW&#034;&gt;Cisco Secure Firewall Adaptive Security Appliance Software and Secure Firewall Threat Defense Software VPN Web Server Unauthorized Access Vulnerability&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For more information about the fixed releases that were made available in September 2025, see&amp;nbsp;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/resources/asa_ftd_continued_attacks&#034;&gt;Cisco Event Response: Continued Attacks Against Cisco Firewalls&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-persist-CISAED25-03&#034; rel=&#034;nofollow&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-persist-CISAED25-03&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Informational
+		    
+		    
+         </description>
+          
+		  <pubDate>2026-05-19 17:49:15.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-persist-CISAED25-03</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Catalyst SD-WAN Manager Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-mltvnps2-JxpWm7R?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Catalyst%20SD-WAN%20Manager%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in Cisco Catalyst SD-WAN Manager, formerly SD-WAN vManage, could allow a remote attacker to&amp;nbsp;gain access to sensitive information, elevate privileges, or gain unauthorized access to the application.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;Cisco strongly recommends that customers upgrade to the fixed software indicated in this advisory.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-mltvnps2-JxpWm7R&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-mltvnps2-JxpWm7R&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Critical
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20209,CVE-2026-20210,CVE-2026-20224
+		    
+         </description>
+          
+		  <pubDate>2026-05-14 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-mltvnps2-JxpWm7R</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Crosswork Network Controller and Cisco Network Services Orchestrator Advisory</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nso-dos-7Egqyc?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Crosswork%20Network%20Controller%20and%20Cisco%20Network%20Services%20Orchestrator%20Advisory%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;Following the initial publication of the Security Advisory about a denial of service (DoS) condition in Cisco Crosswork Network Controller and Cisco Network Services Orchestrator (NSO), additional information has been made available to the Cisco Product Security Incident Response Team (PSIRT).&lt;/p&gt;
+&lt;p&gt;Upon further analysis, the Cisco PSIRT has reclassified this issue as a customer-configurable, resource management issue rather than a security vulnerability.&lt;/p&gt;
+
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nso-dos-7Egqyc&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nso-dos-7Egqyc&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Informational
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20188
+		    
+         </description>
+          
+		  <pubDate>2026-05-14 15:56:13.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-nso-dos-7Egqyc</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Unity Connection Remote Code Execution and Server-Side Request Forgery Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-unity-rce-ssrf-hENhuASy?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Unity%20Connection%20Remote%20Code%20Execution%20and%20Server-Side%20Request%20Forgery%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in Cisco Unity Connection could allow a remote attacker to execute arbitrary code on&amp;nbsp;or conduct server-side request forgery (SSRF) attacks through an affected device.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-unity-rce-ssrf-hENhuASy&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-unity-rce-ssrf-hENhuASy&lt;/a&gt;&lt;/p&gt;
+
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20034,CVE-2026-20035
+		    
+         </description>
+          
+		  <pubDate>2026-05-06 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-unity-rce-ssrf-hENhuASy</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Identity Services Engine Authentication Bypass Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-unauth-bypass-uxjRXGpb?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Identity%20Services%20Engine%20Authentication%20Bypass%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in Cisco Identity Services Engine (ISE) could allow a remote attacker to bypass authorization mechanisms or examine error messages to gain access to sensitive information on an affected device.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the &lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-unauth-bypass-uxjRXGpb&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-unauth-bypass-uxjRXGpb&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20193,CVE-2026-20195
+		    
+         </description>
+          
+		  <pubDate>2026-05-06 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-unauth-bypass-uxjRXGpb</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Prime Infrastructure Information Disclosure Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-pi-unauth-infodiscl-LFnLgmey?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Prime%20Infrastructure%20Information%20Disclosure%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the log file download functionality of Cisco Prime Infrastructure could allow an&amp;nbsp;authenticated, remote attacker to download arbitrary log files from the server.&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to insufficient authorization checks on the download service API. An attacker could exploit this vulnerability by submitting a crafted URL request to an affected device. A successful exploit could allow the attacker to download sensitive log files that they would otherwise not have authorization to access.&lt;/p&gt;
+&lt;p&gt;To exploit this vulnerability, the attacker must have valid credentials to access the web-based management interface of the affected device.&lt;/p&gt;
+
+&lt;p&gt;Cisco has released software updates that address this vulnerability. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-pi-unauth-infodiscl-LFnLgmey&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-pi-unauth-infodiscl-LFnLgmey&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20189
+		    
+         </description>
+          
+		  <pubDate>2026-05-06 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-pi-unauth-infodiscl-LFnLgmey</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco Slido Insecure Direct Object Reference Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-slido-idor-CpsFmKxN?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20Slido%20Insecure%20Direct%20Object%20Reference%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the REST API of Cisco Slido could have allowed an authenticated, remote attacker to access the social profile data of other users or affect quiz and poll results. Cisco has addressed this vulnerability in Cisco Slido and no customer action is needed.&lt;/p&gt;
+&lt;p&gt;This vulnerability existed because of the presence of an insecure direct object reference. Prior to this vulnerability being addressed, an attacker could have exploited this vulnerability by sending a crafted request to the vulnerable API endpoint. A successful exploit could have allowed the attacker to view the social profiles of other users or affect quiz and poll results.&lt;/p&gt;
+
+&lt;p&gt;As mentioned, Cisco has addressed this vulnerability in the Slido service, and no customer action is necessary to update on-premises software or devices. There are no workarounds that address this vulnerability.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-slido-idor-CpsFmKxN&#034; target=&#034;_blank&#034; rel=&#034;noopener&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-slido-idor-CpsFmKxN&lt;/a&gt;&lt;/p&gt;
+
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  Medium
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20219
+		    
+         </description>
+          
+		  <pubDate>2026-05-06 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-slido-idor-CpsFmKxN</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco IoT Field Network Director Vulnerabilities</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iot-fnd-dos-n8N26Q4u?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20IoT%20Field%20Network%20Director%20Vulnerabilities%26vs_k=1</link>
+          
+          <description>
+			&lt;p&gt;Multiple vulnerabilities in the web-based management interface of Cisco IoT Field Network Director Software could allow an authenticated, remote attacker to access files, execute commands, and cause denial of service (DoS) conditions on managed routers.&lt;/p&gt;
+&lt;p&gt;For more information about these vulnerabilities, see the&amp;nbsp;&lt;a href=&#034;#details&#034;&gt;Details&lt;/a&gt; section of this advisory.&lt;/p&gt;
+&lt;p&gt;Cisco has released software updates that address these vulnerabilities. There are no workarounds that address these vulnerabilities.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iot-fnd-dos-n8N26Q4u&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iot-fnd-dos-n8N26Q4u&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20167,CVE-2026-20168,CVE-2026-20169
+		    
+         </description>
+          
+		  <pubDate>2026-05-06 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iot-fnd-dos-n8N26Q4u</guid>
+      </item>
+    
+	
+    
+	  <item>
+	  <!-- I2R 9899 -->
+          <title>Cisco SG350 and SG350X Series Managed Switches SNMP Denial of Service Vulnerability</title>
+          
+           
+            
+             
+			
+		            
+		 
+          <link>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sg350-snmp-dos-GEFZr2Tj?vs_f=Cisco%20Security%20Advisory%26vs_cat=Security%20Intelligence%26vs_type=RSS%26vs_p=Cisco%20SG350%20and%20SG350X%20Series%20Managed%20Switches%20SNMP%20Denial%20of%20Service%20Vulnerability%26vs_k=1</link>
+          
+          <description>
+			
+&lt;p&gt;A vulnerability in the Simple Network Management Protocol (SNMP) subsystem of&amp;nbsp;Cisco 350 Series Managed Switches (SG350) and Cisco 350X Series Stackable Managed Switches (SG350X)&amp;nbsp;firmware could allow an authenticated, remote attacker to cause a denial of service (DoS) condition on an affected device.&amp;nbsp;&lt;/p&gt;
+&lt;p&gt;This vulnerability is due to improper error handling when parsing response data for a specific SNMP request. An attacker could exploit this vulnerability by sending a specific SNMP request to an affected device. A successful exploit could allow the attacker to cause the device to reload unexpectedly, resulting in a DoS condition.&lt;/p&gt;
+&lt;p&gt;This vulnerability affects SNMP versions 1, 2c, and 3. To exploit this vulnerability through SNMPv2c or earlier, the attacker must know a valid &lt;em&gt;read-write&lt;/em&gt; or &lt;em&gt;read-only&lt;/em&gt; SNMP community string for the affected system. To exploit this vulnerability through SNMPv3, the attacker must have valid SNMP user credentials for the affected system.&lt;/p&gt;
+
+&lt;p&gt;Cisco has not released and will not release software updates that address this vulnerability because the affected products are past the date for End of Software Maintenance Releases. The Cisco Product Security Incident Response Team (PSIRT) will continue to evaluate and disclose security vulnerabilities that affect these products until the Last Date of Support is reached.&lt;/p&gt;
+&lt;p&gt;There are no workarounds that address this vulnerability. However, there is a mitigation.&lt;/p&gt;
+&lt;p&gt;This advisory is available at the following link:&lt;br&gt;&lt;a href=&#034;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sg350-snmp-dos-GEFZr2Tj&#034;&gt;https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sg350-snmp-dos-GEFZr2Tj&lt;/a&gt;&lt;/p&gt;
+			      
+		           &amp;lt;br/&amp;gt;Security Impact Rating:  High
+		    
+		    
+		        &amp;lt;br/&amp;gt;CVE: CVE-2026-20185
+		    
+         </description>
+          
+		  <pubDate>2026-05-06 16:00:00.0</pubDate>                   
+          <guid>https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sg350-snmp-dos-GEFZr2Tj</guid>
+      </item>
+    
+	
+  </channel>
+</rss> 

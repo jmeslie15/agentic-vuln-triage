@@ -3,6 +3,13 @@
 # language rule in CONTRIBUTING guidance and the M7 repository-wide grep.
 default_install_hook_types: [pre-commit, commit-msg]
 
+# Recorded feed responses are excluded from the whitespace hooks. They are
+# evidence, not source: the whole point of a fixture is that it is byte-for-byte
+# what the endpoint actually returned, and Cisco's feed genuinely does ship CRLF
+# line endings and trailing whitespace. "Tidying" them would mean the tests
+# exercise a cleaned-up document nobody will ever be served.
+exclude: ^tests/fixtures/
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -29,12 +36,24 @@ repos:
       - id: mypy
         args: [--strict]
         files: ^src/
+        # This hook builds its own environment, so it sees only what is listed
+        # here. Anything imported by `src/` and missing from this list is
+        # reported as an unresolvable import rather than type-checked, which
+        # looks like a code error and is not one. Keep it in step with the
+        # `dependencies` block in pyproject.toml.
         additional_dependencies:
           - pydantic>=2.9
           - pydantic-settings>=2.5
           - httpx>=0.27
           - typer>=0.12
           - rich>=13.8
+          - psycopg>=3.2
+          - pgvector>=0.3
+          - feedparser>=6.0
+          - sentence-transformers>=3.0
+          - langchain-core>=0.3
+          - langchain-openai>=0.2
+          - chainlit>=1.3
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.29.0

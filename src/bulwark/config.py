@@ -52,6 +52,61 @@ class Settings(BaseSettings):
     #: https://nvd.nist.gov/developers/request-an-api-key
     nvd_api_key: str | None = None
 
+    #: GitHub Security Advisories, the global database rather than any one
+    #: repository's. https://docs.github.com/rest/security-advisories/global-advisories
+    ghsa_api_url: str = "https://api.github.com/advisories"
+
+    #: Vendor advisory feeds, one URL per vendor. Three vendors, three dialects
+    #: of RSS between them, and three completely different ideas of what belongs
+    #: in a description field. That inconsistency is the point: it is what the
+    #: corpus actually looks like, and flattening it into a house style here
+    #: would hide the retrieval problem rather than solve it.
+    vendor_feed_urls: dict[str, str] = Field(
+        default_factory=lambda: {
+            # Cisco PSIRT. RSS 2.0, with the advisory body in the description
+            # and a great deal of incidental whitespace.
+            "cisco": (
+                "https://sec.cloudapps.cisco.com/security/center/psirtrss20/"
+                "CiscoSecurityAdvisory.xml"
+            ),
+            # Red Hat security errata. RSS 2.0. Titles carry the RHSA
+            # identifier and a severity word; the CVE identifiers live in the
+            # body rather than in any structured field, which is precisely why
+            # the chunker has to extract them from the prose.
+            "redhat": "https://access.redhat.com/security/data/metrics/rhsa.rss",
+            # Microsoft Security Update Guide. RSS 2.0 with HTML-escaped
+            # descriptions and a non-standard Revision attribute on each item.
+            "microsoft": "https://api.msrc.microsoft.com/update-guide/rss",
+        }
+    )
+
+    #: Optional GitHub personal access token. The global advisories endpoint is
+    #: public, so this is not required — it raises the rate limit from 60
+    #: requests per hour to 5000. No scopes are needed; a token with no
+    #: permissions at all works, which is the one to issue.
+    github_token: str | None = None
+
+    #: GitHub caps ``per_page`` at 100 across the REST API.
+    ghsa_results_per_page: int = 100
+
+    #: Derived from the published rate limits above, halved for margin. 60/hour
+    #: unauthenticated is one request per minute, which is unusable for a bulk
+    #: seed; this is the single strongest argument for setting the token.
+    ghsa_request_delay_seconds: float = 60.0
+    ghsa_request_delay_seconds_with_token: float = 1.0
+
+    #: Vendor feeds are small static XML documents served from a CDN, and the
+    #: publishers set a ``ttl`` of 15 minutes on them. One request per feed per
+    #: refresh is well inside anything they would object to.
+    vendor_feed_request_delay_seconds: float = 2.0
+
+    #: GHSA is amended more often than NVD but still not hourly.
+    ghsa_cache_ttl_hours: float = 12.0
+
+    #: Red Hat's feed covers only the last three days, so a cache older than
+    #: that silently loses advisories rather than merely serving stale ones.
+    vendor_feed_cache_ttl_hours: float = 6.0
+
     # ----------------------------------------------------------------------
     # Politeness towards free public services
     #
@@ -259,6 +314,151 @@ class Settings(BaseSettings):
 
     #: Rows printed by the CLI unless overridden.
     triage_default_row_limit: int = 25
+
+    # ----------------------------------------------------------------------
+    # Advisory corpus store
+    # ----------------------------------------------------------------------
+
+    #: Postgres with pgvector. The default matches ``docker-compose.yml``, which
+    #: is local-dev infrastructure with throwaway credentials bound to the
+    #: loopback interface. A real deployment overrides this from the
+    #: environment; nothing in this repo ever writes a real one down.
+    #:
+    #: Port 5433 rather than 5432, so that Bulwark's container does not fight
+    #: whatever Postgres the developer already runs. See the compose file.
+    database_url: str = "postgresql://bulwark:bulwark@127.0.0.1:5433/bulwark"
+
+    #: Statement timeout for store queries. Retrieval that has not answered in
+    #: this long is a missing index or a runaway sequential parse, not a slow
+    #: day, and it should surface as an error rather than as latency.
+    database_statement_timeout_seconds: float = 30.0
+
+    # ----------------------------------------------------------------------
+    # Chunking
+    #
+    # Advisory-aware rather than fixed-window: the sizes below are the bounds
+    # applied *within* a section that is already too long to embed whole, never
+    # a window slid blindly across the whole document.
+    # ----------------------------------------------------------------------
+
+    #: Target characters per chunk. Roughly 300 tokens, comfortably inside the
+    #: 512-token window of the embedding model and large enough to keep a
+    #: mitigation paragraph intact with its surrounding sentence.
+    chunk_target_characters: int = 1200
+
+    #: Overlap between consecutive chunks split out of one oversized section,
+    #: so a sentence spanning the boundary is retrievable from either side.
+    chunk_overlap_characters: int = 150
+
+    #: Below this a chunk is merged into its neighbour instead of stored. A
+    #: 30-character fragment retrieves noisily and cites nothing useful.
+    chunk_min_characters: int = 120
+
+    # ----------------------------------------------------------------------
+    # Embedding
+    # ----------------------------------------------------------------------
+
+    #: Runs locally through sentence-transformers. No API key, no per-query
+    #: cost, and identical output on any machine — which is what makes an
+    #: evaluation number comparable across machines at all.
+    embedding_model_name: str = "BAAI/bge-small-en-v1.5"
+
+    #: Output width of the model above. This is the width of the ``vector``
+    #: column, so changing the model means rebuilding the store, not just
+    #: editing this line. ``store.py`` checks the two agree and refuses to run
+    #: if they do not.
+    embedding_dimensions: int = 384
+
+    #: Documents embedded per forward pass during seeding.
+    embedding_batch_size: int = 64
+
+    #: BGE models are trained with an asymmetric instruction: queries carry this
+    #: prefix and documents carry none. Omitting it costs several points of
+    #: recall, and it is the single most commonly missed detail with this
+    #: family. https://huggingface.co/BAAI/bge-small-en-v1.5
+    embedding_query_instruction: str = "Represent this sentence for searching relevant passages: "
+
+    # ----------------------------------------------------------------------
+    # Retrieval
+    #
+    # Hybrid: dense vector similarity for prose, lexical search for
+    # identifiers. Identifier strings — CVE, CPE, product names — are exactly
+    # where pure embedding search fails, because "CVE-2021-44228" and
+    # "CVE-2021-44832" sit almost on top of each other in embedding space and
+    # are completely different vulnerabilities.
+    # ----------------------------------------------------------------------
+
+    #: Candidates drawn from each arm of the hybrid search before fusion.
+    retrieval_vector_candidates: int = 30
+    retrieval_lexical_candidates: int = 30
+
+    #: Reciprocal rank fusion constant. 60 is the value from Cormack et al.
+    #: (2009), which introduced RRF and found it insensitive over a wide range;
+    #: it is the field default for good reason and is not worth tuning first.
+    retrieval_fusion_k: int = 60
+
+    #: Candidates surviving fusion that are handed to the reranker.
+    retrieval_rerank_candidates: int = 20
+
+    #: Chunks finally handed to the agent. Small on purpose: every chunk is
+    #: untrusted text from the internet, and a wide context is both more
+    #: expensive and more attackable.
+    retrieval_final_k: int = 6
+
+    # ----------------------------------------------------------------------
+    # Reranking
+    # ----------------------------------------------------------------------
+
+    #: Cross-encoder rather than a bi-encoder: it reads query and candidate
+    #: together, which is what lets it catch the near-miss identifier the dense
+    #: arm ranked highly. Runs locally, so its cost is latency rather than
+    #: money.
+    rerank_model_name: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+
+    #: Whether the rerank stage runs. Measured in ``docs/evaluation.md``. Kept
+    #: because it improves accuracy; per the priority contract it stays even
+    #: though it is the slowest stage in the path, and this flag exists to
+    #: reproduce that measurement, not to switch the stage off to save time.
+    rerank_enabled: bool = True
+
+    # ----------------------------------------------------------------------
+    # Language model
+    #
+    # Reached over an OpenAI-compatible HTTP API, which is a wire protocol
+    # rather than a vendor choice. Today it points at LM Studio on this
+    # machine; pointing it at a hosted endpoint is a change to these three
+    # fields and nothing else.
+    # ----------------------------------------------------------------------
+
+    llm_base_url: str = "http://localhost:1234/v1"
+
+    #: Whatever the endpoint at ``llm_base_url`` calls the model it is serving.
+    #: LM Studio namespaces its identifiers, so this is not the same string as
+    #: the model's name on disk.
+    llm_model: str = "qwen/qwen3.5-9b"
+
+    #: OpenAI-compatible clients require the header to be present even when the
+    #: server ignores it, and LM Studio ignores it. This is a placeholder, not
+    #: a credential; a real endpoint supplies a real key from the environment.
+    llm_api_key: str = "not-a-secret-local-endpoint"
+
+    #: Zero, because a triage claim that changes between two runs over identical
+    #: evidence cannot be evaluated and should not be trusted.
+    llm_temperature: float = 0.0
+
+    #: Enough for a handful of findings with their reasoning. A response that
+    #: runs past this is truncated mid-JSON and is discarded by the parsing
+    #: layer, which is the correct outcome — a truncated finding is an uncited
+    #: one.
+    llm_max_tokens: int = 2048
+
+    #: Generous. A 9B model on local hardware is slow, and a premature timeout
+    #: turns a correct answer into a failed run.
+    llm_timeout_seconds: float = 180.0
+
+    #: Prompt file under ``agents/prompts/``, referenced by name so the version
+    #: in use is recorded in configuration rather than buried in an import.
+    researcher_prompt: str = "researcher.v1.md"
 
     # ----------------------------------------------------------------------
     # Beta layer — declared so later milestones have a stable place to hang

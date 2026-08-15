@@ -15,6 +15,25 @@ dependencies = [
     "httpx>=0.27,<0.29",
     "typer>=0.12,<0.20",
     "rich>=13.8,<15",
+    # Corpus and retrieval. `pgvector` is the Python adapter for the Postgres
+    # extension of the same name; `psycopg` is the driver underneath it.
+    "psycopg[binary]>=3.2,<4",
+    "pgvector>=0.3,<0.5",
+    # Vendor advisory RSS. Cisco, Red Hat and Microsoft publish three different
+    # dialects between them (RSS 2.0, Atom, and RDF with Dublin Core), and
+    # feedparser is the only thing that reads all three without a special case
+    # per vendor. Parsing them by hand with ElementTree was tried and is worse.
+    "feedparser>=6.0,<7",
+    # Embeddings and reranking, both running locally. No API key, no per-query
+    # cost, and byte-identical output on any machine — which is what M3's
+    # evaluation harness needs in order to mean anything.
+    "sentence-transformers>=3.0,<6",
+    # Agent scaffolding. `langchain-openai` is not a commitment to OpenAI: it is
+    # the OpenAI-*compatible* client, pointed at whatever `llm_base_url` names.
+    # Today that is LM Studio on localhost.
+    "langchain-core>=0.3,<2",
+    "langchain-openai>=0.2,<2",
+    "chainlit>=1.3,<3",
 ]
 
 [project.scripts]
@@ -82,6 +101,8 @@ known-local-folder = ["tests"]
 # intent in the test name rather than in a docstring that would repeat it.
 "tests/**" = [
     "S101",   # assert is the point
+    "S105",   # "tokens" in tests are the literal string "x"
+    "S106",   # likewise, passed as a keyword argument
     "D100",   # module docstring
     "D101",   # docstring on a test class
     "D102",   # docstring on a test method
@@ -100,6 +121,23 @@ files = ["src"]
 strict = true
 warn_unreachable = true
 enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
+
+# Third-party packages that ship no type information. Scoped to the specific
+# modules rather than set globally, so a *first-party* import that stops
+# resolving still fails the check instead of being quietly waved through.
+[[tool.mypy.overrides]]
+module = ["feedparser.*", "pgvector.*"]
+ignore_missing_imports = true
+
+# Chainlit is typed enough to import but declares its decorators and session
+# helpers as untyped, so every `cl.Message(...).send()` trips `strict`. The
+# relaxation is confined to the one module that touches the framework, and it
+# is why `ui/app.py` is kept thin: everything it renders is built in
+# `ui/components.py`, which is checked strictly like the rest of the codebase.
+[[tool.mypy.overrides]]
+module = ["bulwark.ui.app"]
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
 
 # --------------------------------------------------------------------------
 # pytest

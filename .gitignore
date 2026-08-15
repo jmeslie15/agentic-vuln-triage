@@ -23,5 +23,12 @@ htmlcov/
 # committed as eval golden data in M3, but the working cache stays untracked.
 var/cache/
 
+# Chainlit writes these on first run. `config.toml` and `chainlit.md` are ours
+# and are committed; the bundled translations are 400 KB of generated i18n for
+# languages this interface does not offer, and the uploads directory is
+# runtime state.
+.chainlit/translations/
+.files/
+
 # macOS
 .DS_Store

@@ -1,0 +1,412 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<rss
+  version="2.0">
+  <channel>
+    <title>MSRC Security Update Guide</title>
+    <link>https://msrc.microsoft.com/update-guide/</link>
+    <description />
+    <lastBuildDate>Fri, 14 Aug 2026 21:46:35 Z</lastBuildDate>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-72970</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-72970</link>
+      <category>CVE</category>
+      <title>CVE-2026-72970 Microsoft Edge (Chromium-based) Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Heap-based buffer overflow in Microsoft Edge (Chromium-based) allows an unauthorized attacker to execute code over a network.&lt;/p&gt;</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-61347</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-61347</link>
+      <category>CVE</category>
+      <title>CVE-2026-61347 Windows Event Logging Service Information Disclosure Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-62746</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62746</link>
+      <category>CVE</category>
+      <title>CVE-2026-62746 Win32k Information Disclosure Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-62755</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62755</link>
+      <category>CVE</category>
+      <title>CVE-2026-62755 Windows DHCP Client Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-62777</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62777</link>
+      <category>CVE</category>
+      <title>CVE-2026-62777 Windows License Manager Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-65671</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-65671</link>
+      <category>CVE</category>
+      <title>CVE-2026-65671 Remote Access API Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-68821</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-68821</link>
+      <category>CVE</category>
+      <title>CVE-2026-68821 Windows Package Manager Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.3000000000">
+      <guid
+        isPermaLink="false">CVE-2026-66804</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-66804</link>
+      <category>CVE</category>
+      <title>CVE-2026-66804 Microsoft Windows Cross Device Service Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-19560</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-19560</link>
+      <category>CVE</category>
+      <title>Chromium: CVE-2026-19560 Use after free in Blink</title>
+      <description>This CVE was assigned by Chrome.  Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2025) for more information.</description>
+      <pubDate>Fri, 14 Aug 2026 16:37:22 -0700</pubDate>
+    </item>
+<item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-19559</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-19559</link>
+      <category>CVE</category>
+      <title>Chromium: CVE-2026-19559 Use after free in HTML</title>
+      <description>This CVE was assigned by Chrome.  Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2025) for more information.</description>
+      <pubDate>Fri, 14 Aug 2026 16:37:19 -0700</pubDate>
+    </item>
+<item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-19558</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-19558</link>
+      <category>CVE</category>
+      <title>Chromium: CVE-2026-19558 Use after free in Extensions</title>
+      <description>This CVE was assigned by Chrome.  Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2025) for more information.</description>
+      <pubDate>Fri, 14 Aug 2026 16:37:16 -0700</pubDate>
+    </item>
+<item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-19557</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-19557</link>
+      <category>CVE</category>
+      <title>Chromium: CVE-2026-19557 Use after free in TabStrip</title>
+      <description>This CVE was assigned by Chrome.  Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2025) for more information.</description>
+      <pubDate>Fri, 14 Aug 2026 16:37:14 -0700</pubDate>
+    </item>
+<item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-19556</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-19556</link>
+      <category>CVE</category>
+      <title>Chromium: CVE-2026-19556 Use after free in V8</title>
+      <description>This CVE was assigned by Chrome.  Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2025) for more information.</description>
+      <pubDate>Fri, 14 Aug 2026 16:37:11 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-59126</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-59126</link>
+      <category>CVE</category>
+      <title>CVE-2026-59126 Windows Event Logging Service Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-58612</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-58612</link>
+      <category>CVE</category>
+      <title>CVE-2026-58612 PowerShell Information Disclosure Vulnerability</title>
+      <description>The security updates for Powershell have been updated.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-59119</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-59119</link>
+      <category>CVE</category>
+      <title>CVE-2026-59119 PowerShell Elevation of Privilege Vulnerability</title>
+      <description>The security updates for Powershell have been updated.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-70337</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-70337</link>
+      <category>CVE</category>
+      <title>CVE-2026-70337 Microsoft PowerShell Remote Code Execution Vulnerability</title>
+      <description>The security updates for Powershell have been updated.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-70338</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-70338</link>
+      <category>CVE</category>
+      <title>CVE-2026-70338 Microsoft PowerShell Security Feature Bypass Vulnerability</title>
+      <description>The security updates for Powershell have been updated.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50523</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50523</link>
+      <category>CVE</category>
+      <title>CVE-2026-50523 Microsoft PowerShell Remote Code Execution Vulnerability</title>
+      <description>The security updates for Powershell have been updated.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-69414</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-69414</link>
+      <category>CVE</category>
+      <title>CVE-2026-69414 Microsoft Defender Elevation of Privilege Vulnerability</title>
+      <description>Microsoft is aware of an elevation of privilege in the Microsoft Malware Protection Engine in Microsoft Defender publicly referred to as "ShieldBreak ". 
+
+We are working to provide a high quality security update that addresses this vulnerability. We will provide information in this CVE when the update is available.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-40400</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-40400</link>
+      <category>CVE</category>
+      <title>CVE-2026-40400 Windows PowerShell Remote Code Execution Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-49162</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-49162</link>
+      <category>CVE</category>
+      <title>CVE-2026-49162 Microsoft Brokering File System Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50313</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50313</link>
+      <category>CVE</category>
+      <title>CVE-2026-50313 Windows NTFS Remote Code Execution Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-32153</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-32153</link>
+      <category>CVE</category>
+      <title>CVE-2026-32153 Windows Speech Runtime Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-48566</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-48566</link>
+      <category>CVE</category>
+      <title>CVE-2026-48566 Windows DWM Core Library Information Disclosure  Vulnerability</title>
+      <description>This CVE has been discovered to be an Elevation of Privilege and not an Information Disclosure. The CVE's Impact has been updated.</description>
+      <pubDate>Fri, 14 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-49162</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-49162</link>
+      <category>CVE</category>
+      <title>CVE-2026-49162 Microsoft Brokering File System Elevation of Privilege Vulnerability</title>
+      <description>Added acknowledgements. This is an informational change only.</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-49798</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-49798</link>
+      <category>CVE</category>
+      <title>CVE-2026-49798 Windows Kernel Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50342</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50342</link>
+      <category>CVE</category>
+      <title>CVE-2026-50342 Windows MIDI Service Module Elevation of Privileges Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50298</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50298</link>
+      <category>CVE</category>
+      <title>CVE-2026-50298 Windows Spaceport.sys Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.3000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50309</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50309</link>
+      <category>CVE</category>
+      <title>CVE-2026-50309 Windows NTFS Remote Code Execution Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50387</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50387</link>
+      <category>CVE</category>
+      <title>CVE-2026-50387 Windows GDI Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50383</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50383</link>
+      <category>CVE</category>
+      <title>CVE-2026-50383 Windows Print Spooler Information Disclosure Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-50461</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-50461</link>
+      <category>CVE</category>
+      <title>CVE-2026-50461 Windows NTFS Remote Code Execution Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-45592</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45592</link>
+      <category>CVE</category>
+      <title>CVE-2026-45592 Windows Internet (wininet.dll) Elevation of Privilege Vulnerability</title>
+      <description>Updated an acknowledgement. This is an informational change only.</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-45593</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45593</link>
+      <category>CVE</category>
+      <title>CVE-2026-45593 Windows SDK Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-45597</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45597</link>
+      <category>CVE</category>
+      <title>CVE-2026-45597 Windows UI Automation Manager (uiamanager.dll) Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.4000000000">
+      <guid
+        isPermaLink="false">CVE-2026-45638</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45638</link>
+      <category>CVE</category>
+      <title>CVE-2026-45638 Windows Ancillary Function Driver for WinSock Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.5000000000">
+      <guid
+        isPermaLink="false">CVE-2026-45637</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45637</link>
+      <category>CVE</category>
+      <title>CVE-2026-45637 Microsoft DWM Core Library Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-44814</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-44814</link>
+      <category>CVE</category>
+      <title>CVE-2026-44814 Windows DWM Core Library Information Disclosure  Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+<item
+      Revision="1.2000000000">
+      <guid
+        isPermaLink="false">CVE-2026-61346</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-61346</link>
+      <category>CVE</category>
+      <title>CVE-2026-61346 Windows Graphics Kernel Elevation of Privilege Vulnerability</title>
+      <description>Acknowledgement Updated</description>
+      <pubDate>Thu, 13 Aug 2026 07:00:00 -0700</pubDate>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,59 @@
+# Local development only.
+#
+# This file brings up the one piece of infrastructure Bulwark cannot provide
+# for itself: a Postgres with the pgvector extension available. It is not a
+# deployment artefact, it does not build the application, and it is not the
+# thing that ships. A production image and a pipeline arrive at M7.
+#
+#   docker compose up -d
+#   uv run python scripts/seed_db.py
+#
+# The default credentials below are deliberately obvious and deliberately
+# committed. They authenticate a throwaway container bound to the loopback
+# interface with no data in it that did not come from a public feed. Treating
+# them as a secret would teach the reader that secrets live in compose files,
+# which is the actual risk here.
+
+services:
+  postgres:
+    # pgvector's own image, which is the upstream Postgres image with the
+    # extension already compiled in. Pinned to a patch-level tag: "pg17" alone
+    # would silently change underneath a rebuild, and a store whose vector
+    # implementation moves without warning is not reproducible.
+    image: pgvector/pgvector:0.8.0-pg17
+    container_name: bulwark-postgres
+    environment:
+      POSTGRES_USER: bulwark
+      POSTGRES_PASSWORD: bulwark
+      POSTGRES_DB: bulwark
+      # Deterministic collation. Postgres sorts text according to the database
+      # collation, and the lexical half of hybrid retrieval ranks on text. A
+      # store initialised under a different locale would return the same rows
+      # in a different order, which would make an evaluation run mean something
+      # different on another machine.
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    ports:
+      # 5433 on the host, not 5432. Anyone likely to clone this already has a
+      # Postgres of their own, and claiming the default port means the first
+      # `compose up` fails with a port conflict on exactly the machines whose
+      # owners know most about databases. The container still speaks 5432
+      # internally; only the published port moves.
+      #
+      # Bound to the loopback interface explicitly. Without the host part
+      # Docker publishes on every interface, which puts a trivially
+      # credentialled database on whatever network the laptop is joined to.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # `seed_db.py` is run by hand straight after `compose up`, and Postgres
+      # refuses connections for a second or two after the container reports as
+      # running. Without this the first seed of the day fails for a reason that
+      # has nothing to do with the seed.
+      test: ["CMD-SHELL", "pg_isready -U bulwark -d bulwark"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

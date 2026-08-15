@@ -1,0 +1,624 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+    <channel>
+        <title>Red Hat Security Errata</title>
+        <link>https://access.redhat.com/security/security-updates/#/security-advisories</link>
+        <description>Red Hat security advisories released in the last three days</description>
+        <language>en-us</language>
+        <generator>Red Hat SDEngine 5.3.16</generator>
+        <lastBuildDate>Sat, 15 Aug 2026 00:50:31 +0000</lastBuildDate>
+        <pubDate>Sat, 15 Aug 2026 00:50:31 +0000</pubDate>
+        <item>
+            <title>RHSA-2026:54752: Important: gstreamer1-plugins-bad-free security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54752</link>
+            <description>An update for gstreamer1-plugins-bad-free is now available for Red Hat Enterprise Linux 7 Extended Lifecycle Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Fri, 14 Aug 2026 00:16:01 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54757: Important: Red Hat OpenStack Platform 16.2 security advisory</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54757</link>
+            <description>An update for Red Hat OpenStack Platform 16.2 (Train) is now available.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 23:45:16 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54776: Important: Red Hat Build of Apache Camel 4.18 for Quarkus 3.33 update is now available (RHBQ 3.33.3.GA)</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54776</link>
+            <description>An update for Red Hat Build of Apache Camel 4.18 for Quarkus 3.33 update is now available (RHBQ 3.33.3.GA).
+The purpose of this text-only errata is to inform you about the enhancements that improve your developer experience and ensure the security and stability of your products.
+Red Hat Product Security has rated this update as having a security impact of Important.</description>
+            <pubDate>Thu, 13 Aug 2026 23:28:22 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54662: Moderate: nghttp2 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54662</link>
+            <description>An update for nghttp2 is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:51:51 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54650: Moderate: nghttp2 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54650</link>
+            <description>An update for nghttp2 is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:49:41 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54664: Important: gstreamer1-plugins-bad-free security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54664</link>
+            <description>An update for gstreamer1-plugins-bad-free is now available for Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions and Red Hat Enterprise Linux 8.8 Telecommunications Update Service.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:21:55 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54667: Important: freerdp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54667</link>
+            <description>An update for freerdp is now available for Red Hat Enterprise Linux 10.0 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:19:45 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54654: Important: bind security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54654</link>
+            <description>An update for bind is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:18:45 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54660: Important: gstreamer1-plugins-bad-free security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54660</link>
+            <description>An update for gstreamer1-plugins-bad-free is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:18:30 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54658: Important: gstreamer1-plugins-bad-free security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54658</link>
+            <description>An update for gstreamer1-plugins-bad-free is now available for Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:16:35 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54666: Important: yelp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54666</link>
+            <description>An update for yelp is now available for Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.6 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:15:30 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54665: Important: gstreamer1-plugins-bad-free security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54665</link>
+            <description>An update for gstreamer1-plugins-bad-free is now available for Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.6 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 18:14:30 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54638: Important: compat-libtiff3 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54638</link>
+            <description>An update for compat-libtiff3 is now available for Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions and Red Hat Enterprise Linux 8.8 Telecommunications Update Service.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 17:11:40 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54634: Important: webkit2gtk3 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54634</link>
+            <description>An update for webkit2gtk3 is now available for Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 17:07:00 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54590: Important: .NET 9.0 security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54590</link>
+            <description>An update for .NET 9.0 is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:57:21 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54637: Important: yelp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54637</link>
+            <description>An update for yelp is now available for Red Hat Enterprise Linux 9.2 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:48:35 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54659: Important: gstreamer1-plugins-bad-free security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54659</link>
+            <description>An update for gstreamer1-plugins-bad-free is now available for Red Hat Enterprise Linux 10.0 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:47:00 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54642: Important: compat-libtiff3 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54642</link>
+            <description>An update for compat-libtiff3 is now available for Red Hat Enterprise Linux 8.4 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.4 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:42:05 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54640: Important: compat-libtiff3 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54640</link>
+            <description>An update for compat-libtiff3 is now available for Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.6 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:40:52 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54574: Important: .NET 8.0 security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54574</link>
+            <description>An update for .NET 8.0 is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:39:00 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54624: Important: yelp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54624</link>
+            <description>An update for yelp is now available for Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions and Red Hat Enterprise Linux 8.8 Telecommunications Update Service.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:10:20 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54550: Important: .NET 9.0 security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54550</link>
+            <description>An update for .NET 9.0 is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:08:25 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54576: Important: dracut security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54576</link>
+            <description>An update for dracut is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 16:07:10 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54572: Important: webkit2gtk3 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54572</link>
+            <description>An update for webkit2gtk3 is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 15:40:15 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54571: Important: dracut security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54571</link>
+            <description>An update for dracut is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 15:38:05 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54605: Important: yelp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54605</link>
+            <description>An update for yelp is now available for Red Hat Enterprise Linux 8.4 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.4 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 15:32:55 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54575: Important: dracut security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54575</link>
+            <description>An update for dracut is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 15:01:20 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54542: Important: .NET 10.0 security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54542</link>
+            <description>An update for .NET 10.0 is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 14:55:20 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:53643: Important: Red Hat build of Quarkus 3.27.5 release and security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:53643</link>
+            <description>An update is now available for Red Hat build of Quarkus.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability. For more information, see the CVE links in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 14:51:19 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:51653: Important: Red Hat build of Quarkus 3.33.3 release and security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:51653</link>
+            <description>An update is now available for Red Hat build of Quarkus.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability. For more information, see the CVE links in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 14:50:53 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54622: Important: Red Hat Build of Apache Camel 4.18.3 for Spring Boot release.</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54622</link>
+            <description>Red Hat build of Apache Camel 4.18.3 for Spring Boot patch release and security update is now available.
+
+Red Hat Product Security has rated this update as having a security impact of
+Important. A Common Vulnerability Scoring System (CVSS) base score, which gives
+a detailed severity rating, is available for each vulnerability from the CVE
+link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 14:50:50 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54541: Important: .NET 8.0 security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54541</link>
+            <description>An update for .NET 8.0 is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 13:26:35 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54538: Important: .NET 8.0 security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54538</link>
+            <description>An update for .NET 8.0 is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 13:20:45 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54539: Important: yelp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54539</link>
+            <description>An update for yelp is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 13:12:20 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54540: Important: yelp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54540</link>
+            <description>An update for yelp is now available for Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 12:56:04 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54532: Important: postgresql-jdbc security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54532</link>
+            <description>An update for postgresql-jdbc is now available for Red Hat Enterprise Linux 9.2 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 11:33:04 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54510: Important: bind security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54510</link>
+            <description>An update for bind is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 11:28:25 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54528: Important: python-pillow security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54528</link>
+            <description>An update for python-pillow is now available for Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.6 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 11:11:59 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54509: Important: bind9.16 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54509</link>
+            <description>An update for bind9.16 is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 11:10:24 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54512: Moderate: gnome-remote-desktop security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54512</link>
+            <description>An update for gnome-remote-desktop is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 11:07:04 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54487: Important: freerdp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54487</link>
+            <description>An update for freerdp is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 09:55:59 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54485: Important: freerdp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54485</link>
+            <description>An update for freerdp is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 08:57:04 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54486: Important: freerdp security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54486</link>
+            <description>An update for freerdp is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 08:46:04 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54484: Moderate: python-idna security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54484</link>
+            <description>An update for python-idna is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 08:40:09 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54482: Important: kernel security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54482</link>
+            <description>An update for kernel is now available for Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 08:36:24 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54481: Moderate: python-idna security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54481</link>
+            <description>An update for python-idna is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 07:52:40 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54443: Important: kernel security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54443</link>
+            <description>An update for kernel is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Thu, 13 Aug 2026 02:17:01 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54435: Important: Streams for Apache Kafka 3.2.1 release and security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54435</link>
+            <description>Streams for Apache Kafka 3.2.1 is now available from the Red Hat Customer Portal.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 19:35:14 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54417: Important: python-pillow security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54417</link>
+            <description>An update for python-pillow is now available for Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions and Red Hat Enterprise Linux 8.8 Telecommunications Update Service.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 18:22:30 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54401: Important: rhc security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54401</link>
+            <description>An update for rhc is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 16:02:34 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54343: Important: kernel security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54343</link>
+            <description>An update for kernel is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 14:25:00 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54377: Important: ldns security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54377</link>
+            <description>An update for ldns is now available for Red Hat Enterprise Linux 9.2 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 14:22:29 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:47117: Moderate: libgcrypt security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:47117</link>
+            <description>An update for libgcrypt is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 13:57:40 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:47126: Moderate: resource-agents security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:47126</link>
+            <description>An update for resource-agents is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 13:48:09 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:47129: Moderate: resource-agents security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:47129</link>
+            <description>An update for resource-agents is now available for Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions and Red Hat Enterprise Linux 8.8 Telecommunications Update Service.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 13:38:29 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54339: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54339</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions and Red Hat Enterprise Linux 8.8 Telecommunications Update Service.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 13:04:29 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54268: Important: python3.9 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54268</link>
+            <description>An update for python3.9 is now available for Red Hat Enterprise Linux 9.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 12:04:10 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54272: Important: abrt security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54272</link>
+            <description>An update for abrt is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 11:26:19 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54290: Moderate: python-idna security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54290</link>
+            <description>An update for python-idna is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 11:25:03 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54254: Important: ldns security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54254</link>
+            <description>An update for ldns is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 11:18:09 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54248: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54248</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 7 Extended Lifecycle Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 10:25:03 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54249: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54249</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 10:09:38 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54259: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54259</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.6 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 09:48:08 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54246: Moderate: kernel security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54246</link>
+            <description>An update for kernel is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 09:30:33 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54244: Important: ldns security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54244</link>
+            <description>An update for ldns is now available for Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 09:22:08 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54247: Moderate: kernel-rt security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54247</link>
+            <description>An update for kernel-rt is now available for Red Hat Enterprise Linux 8.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 09:02:18 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54210: Moderate: dhcpcd security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54210</link>
+            <description>An update for dhcpcd is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 08:14:44 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54191: Important: rhc-worker-script security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54191</link>
+            <description>An update for rhc-worker-script is now available for Red Hat Enterprise Linux 7 Extended Lifecycle Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 07:27:18 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54182: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54182</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 07:22:38 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54181: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54181</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 10.0 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 07:20:13 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54178: Moderate: grafana security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54178</link>
+            <description>An update for grafana is now available for Red Hat Enterprise Linux 10.
+
+Red Hat Product Security has rated this update as having a security impact of Moderate. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 07:12:13 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54185: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54185</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 9.2 Update Services for SAP Solutions.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 07:12:03 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54180: Important: firefox security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54180</link>
+            <description>An update for firefox is now available for Red Hat Enterprise Linux 8.4 Advanced Mission Critical Update Support and Red Hat Enterprise Linux 8.4 Extended Update Support Long-Life Add-On.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 07:02:23 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54142: Important: mariadb:10.11 security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54142</link>
+            <description>An update for the mariadb:10.11 module is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 05:45:58 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:54168: Important: rhc-worker-playbook security update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:54168</link>
+            <description>An update for rhc-worker-playbook is now available for Red Hat Enterprise Linux 10.0 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 05:33:15 +0000</pubDate>
+        </item>
+        <item>
+            <title>RHSA-2026:53990: Important: kernel security, bug fix, and enhancement update</title>
+            <link>https://access.redhat.com/errata/RHSA-2026:53990</link>
+            <description>An update for kernel is now available for Red Hat Enterprise Linux 9.6 Extended Update Support.
+
+Red Hat Product Security has rated this update as having a security impact of Important. A Common Vulnerability Scoring System (CVSS) base score, which gives a detailed severity rating, is available for each vulnerability from the CVE link(s) in the References section.</description>
+            <pubDate>Wed, 12 Aug 2026 01:53:18 +0000</pubDate>
+        </item>
+        
+    </channel>
+</rss>
