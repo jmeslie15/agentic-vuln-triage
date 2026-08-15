@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 
 from bulwark.config import Settings, get_settings
-from bulwark.ingest.cache import FeedClient
+from bulwark.ingest.cache import FeedClient, FeedError
 from bulwark.ingest.models import CVERecord, cve_record_from_nvd
 
 SOURCE = "nvd"
@@ -35,9 +35,20 @@ def _paged(
     *,
     refresh: bool,
 ) -> list[CVERecord]:
-    """Walk every page of one NVD query, returning the parsed records."""
+    """Walk every page of one NVD query, returning the parsed records.
+
+    Raises:
+        FeedError: if the walk ends holding fewer records than NVD said the
+            query has. A short read is the most dangerous failure this module
+            can have: fewer CVE records means fewer correlated findings, and a
+            product whose vulnerabilities went missing is indistinguishable
+            from a product that has none. It has to fail rather than return.
+    """
     records: list[CVERecord] = []
     start_index = 0
+    # Always overwritten before the loop breaks; the initial value only exists
+    # so the name is bound.
+    reported_total = 0
 
     while True:
         params: dict[str, str | int] = {
@@ -61,9 +72,25 @@ def _paged(
             records.append(cve_record_from_nvd(item["cve"]))
 
         total = int(payload.get("totalResults", 0))
+        reported_total = total
         start_index += int(payload.get("resultsPerPage", 0)) or settings.nvd_results_per_page
         if start_index >= total or not payload.get("vulnerabilities"):
-            return records
+            break
+
+    # NVD de-duplicates nothing, so the parsed count should equal what it
+    # reported. Fewer means a page came back empty early, or the response shape
+    # changed underneath us. Either way the caller is about to reason over a
+    # partial view of the published record and must not be allowed to.
+    if len(records) < reported_total:
+        message = (
+            f"{SOURCE} reported {reported_total} results for this query but only "
+            f"{len(records)} were retrieved. Correlating against a partial CVE set "
+            f"would report fewer findings than exist, which is indistinguishable "
+            f"from a clean environment"
+        )
+        raise FeedError(settings.nvd_api_url, message)
+
+    return records
 
 
 def fetch(

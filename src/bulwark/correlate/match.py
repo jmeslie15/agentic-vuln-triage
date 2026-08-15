@@ -114,6 +114,37 @@ class ExcludedAsset:
 
 
 @dataclass(frozen=True)
+class UnreadableStatement:
+    """An applicability statement the CPE parser could not read.
+
+    A statement that cannot be parsed cannot be compared against, so the CVE it
+    belongs to is never considered for any asset running that product. That is
+    indistinguishable from "this product has no published vulnerabilities" —
+    which is why these are counted and named rather than skipped.
+    """
+
+    cpe_criteria: str
+    cve_id: str
+
+
+@dataclass(frozen=True)
+class UnmatchedProduct:
+    """An installed product no published CVE record was retrieved for.
+
+    Usually benign: plenty of software has no published vulnerabilities. But it
+    is also exactly what a typo in ``cpe_vendor`` or ``cpe_product`` looks like
+    from the inside, and the two are indistinguishable without saying so. A
+    misspelled product is assessed against nothing and reports nothing, and the
+    host silently appears clean.
+    """
+
+    hostname: str
+    service_name: str
+    installed_version: str
+    product_key: str
+
+
+@dataclass(frozen=True)
 class CorrelationResult:
     """Everything one correlation pass produced, including what it did not."""
 
@@ -122,11 +153,23 @@ class CorrelationResult:
     excluded_assets: tuple[ExcludedAsset, ...] = ()
     unscored_cve_ids: tuple[str, ...] = ()
     assets_considered: int = 0
+    #: Applicability statements the CPE parser refused. Never empty silently:
+    #: see :class:`UnreadableStatement`.
+    unreadable_statements: tuple[UnreadableStatement, ...] = ()
+    #: Installed products that matched no retrieved CVE record at all.
+    unmatched_products: tuple[UnmatchedProduct, ...] = ()
 
     @property
     def affected_hostnames(self) -> frozenset[str]:
         """Hostnames carrying at least one finding."""
         return frozenset(finding.asset.hostname for finding in self.findings)
+
+    @property
+    def services_assessed(self) -> int:
+        """Installed services that were compared against at least one statement."""
+        return len({(f.asset.hostname, f.service.name) for f in self.findings}) + len(
+            {(a.hostname, a.service_name) for a in self.ambiguous}
+        )
 
 
 @dataclass
@@ -149,7 +192,11 @@ class _ProductIndex:
     by_product: dict[ProductKey, list[tuple[CVERecord, tuple[CpeMatch, ...]]]] = field(
         default_factory=dict
     )
-    malformed_criteria: list[str] = field(default_factory=list)
+    #: Statements the CPE parser refused, with the CVE each belongs to. Carried
+    #: out of the index and into the result rather than dropped here — an
+    #: unparseable statement means a CVE that will never be considered for the
+    #: product it names, and that has to be visible.
+    unreadable: list[UnreadableStatement] = field(default_factory=list)
 
     @classmethod
     def build(cls, records: Iterable[CVERecord]) -> _ProductIndex:
@@ -158,7 +205,7 @@ class _ProductIndex:
             lambda: defaultdict(list)
         )
         by_cve_id: dict[str, CVERecord] = {}
-        malformed: list[str] = []
+        unreadable: list[UnreadableStatement] = []
 
         for record in records:
             by_cve_id[record.cve_id] = record
@@ -166,14 +213,19 @@ class _ProductIndex:
                 try:
                     key = parse_cpe23(cpe_match.criteria).product_key
                 except MalformedCpeError:
-                    malformed.append(cpe_match.criteria)
+                    unreadable.append(
+                        UnreadableStatement(
+                            cpe_criteria=cpe_match.criteria,
+                            cve_id=record.cve_id,
+                        )
+                    )
                     continue
                 grouped[key][record.cve_id].append(cpe_match)
 
         index: dict[ProductKey, list[tuple[CVERecord, tuple[CpeMatch, ...]]]] = {}
         for key, per_cve in grouped.items():
             index[key] = [(by_cve_id[cve_id], tuple(per_cve[cve_id])) for cve_id in sorted(per_cve)]
-        return cls(by_product=index, malformed_criteria=malformed)
+        return cls(by_product=index, unreadable=unreadable)
 
 
 def _service_product_key(service: Service) -> ProductKey:
@@ -218,6 +270,7 @@ def correlate(
     findings: list[CorrelatedFinding] = []
     ambiguous: list[AmbiguousVersion] = []
     excluded: list[ExcludedAsset] = []
+    unmatched: list[UnmatchedProduct] = []
     considered = 0
 
     for asset in assets:
@@ -237,7 +290,22 @@ def correlate(
 
         considered += 1
         for service in asset.software:
-            candidates = index.by_product.get(_service_product_key(service), [])
+            product_key = _service_product_key(service)
+            candidates = index.by_product.get(product_key, [])
+            if not candidates:
+                # No retrieved CVE record names this product. Benign for
+                # software with no published vulnerabilities, and identical
+                # from here to a misspelled cpe_vendor or cpe_product — so it
+                # is reported rather than assumed to be the benign one.
+                unmatched.append(
+                    UnmatchedProduct(
+                        hostname=asset.hostname,
+                        service_name=service.name,
+                        installed_version=service.version,
+                        product_key=":".join(product_key),
+                    )
+                )
+                continue
             for record, statements in candidates:
                 refusals: list[AmbiguousVersion] = []
                 matched: MatchEvidence | None = None
@@ -292,6 +360,12 @@ def correlate(
         excluded_assets=tuple(excluded),
         unscored_cve_ids=tuple(unscored),
         assets_considered=considered,
+        unreadable_statements=tuple(
+            sorted(index.unreadable, key=lambda s: (s.cve_id, s.cpe_criteria))
+        ),
+        unmatched_products=tuple(
+            sorted(unmatched, key=lambda p: (p.hostname, p.service_name)),
+        ),
     )
 
 

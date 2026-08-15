@@ -224,6 +224,28 @@ def seed(
     chunks = chunk_advisories(advisories, settings)
     console.print(f"  {len(chunks)} chunks")
 
+    # Every advisory fetched must end up represented in the corpus or be named
+    # here. An advisory whose body is empty — a vendor publishing a title and
+    # nothing else — produces no chunks and would otherwise disappear between
+    # these two counts with nothing to show for it.
+    chunked_ids = {chunk.advisory_id for chunk in chunks}
+    dropped = [advisory for advisory in advisories if advisory.advisory_id not in chunked_ids]
+    if dropped:
+        console.print(
+            f"[bold yellow]  {len(dropped)} advisory(ies) produced no chunks[/bold yellow] "
+            f"and are absent from the corpus — their bodies were empty after parsing."
+        )
+        for advisory in dropped[:5]:
+            console.print(f"    · {advisory.source}: {advisory.advisory_id}")
+
+    by_source: dict[str, int] = {}
+    for chunk in chunks:
+        by_source[chunk.source] = by_source.get(chunk.source, 0) + 1
+    console.print(
+        "  chunks by source: "
+        + " · ".join(f"{source} {count}" for source, count in sorted(by_source.items()))
+    )
+
     if not chunks:
         error_console.print(
             "[bold red]Nothing to seed[/bold red]\nNo advisory text was retrieved. "

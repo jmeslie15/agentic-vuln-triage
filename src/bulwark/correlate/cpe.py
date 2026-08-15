@@ -166,6 +166,49 @@ class MalformedCpeError(ValueError):
     """A CPE string does not have the CPE 2.3 formatted-string shape."""
 
 
+def split_cpe_components(criteria: str) -> list[str]:
+    r"""Split a CPE 2.3 formatted string on its *unescaped* colons.
+
+    CPE 2.3 (NIST IR 7695) escapes special characters inside a component with a
+    backslash, so a colon that is part of a product name arrives as ``\:``. A
+    plain ``criteria.split(":")`` therefore over-splits any such string and
+    produces fourteen components where there should be thirteen.
+
+    This is not a hypothetical. NVD publishes
+    ``cpe:2.3:a:cisco:dna_spaces\:_connector:*:*:*:*:*:*:*:*``, and against the
+    committed inventory's product set exactly one statement was being rejected
+    for this reason — and rejected *silently*, which is the part that mattered:
+    a dropped applicability statement is indistinguishable from a product with
+    no published vulnerabilities.
+
+    Escapes are consumed here rather than preserved, so the component this
+    returns is the literal text: ``dna_spaces:_connector``. That is what the
+    product key has to hold for an inventory entry naming the same product to
+    match it.
+    """
+    components: list[str] = []
+    current: list[str] = []
+    index = 0
+
+    while index < len(criteria):
+        character = criteria[index]
+        if character == "\\" and index + 1 < len(criteria):
+            # An escape and whatever it escapes are one literal character.
+            current.append(criteria[index + 1])
+            index += 2
+            continue
+        if character == ":":
+            components.append("".join(current))
+            current = []
+            index += 1
+            continue
+        current.append(character)
+        index += 1
+
+    components.append("".join(current))
+    return components
+
+
 def parse_cpe23(criteria: str) -> Cpe23:
     """Parse a CPE 2.3 formatted string.
 
@@ -178,7 +221,7 @@ def parse_cpe23(criteria: str) -> Cpe23:
     Raises:
         MalformedCpeError: if the string is not a CPE 2.3 formatted string.
     """
-    components = criteria.split(":")
+    components = split_cpe_components(criteria)
     if len(components) != _CPE_COMPONENT_COUNT or components[0] != "cpe" or components[1] != "2.3":
         msg = f"not a CPE 2.3 formatted string: {criteria!r}"
         raise MalformedCpeError(msg)

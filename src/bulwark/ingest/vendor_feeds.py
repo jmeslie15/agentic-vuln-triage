@@ -47,7 +47,7 @@ from typing import Any
 import feedparser
 
 from bulwark.config import Settings, get_settings
-from bulwark.ingest.cache import FeedClient
+from bulwark.ingest.cache import FeedClient, FeedError
 from bulwark.ingest.models import CVE_ID_PATTERN, Advisory
 
 #: What feedparser hands back for one item. It is really a ``FeedParserDict``,
@@ -212,6 +212,26 @@ def fetch(
         # for one item should cost us that item, not the whole feed — so the
         # flag is deliberately not treated as fatal.
         parsed = feedparser.parse(payload)
+
+        # Zero entries is fatal, though, and it is the failure this check
+        # exists for. feedparser hands back an empty entry list with `bozo`
+        # unset for anything that is not a feed at all — an HTML maintenance
+        # page served with a 200, a login redirect, a truncated body. The
+        # corpus then quietly loses an entire vendor, and every question about
+        # that vendor's products abstains for what looks like a good reason.
+        # There is no legitimate case for one of these feeds being empty: all
+        # three publish continuously.
+        if not parsed.entries:
+            preview = payload[:120].decode("utf-8", errors="replace").strip()
+            message = (
+                f"{vendor} returned a document containing no feed entries "
+                f"({len(payload)} bytes, starts {preview!r}). This is not an "
+                f"empty feed — these publish continuously — so it is a "
+                f"maintenance page, a redirect, or a truncated body. Seeding "
+                f"would silently drop {vendor} from the corpus"
+            )
+            raise FeedError(url, message)
+
         for index, entry in enumerate(parsed.entries):
             advisories.append(advisory_from_entry(entry, vendor=vendor, index=index))
 

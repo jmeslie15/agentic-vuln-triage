@@ -229,6 +229,32 @@ def _print_footer(
             f"That is missing data, not evidence of harmlessness."
         )
 
+    if result.unreadable_statements:
+        console.print()
+        affected_cves = sorted({s.cve_id for s in result.unreadable_statements})
+        console.print(
+            f"[bold yellow]Applicability statements unread[/bold yellow]  "
+            f"{len(result.unreadable_statements)} statement(s) across {len(affected_cves)} CVE(s) "
+            f"could not be parsed as CPE 2.3, so those CVEs were never compared against any "
+            f"installed version. This is missing coverage, not a clean result."
+        )
+        for statement in result.unreadable_statements[:5]:
+            console.print(f"  · {statement.cve_id}: {statement.cpe_criteria!r}")
+
+    if result.unmatched_products:
+        console.print()
+        console.print(
+            f"[bold yellow]Products with no CVE records retrieved[/bold yellow]  "
+            f"{len(result.unmatched_products)} installed product(s) matched nothing in the "
+            f"retrieved intelligence. Usually that means no published vulnerabilities; it looks "
+            f"identical to a misspelled cpe_vendor or cpe_product, so check before trusting it."
+        )
+        for product in result.unmatched_products[:5]:
+            console.print(
+                f"  · {product.hostname}: {product.service_name} "
+                f"{product.installed_version} ({product.product_key})"
+            )
+
     console.print()
     console.print(
         "[dim]Scores are an ordering heuristic, not an estimate of loss. "
@@ -266,6 +292,19 @@ def _as_json(
             for a in result.ambiguous
         ],
         "unscored_cve_ids": list(result.unscored_cve_ids),
+        "unreadable_statements": [
+            {"cve_id": s.cve_id, "cpe_criteria": s.cpe_criteria}
+            for s in result.unreadable_statements
+        ],
+        "unmatched_products": [
+            {
+                "hostname": p.hostname,
+                "service": p.service_name,
+                "installed_version": p.installed_version,
+                "product_key": p.product_key,
+            }
+            for p in result.unmatched_products
+        ],
         "ranking": [
             {
                 "rank": position,

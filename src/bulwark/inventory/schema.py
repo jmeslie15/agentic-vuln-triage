@@ -42,6 +42,28 @@ _CRON_FIELD_PATTERN = re.compile(r"^[\d*/,\-]+$")
 #: Lower-cased, so "PCI" and "pci" are the same scope.
 _HOSTNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9.\-]{0,252}[a-z0-9]$")
 
+#: Characters CPE 2.3 reserves inside a component, which must be backslash
+#: escaped in a formatted string. The colon is the one that actually bites —
+#: Cisco ships products named ``dna_spaces:_connector`` — but an unescaped
+#: asterisk would be read as the "any" wildcard, which is worse than a parse
+#: failure because it silently widens the query.
+_CPE_RESERVED = ":*?"
+
+
+def escape_cpe_component(value: str) -> str:
+    """Escape a single CPE 2.3 component for use in a formatted string.
+
+    The counterpart of :func:`bulwark.correlate.cpe.split_cpe_components`.
+    Without this, a product whose name contains a colon generates a string
+    with fourteen components, which NVD rejects and the local parser refuses —
+    so the product is never queried and never assessed, with nothing to show
+    for it.
+    """
+    escaped = value.replace("\\", "\\\\")
+    for character in _CPE_RESERVED:
+        escaped = escaped.replace(character, f"\\{character}")
+    return escaped
+
 
 class Service(BaseModel):
     """A piece of software installed on an asset.
@@ -63,8 +85,9 @@ class Service(BaseModel):
     def to_cpe23(self) -> str:
         """Return the CPE 2.3 formatted string naming this exact version."""
         return (
-            f"cpe:2.3:{self.cpe_part}:{self.cpe_vendor}:{self.cpe_product}:{self.version}"
-            ":*:*:*:*:*:*:*"
+            f"cpe:2.3:{self.cpe_part}:{escape_cpe_component(self.cpe_vendor)}"
+            f":{escape_cpe_component(self.cpe_product)}"
+            f":{escape_cpe_component(self.version)}:*:*:*:*:*:*:*"
         )
 
     def to_cpe23_any_version(self) -> str:
@@ -73,7 +96,10 @@ class Service(BaseModel):
         Used when asking a feed for a product's whole published history, which
         is the right question when the installed version is old.
         """
-        return f"cpe:2.3:{self.cpe_part}:{self.cpe_vendor}:{self.cpe_product}:*:*:*:*:*:*:*:*"
+        return (
+            f"cpe:2.3:{self.cpe_part}:{escape_cpe_component(self.cpe_vendor)}"
+            f":{escape_cpe_component(self.cpe_product)}:*:*:*:*:*:*:*:*"
+        )
 
 
 def classify_maintenance_cadence(maintenance_window: str) -> MaintenanceCadence:
