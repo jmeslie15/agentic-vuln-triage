@@ -42,8 +42,9 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError, fie
 
 from bulwark.config import Settings, get_settings
 from bulwark.ingest.models import CVE_ID_PATTERN
+from bulwark.observability.tracing import SpanKind, span
 from bulwark.rag.retrieve import RetrievalTrace, retrieve
-from bulwark.rag.store import AdvisoryStore, RetrievedChunk
+from bulwark.rag.store import ChunkStore, RetrievedChunk
 
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
@@ -186,10 +187,38 @@ class LangChainChatBackend:
         return self._client
 
     def complete(self, *, system: str, user: str) -> str:
-        """Send one exchange and return the reply as text."""
+        """Send one exchange and return the reply as text.
+
+        The span opened here is the only place tokens enter the system, which
+        is why charging the run's budget happens inside it rather than at the
+        caller: a model call that is traced but not metered is how a budget
+        quietly stops working.
+        """
         from langchain_core.messages import HumanMessage, SystemMessage
 
-        response = self.client.invoke([SystemMessage(system), HumanMessage(user)])
+        with span("llm.complete", kind=SpanKind.GENERATION) as generation:
+            response = self.client.invoke([SystemMessage(system), HumanMessage(user)])
+
+            usage = getattr(response, "usage_metadata", None) or {}
+            input_tokens = int(usage.get("input_tokens", 0))
+            output_tokens = int(usage.get("output_tokens", 0))
+
+            if not usage:
+                # An endpoint that reports no usage leaves the token and cost
+                # budgets reading zero, which is a safety mechanism that has
+                # silently stopped working. Estimating a count here would be
+                # inventing a measurement; saying so on the span is not.
+                generation.warn(
+                    "endpoint returned no usage metadata, so this call contributes "
+                    "nothing to the token or cost budget"
+                )
+
+            generation.record_generation(
+                model=self._settings.llm_model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+            )
+
         return str(response.content)
 
 
@@ -266,7 +295,7 @@ def validate_findings(
     candidates: list[Any],
     *,
     retrieved: list[RetrievedChunk],
-    store: AdvisoryStore | None = None,
+    store: ChunkStore | None = None,
 ) -> tuple[list[Finding], list[DiscardedFinding]]:
     """Turn raw model output into findings, discarding everything that fails.
 
@@ -379,7 +408,7 @@ def parse_response(
     reply: str,
     *,
     retrieved: list[RetrievedChunk],
-    store: AdvisoryStore | None = None,
+    store: ChunkStore | None = None,
 ) -> tuple[str, bool, str | None, list[Finding], list[DiscardedFinding]]:
     """Parse a model reply into an answer, an abstention flag, and findings.
 
@@ -470,7 +499,7 @@ class Researcher:
     does not decide anything — those belong to agents that do not exist yet.
     """
 
-    store: AdvisoryStore
+    store: ChunkStore
     backend: ChatBackend = field(default_factory=LangChainChatBackend)
     settings: Settings = field(default_factory=get_settings)
 
@@ -490,6 +519,23 @@ class Researcher:
             A result carrying either cited findings or an explicit abstention.
             Never both empty and unabstained.
         """
+        with span("node.researcher", kind=SpanKind.NODE) as node:
+            result = self._research(question, limit=limit)
+            node.annotate(
+                findings=len(result.findings),
+                discarded=len(result.discarded),
+                abstained=result.abstained,
+                retrieved=len(result.retrieved),
+            )
+            if result.abstained:
+                # Not an error — abstention is a first-class result. But it is
+                # the outcome worth being able to filter a month of traces for,
+                # which a level and a reason make possible.
+                node.warn(result.abstention_reason or "abstained")
+            return result
+
+    def _research(self, question: str, *, limit: int | None) -> ResearchResult:
+        """The body of :meth:`research`, minus the span that wraps it."""
         retrieved, trace = retrieve(
             question,
             store=self.store,

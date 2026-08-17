@@ -29,8 +29,9 @@ import re
 from dataclasses import dataclass
 
 from bulwark.config import Settings, get_settings
+from bulwark.observability.tracing import SpanKind, span
 from bulwark.rag.embed import Embedder, get_embedder
-from bulwark.rag.store import AdvisoryStore, RetrievedChunk
+from bulwark.rag.store import ChunkStore, RetrievedChunk
 
 #: Identifiers worth pulling out of a question and matching exactly. Kept
 #: deliberately close to the patterns the chunker indexes, because an
@@ -119,7 +120,7 @@ def reciprocal_rank_fusion(
 def retrieve(
     query: str,
     *,
-    store: AdvisoryStore,
+    store: ChunkStore,
     embedder: Embedder | None = None,
     settings: Settings | None = None,
     limit: int | None = None,
@@ -146,31 +147,52 @@ def retrieve(
 
     identifiers = identifiers_in_query(query)
 
-    vector_hits = store.vector_search(
-        model.embed_query(query),
-        resolved.retrieval_vector_candidates,
-    )
-    lexical_hits = store.lexical_search(query, resolved.retrieval_lexical_candidates)
-    identifier_hits = store.identifier_search(
-        identifiers,
-        resolved.retrieval_lexical_candidates,
-    )
+    # One span per arm rather than one for the whole search. The three arms
+    # fail in completely different ways — a dead embedding model, a Postgres
+    # full-text configuration that stopped matching, an identifier arm that
+    # recognises a pattern the corpus does not index — and a single
+    # "retrieval" span reports all three as the same slow, empty step.
+    with span("retrieval.hybrid", kind=SpanKind.RETRIEVAL) as hybrid:
+        hybrid.annotate(query=query, identifiers=list(identifiers), final_k=final_k)
 
-    fused = reciprocal_rank_fusion(
-        [vector_hits, lexical_hits, identifier_hits],
-        k=resolved.retrieval_fusion_k,
-        limit=resolved.retrieval_rerank_candidates,
-    )
+        with span("retrieval.embed_query", kind=SpanKind.RETRIEVAL):
+            embedding = model.embed_query(query)
 
-    results = fused
-    if rerank_on and fused:
-        # Imported here rather than at module scope so that a caller who has
-        # turned reranking off never pays for loading the cross-encoder.
-        from bulwark.rag.rerank import rerank
+        with span("retrieval.vector", kind=SpanKind.RETRIEVAL) as arm:
+            vector_hits = store.vector_search(embedding, resolved.retrieval_vector_candidates)
+            arm.annotate(hits=len(vector_hits))
 
-        results = rerank(query, fused, settings=resolved)
+        with span("retrieval.lexical", kind=SpanKind.RETRIEVAL) as arm:
+            lexical_hits = store.lexical_search(query, resolved.retrieval_lexical_candidates)
+            arm.annotate(hits=len(lexical_hits))
 
-    results = results[:final_k]
+        with span("retrieval.identifier", kind=SpanKind.RETRIEVAL) as arm:
+            identifier_hits = store.identifier_search(
+                identifiers,
+                resolved.retrieval_lexical_candidates,
+            )
+            arm.annotate(hits=len(identifier_hits), identifiers=list(identifiers))
+
+        with span("retrieval.fusion", kind=SpanKind.RETRIEVAL) as fusion:
+            fused = reciprocal_rank_fusion(
+                [vector_hits, lexical_hits, identifier_hits],
+                k=resolved.retrieval_fusion_k,
+                limit=resolved.retrieval_rerank_candidates,
+            )
+            fusion.annotate(hits=len(fused), k=resolved.retrieval_fusion_k)
+
+        results = fused
+        if rerank_on and fused:
+            # Imported here rather than at module scope so that a caller who
+            # has turned reranking off never pays for loading the cross-encoder.
+            from bulwark.rag.rerank import rerank
+
+            with span("retrieval.rerank", kind=SpanKind.RETRIEVAL) as reranking:
+                results = rerank(query, fused, settings=resolved)
+                reranking.annotate(candidates=len(fused), model=resolved.rerank_model_name)
+
+        results = results[:final_k]
+        hybrid.annotate(returned=len(results), reranked=bool(rerank_on and fused))
 
     trace = RetrievalTrace(
         query=query,

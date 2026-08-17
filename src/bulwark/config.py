@@ -446,19 +446,160 @@ class Settings(BaseSettings):
     #: evidence cannot be evaluated and should not be trusted.
     llm_temperature: float = 0.0
 
-    #: Enough for a handful of findings with their reasoning. A response that
-    #: runs past this is truncated mid-JSON and is discarded by the parsing
-    #: layer, which is the correct outcome — a truncated finding is an uncited
-    #: one.
-    llm_max_tokens: int = 2048
+    #: Raised from 2048 after measurement, and the measurement is the point.
+    #: Discarding a truncated reply is still correct — a truncated finding is an
+    #: uncited one — but a ceiling the model routinely brushes against turns
+    #: that safety behaviour into a silent failure mode: the answer becomes an
+    #: abstention for a reason that has nothing to do with the evidence.
+    #:
+    #: Across 31 measured calls the completion ran to a median of 1,443 tokens
+    #: and a maximum of 1,955 — 95.5% of the old limit, with 3 calls inside 20%
+    #: of it. ``qwen3.5-9b`` is a reasoning model and spends ~850 of those
+    #: thinking before it emits a character of JSON. The judge felt it first:
+    #: its prompt carries a whole narrative plus five rationales, and 16 of 20
+    #: calibration replies came back truncated mid-JSON.
+    #:
+    #: 4096 puts the observed maximum at under half the ceiling. It buys
+    #: latency, which is fourth in the priority contract, to remove a
+    #: correctness failure, which is first.
+    llm_max_tokens: int = 4096
 
-    #: Generous. A 9B model on local hardware is slow, and a premature timeout
-    #: turns a correct answer into a failed run.
-    llm_timeout_seconds: float = 180.0
+    #: Generous, and raised from 180 after measurement. ``qwen3.5-9b`` is a
+    #: *reasoning* model: a research call over six retrieved chunks runs about
+    #: 3,500 prompt tokens and spends ~850 completion tokens thinking before it
+    #: emits a character of JSON, which measured at 150-200 s on Apple Silicon.
+    #: At 180 s the timeout was firing on answers that were about to be correct,
+    #: turning them into failed runs — the exact outcome this value exists to
+    #: prevent. Latency is fourth in the priority contract; waiting is cheaper
+    #: than a wrong answer.
+    #:
+    #: Raised again to 1200 once ``llm_max_tokens`` went to 4096: a larger
+    #: budget lets this model think for longer, and judging calls carrying a
+    #: narrative began exceeding 600 s. The two settings move together.
+    llm_timeout_seconds: float = 1200.0
 
     #: Prompt file under ``agents/prompts/``, referenced by name so the version
     #: in use is recorded in configuration rather than buried in an import.
     researcher_prompt: str = "researcher.v1.md"
+
+    #: The judge gets its own, much smaller budget, and the asymmetry is the
+    #: point. A researcher reply is a JSON array of findings with claims and
+    #: confidences in it, and needs room. A judge reply is
+    #: ``{"verdict": ..., "reason": "one sentence"}`` — perhaps 40 tokens.
+    #:
+    #: Sharing ``llm_max_tokens`` with the researcher made judging unusable.
+    #: This is a reasoning model that thinks to fill whatever budget it is
+    #: given, so at 4096 a single judging call ran past ten minutes: nearly all
+    #: of it spent deliberating, then two lines of JSON. Twenty calls became a
+    #: multi-hour job for output that fits in a tweet.
+    #:
+    #: 4096, from measurement rather than from reasoning about it. Two probes
+    #: against real judge prompts, ``max_tokens`` set high enough not to bind:
+    #:
+    #: | prompt | completion | of which reasoning | elapsed |
+    #: |--------|-----------:|-------------------:|--------:|
+    #: | 309 chars   | 1,859 | 1,810 | 491 s |
+    #: | 2,338 chars | 3,001 | 2,962 | 778 s |
+    #:
+    #: So the answer itself is ~40 tokens and the deliberation is 1,800-3,000
+    #: of them, largely independent of how much material it is given. A budget
+    #: below ~3,200 truncates mid-thought and the reply never becomes JSON —
+    #: which is exactly what an earlier attempt at 1536 did, producing a run of
+    #: unparseable verdicts that looked like the judge disagreeing.
+    #:
+    #: Note what this does *not* buy: speed. At ~3.9 tokens/second the floor is
+    #: eight minutes a call whatever the prompt, so trimming the material was
+    #: wasted effort. Making calibration quick needs a different model, not a
+    #: different number.
+    judge_max_tokens: int = 4096
+
+    # ----------------------------------------------------------------------
+    # Model pricing
+    #
+    # Per million tokens, keyed by model identifier. These are what turn a token
+    # count into the dollar figure the run budget is enforced against.
+    #
+    # The configured local model is genuinely free — it runs on this machine and
+    # bills nobody — so its entry is 0.0 rather than absent. That distinction
+    # matters: absent means "nobody has said", and a cost mechanism that quietly
+    # treats unknown as free is how a hosted endpoint gets swapped in and runs
+    # unmetered. An unpriced model raises rather than defaulting.
+    # ----------------------------------------------------------------------
+
+    model_price_usd_per_million_input_tokens: dict[str, float] = Field(
+        default_factory=lambda: {
+            # LM Studio, local weights, no per-token charge of any kind.
+            "qwen/qwen3.5-9b": 0.0,
+            "google/gemma-4-12b": 0.0,
+        }
+    )
+
+    model_price_usd_per_million_output_tokens: dict[str, float] = Field(
+        default_factory=lambda: {
+            "qwen/qwen3.5-9b": 0.0,
+            "google/gemma-4-12b": 0.0,
+        }
+    )
+
+    # ----------------------------------------------------------------------
+    # Observability
+    #
+    # Spans are always constructed in process. Langfuse is where they are
+    # *exported*, and export is the only part that can be switched off — an
+    # unreachable collector must never change what the system does or how it is
+    # measured, because the evaluation harness has to run on a machine with no
+    # containers up at all.
+    # ----------------------------------------------------------------------
+
+    #: Langfuse server. The default matches ``docker-compose.yml``, which
+    #: publishes on 3001 rather than 3000 for the same reason the corpus
+    #: database publishes on 5433 — 3000 is the busiest port on a developer's
+    #: machine and claiming it makes the first ``compose up`` fail.
+    langfuse_host: str = "http://localhost:3001"
+
+    #: Project keys, issued by the Langfuse UI on first run and written to
+    #: ``.env``. Absent means export is skipped and every span is still built,
+    #: recorded and aggregated. Never committed; ``.env.example`` only.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+
+    #: Export toggle. Off still builds and records spans; it only stops them
+    #: leaving the process. This is not a way to make an untraced path legal.
+    langfuse_export_enabled: bool = True
+
+    #: Short on purpose. A tracing backend that has gone away must cost the run
+    #: a couple of seconds, not a couple of minutes; the run is the thing that
+    #: matters and the trace is the record of it.
+    langfuse_timeout_seconds: float = 5.0
+
+    #: Events buffered before the SDK ships a batch.
+    langfuse_flush_at: int = 20
+
+    # ----------------------------------------------------------------------
+    # Run budgets
+    #
+    # Failure detection, not a quality cap. Every figure below is a measured
+    # full run multiplied by a headroom factor, so that a correct run never
+    # approaches one and a breach means something is genuinely wrong — a loop
+    # that will not terminate, a retry storm, a model answering at length
+    # forever. Tuning one of these *downward* to control spend is a misuse of
+    # the mechanism; the priority contract puts cost third for a reason.
+    # ----------------------------------------------------------------------
+
+    #: Tokens across every model call in one triage run, prompt and completion
+    #: together.
+    run_token_budget: int = 4_000_000
+
+    #: Dollars across one run. Non-zero even though the configured model is
+    #: local and free, because the budget must already work on the day the
+    #: endpoint moves to a paid one.
+    run_cost_budget_usd: float = 25.0
+
+    #: Wall clock for one run. Generous because the local 9B model is slow and
+    #: reranking adds ~400 ms per retrieval; a premature breach would convert a
+    #: correct slow answer into a failed run, which is the outcome this is
+    #: supposed to prevent.
+    run_wall_clock_budget_seconds: float = 5400.0
 
     # ----------------------------------------------------------------------
     # Beta layer — declared so later milestones have a stable place to hang

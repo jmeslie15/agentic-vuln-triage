@@ -1,0 +1,15 @@
+id: biz-001
+category: business_framing
+description: The summary names exposure and exploitation, not just severity scores
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # A stakeholder cannot act on "CVSS 9.8". They can act on "reachable from the
+  # internet today and being exploited in the wild".
+  must_mention:
+    - internet
+    - known exploited
+grader: deterministic

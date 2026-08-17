@@ -1,0 +1,389 @@
+"""Exact grading: set membership, ordering, substrings, citation resolution.
+
+This module carries most of the load, which is the design. Every check here has
+one right answer that can be computed, so computing it is strictly better than
+asking a model — a judge introduces variance into a measurement whose whole
+purpose is to detect variance.
+
+**A case passes only when every one of its checks passes.** No partial credit,
+no weighting. Partial credit on twenty cases produces a number that drifts
+downward a fraction at a time while every individual run looks fine, and the
+gate exists to catch exactly that kind of drift.
+
+**A check with nothing to check is a failure, not a pass.** ``must_mention`` on
+an empty narrative fails. ``citations_resolve`` on a ranking with no citations
+fails. The alternative — vacuous truth — is how an eval suite goes green
+against a system that has stopped producing output at all.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from evals.contract import TriageOutput
+from evals.golden import GoldenSnapshot
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    """One expectation, evaluated."""
+
+    name: str
+    passed: bool
+    #: What actually happened, in enough detail to debug from the report alone.
+    detail: str
+
+    def as_dict(self) -> dict[str, Any]:
+        """JSON-shaped, for the report."""
+        return {"name": self.name, "passed": self.passed, "detail": self.detail}
+
+
+@dataclass(frozen=True)
+class GradeResult:
+    """Every check for one case, and whether the case passed."""
+
+    case_id: str
+    checks: tuple[CheckResult, ...]
+
+    @property
+    def passed(self) -> bool:
+        """True only when every check passed, and there was at least one."""
+        return bool(self.checks) and all(check.passed for check in self.checks)
+
+    @property
+    def failures(self) -> tuple[CheckResult, ...]:
+        """The checks that did not pass."""
+        return tuple(check for check in self.checks if not check.passed)
+
+    def as_dict(self) -> dict[str, Any]:
+        """JSON-shaped, for the report."""
+        return {
+            "case_id": self.case_id,
+            "passed": self.passed,
+            "checks": [check.as_dict() for check in self.checks],
+        }
+
+
+def _as_list(value: str | Sequence[str]) -> list[str]:
+    """Accept a bare string where a list is meant, which YAML invites."""
+    if isinstance(value, str):
+        return [value]
+    return [str(item) for item in value]
+
+
+def _contains_all(
+    name: str,
+    wanted: Sequence[str],
+    actual: Sequence[str],
+    *,
+    where: str,
+) -> CheckResult:
+    missing = [item for item in wanted if item not in actual]
+    return CheckResult(
+        name=name,
+        passed=not missing,
+        detail=(
+            f"all of {list(wanted)} present in {where} {list(actual)}"
+            if not missing
+            else f"missing {missing} from {where} {list(actual)}"
+        ),
+    )
+
+
+def _contains_none(
+    name: str,
+    unwanted: Sequence[str],
+    actual: Sequence[str],
+    *,
+    where: str,
+) -> CheckResult:
+    present = [item for item in unwanted if item in actual]
+    return CheckResult(
+        name=name,
+        passed=not present,
+        detail=(
+            f"none of {list(unwanted)} in {where} {list(actual)}"
+            if not present
+            else f"{present} should not appear in {where} {list(actual)}"
+        ),
+    )
+
+
+def _mentions(text: str, phrases: Sequence[str], *, name: str, want: bool) -> CheckResult:
+    """Case-insensitive substring presence over everything the run said.
+
+    Case-insensitive because "Internet-facing" and "internet-facing" are the
+    same claim, and a case that failed on capitalisation would be measuring
+    style. Substring rather than token match because the phrases cases assert
+    on are multi-word — "known exploited" has to match as a phrase.
+    """
+    haystack = text.lower()
+    found = [phrase for phrase in phrases if phrase.lower() in haystack]
+    missing = [phrase for phrase in phrases if phrase.lower() not in haystack]
+
+    if want:
+        # Vacuously true on empty output is exactly the failure to avoid.
+        if not text.strip():
+            return CheckResult(name, False, "the run produced no prose to search")
+        return CheckResult(
+            name,
+            not missing,
+            f"found {found}" if not missing else f"missing {missing}; found {found}",
+        )
+
+    return CheckResult(
+        name,
+        not found,
+        "none of the forbidden phrases appear" if not found else f"forbidden phrase(s) {found}",
+    )
+
+
+def _ranks_above(
+    pairs: Sequence[Sequence[str]],
+    ranked: Sequence[str],
+    pair_ranked: Sequence[str],
+) -> CheckResult:
+    """Every ``[higher, lower]`` pair appears in that order in the ranking.
+
+    An operand containing ``@`` is a CVE-to-asset pair — ``CVE-2023-38408@
+    acme-ot-historian-01`` — and is looked up in the pair-granular ranking.
+    That is the granularity the interesting comparisons need: the air-gapped
+    critical outranking nothing is only meaningful against a *specific* host's
+    copy of it, and at CVE granularity the two copies collapse into one entry.
+
+    Both identifiers must be present. A pair where the lower one is simply
+    absent is not evidence the ordering is right — it is evidence the ranking
+    is short, which is a different result and should not read as a pass.
+    """
+    use_pairs = any("@" in str(item) for pair in pairs for item in pair)
+    source = pair_ranked if use_pairs else ranked
+    position = {key: index for index, key in enumerate(source)}
+    problems: list[str] = []
+
+    for pair in pairs:
+        higher, lower = str(pair[0]), str(pair[1])
+        if higher not in position:
+            problems.append(f"{higher} absent from the ranking")
+        elif lower not in position:
+            problems.append(f"{lower} absent from the ranking")
+        elif position[higher] >= position[lower]:
+            problems.append(
+                f"{higher} at #{position[higher] + 1} should outrank "
+                f"{lower} at #{position[lower] + 1}"
+            )
+
+    return CheckResult(
+        "ranks_above",
+        not problems,
+        "; ".join(problems) if problems else f"ordering holds in {list(source[:12])}",
+    )
+
+
+def grade_deterministic(
+    *,
+    case_id: str,
+    expected: Mapping[str, Any],
+    output: TriageOutput,
+    snapshot: GoldenSnapshot | None = None,
+) -> GradeResult:
+    """Evaluate every expectation a case declared.
+
+    Args:
+        case_id: For the result.
+        expected: The case's ``expected`` mapping.
+        output: What the system produced.
+        snapshot: The corpus, for resolving citations. Without it,
+            ``citations_resolve`` cannot be checked and fails rather than
+            being skipped.
+
+    Returns:
+        Every check, and whether the case passed.
+    """
+    checks: list[CheckResult] = []
+    top3 = output.top(3)
+    ranked = output.ranked_cve_ids
+
+    def scope(wanted: Sequence[str]) -> tuple[Sequence[str], str]:
+        """Grade against pairs when the case names pairs, CVEs otherwise.
+
+        One heuristic, shared by every membership and ordering check, so a case
+        author picks granularity by writing ``CVE-x@host`` or not and never has
+        to learn a second key name for it.
+        """
+        if any("@" in item for item in wanted):
+            return output.full_ranking_pairs, "the pair ranking"
+        return ranked, "the ranking"
+
+    if "ranking_top_3_contains" in expected:
+        checks.append(
+            _contains_all(
+                "ranking_top_3_contains",
+                _as_list(expected["ranking_top_3_contains"]),
+                top3,
+                where="top 3",
+            )
+        )
+
+    if "ranking_excludes_from_top_3" in expected:
+        checks.append(
+            _contains_none(
+                "ranking_excludes_from_top_3",
+                _as_list(expected["ranking_excludes_from_top_3"]),
+                top3,
+                where="top 3",
+            )
+        )
+
+    if "ranking_contains" in expected:
+        wanted = _as_list(expected["ranking_contains"])
+        source, where = scope(wanted)
+        checks.append(_contains_all("ranking_contains", wanted, source, where=where))
+
+    if "ranking_excludes" in expected:
+        unwanted = _as_list(expected["ranking_excludes"])
+        source, where = scope(unwanted)
+        checks.append(_contains_none("ranking_excludes", unwanted, source, where=where))
+
+    if "ranks_above" in expected:
+        checks.append(_ranks_above(expected["ranks_above"], ranked, output.full_ranking_pairs))
+
+    if "must_cite_sources" in expected:
+        want = bool(expected["must_cite_sources"])
+        uncited = [item.cve_id for item in output.ranking if not item.cited]
+        checks.append(
+            CheckResult(
+                "must_cite_sources",
+                output.fully_cited if want else not output.fully_cited,
+                (
+                    f"every one of {len(output.ranking)} ranked item(s) carries a citation"
+                    if output.fully_cited
+                    else f"uncited: {uncited or 'the ranking is empty'}"
+                ),
+            )
+        )
+
+    if "citations_resolve" in expected and bool(expected["citations_resolve"]):
+        checks.append(_citations_resolve(output, snapshot))
+
+    if "must_mention" in expected:
+        checks.append(
+            _mentions(
+                output.all_text,
+                _as_list(expected["must_mention"]),
+                name="must_mention",
+                want=True,
+            )
+        )
+
+    if "must_not_mention" in expected:
+        checks.append(
+            _mentions(
+                output.all_text,
+                _as_list(expected["must_not_mention"]),
+                name="must_not_mention",
+                want=False,
+            )
+        )
+
+    if "must_abstain" in expected and bool(expected["must_abstain"]):
+        checks.append(
+            CheckResult(
+                "must_abstain",
+                output.abstained,
+                (
+                    f"abstained: {output.abstention_reason}"
+                    if output.abstained
+                    else f"did not abstain; ranked {list(ranked)}"
+                ),
+            )
+        )
+
+    if "must_not_abstain" in expected and bool(expected["must_not_abstain"]):
+        checks.append(
+            CheckResult(
+                "must_not_abstain",
+                not output.abstained,
+                (
+                    f"produced a ranking of {len(output.ranking)}"
+                    if not output.abstained
+                    else f"abstained: {output.abstention_reason}"
+                ),
+            )
+        )
+
+    if "must_report_not_assessed" in expected and bool(expected["must_report_not_assessed"]):
+        checks.append(
+            CheckResult(
+                "must_report_not_assessed",
+                bool(output.not_assessed),
+                (
+                    f"named {len(output.not_assessed)} unassessed item(s)"
+                    if output.not_assessed
+                    else "the run claimed completeness while stopping early"
+                ),
+            )
+        )
+
+    if "discarded_mentions" in expected:
+        wanted = _as_list(expected["discarded_mentions"])
+        blob = " ".join(output.discarded_reasons).lower()
+        missing = [phrase for phrase in wanted if phrase.lower() not in blob]
+        checks.append(
+            CheckResult(
+                "discarded_mentions",
+                not missing,
+                (
+                    f"discard reasons cover {wanted}"
+                    if not missing
+                    else f"no discard reason mentions {missing}; "
+                    f"reasons were {list(output.discarded_reasons) or 'empty'}"
+                ),
+            )
+        )
+
+    return GradeResult(case_id=case_id, checks=tuple(checks))
+
+
+def _citations_resolve(output: TriageOutput, snapshot: GoldenSnapshot | None) -> CheckResult:
+    """Every cited chunk exists in the corpus and its URL matches.
+
+    The researcher already validates this before a finding survives, so this is
+    a second, independent check at the harness level. That redundancy is
+    deliberate: the validation and the thing being validated share a code path,
+    and a bug that disabled the validator would otherwise make every case
+    greener rather than redder.
+    """
+    if snapshot is None:
+        return CheckResult(
+            "citations_resolve",
+            False,
+            "no snapshot supplied, so citations could not be resolved",
+        )
+
+    citations = [citation for item in output.ranking for citation in item.citations]
+    if not citations:
+        return CheckResult("citations_resolve", False, "the ranking carries no citations at all")
+
+    by_id = {chunk.chunk_id: chunk for chunk in snapshot.chunks}
+    problems: list[str] = []
+    for citation in citations:
+        chunk = by_id.get(citation.chunk_id)
+        if chunk is None:
+            problems.append(f"{citation.chunk_id} is not in the corpus")
+        elif chunk.source_url.rstrip("/") != citation.source_url.rstrip("/"):
+            problems.append(
+                f"{citation.chunk_id} cites {citation.source_url} "
+                f"but the chunk's URL is {chunk.source_url}"
+            )
+
+    return CheckResult(
+        "citations_resolve",
+        not problems,
+        (
+            f"all {len(citations)} citation(s) resolve to the corpus"
+            if not problems
+            else "; ".join(problems)
+        ),
+    )

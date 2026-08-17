@@ -34,6 +34,7 @@ from bulwark.correlate.cpe import (
 )
 from bulwark.ingest.models import CpeMatch, CVERecord, EPSSScore, KEVEntry
 from bulwark.inventory.schema import Asset, Service
+from bulwark.observability.tracing import SpanKind, current_span, traced
 
 
 @dataclass(frozen=True)
@@ -232,6 +233,7 @@ def _service_product_key(service: Service) -> ProductKey:
     return ProductKey(service.cpe_part, service.cpe_vendor.lower(), service.cpe_product.lower())
 
 
+@traced("correlate.match", kind=SpanKind.SCORING)
 def correlate(
     assets: Sequence[Asset],
     cve_records: Sequence[CVERecord],
@@ -354,7 +356,7 @@ def correlate(
 
     unscored = sorted({f.cve.cve_id for f in findings if f.cve.cvss is None})
 
-    return CorrelationResult(
+    result = CorrelationResult(
         findings=tuple(_deduplicate(findings)),
         ambiguous=tuple(_deduplicate_ambiguous(ambiguous)),
         excluded_assets=tuple(excluded),
@@ -367,6 +369,27 @@ def correlate(
             sorted(unmatched, key=lambda p: (p.hostname, p.service_name)),
         ),
     )
+
+    # Every one of these is a count of something that did *not* reach the
+    # findings list. The identification-coverage rule says a record either
+    # reaches the output or appears in a list of what did not and why; putting
+    # those counts on the span is what lets a run be checked against that rule
+    # without re-reading its output.
+    tracked = current_span()
+    if tracked is not None:
+        tracked.annotate(
+            assets_in=len(assets),
+            assets_considered=result.assets_considered,
+            cve_records_in=len(cve_records),
+            findings=len(result.findings),
+            ambiguous=len(result.ambiguous),
+            excluded_assets=len(result.excluded_assets),
+            unscored_cves=len(result.unscored_cve_ids),
+            unreadable_statements=len(result.unreadable_statements),
+            unmatched_products=len(result.unmatched_products),
+        )
+
+    return result
 
 
 def _deduplicate(findings: Sequence[CorrelatedFinding]) -> list[CorrelatedFinding]:

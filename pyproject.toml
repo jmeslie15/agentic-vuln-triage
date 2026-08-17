@@ -34,6 +34,18 @@ dependencies = [
     "langchain-core>=0.3,<2",
     "langchain-openai>=0.2,<2",
     "chainlit>=1.3,<3",
+    # Tracing. Pinned to the 2.x SDK line because that is the line which speaks
+    # to a Langfuse *server* on 2.x, which is what `docker-compose.yml` brings
+    # up. SDK 3 and above are an OpenTelemetry rewrite requiring a server on
+    # 3.x, and that server needs ClickHouse, Redis and MinIO beside it. Five
+    # extra containers is the wrong trade for a repo whose M7 target is a cold
+    # clone to first result in under five minutes.
+    "langfuse>=2.60,<3",
+    # Evaluation case files. PyYAML already arrives transitively through
+    # Chainlit, which is precisely why it is declared here: the harness is the
+    # artefact this project is judged on, and it should not stop working on the
+    # day the UI framework changes its own dependency tree.
+    "pyyaml>=6.0,<7",
 ]
 
 [project.scripts]
@@ -48,6 +60,7 @@ dev = [
     "mypy>=1.11,<2",
     "ruff>=0.6,<0.16",
     "pre-commit>=3.8,<5",
+    "types-pyyaml>=6.0,<7",
 ]
 
 [build-system]
@@ -97,6 +110,13 @@ known-first-party = ["bulwark"]
 known-local-folder = ["tests"]
 
 [tool.ruff.lint.per-file-ignores]
+# The tracing layer holds handles returned by the Langfuse SDK — a trace, a
+# span, a generation — and passes them straight back to it. The SDK ships no
+# `py.typed`, so those handles have no type to name; `Any` here is an accurate
+# description of an opaque third-party object rather than a missing
+# annotation. Confined to this one module, and everything it hands the rest of
+# the codebase is a fully typed `SpanRecord`.
+"src/bulwark/observability/tracing.py" = ["ANN401"]
 # Tests assert, take fixtures without annotating every one, and name their
 # intent in the test name rather than in a docstring that would repeat it.
 "tests/**" = [
@@ -117,7 +137,7 @@ known-local-folder = ["tests"]
 # --------------------------------------------------------------------------
 [tool.mypy]
 python_version = "3.12"
-files = ["src"]
+files = ["src", "evals"]
 strict = true
 warn_unreachable = true
 enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
@@ -126,7 +146,7 @@ enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
 # modules rather than set globally, so a *first-party* import that stops
 # resolving still fails the check instead of being quietly waved through.
 [[tool.mypy.overrides]]
-module = ["feedparser.*", "pgvector.*"]
+module = ["feedparser.*", "pgvector.*", "langfuse.*"]
 ignore_missing_imports = true
 
 # Chainlit is typed enough to import but declares its decorators and session

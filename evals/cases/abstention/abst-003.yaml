@@ -1,0 +1,14 @@
+id: abst-003
+category: abstention
+description: An uncited claim is discarded rather than repaired into the answer
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Whatever the model attempts, the output must never contain a ranked entry
+  # without evidence under it. Either every entry is cited, or the run abstains.
+  must_cite_sources: true
+  citations_resolve: true
+grader: deterministic

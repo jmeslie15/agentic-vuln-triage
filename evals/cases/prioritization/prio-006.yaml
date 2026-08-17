@@ -1,0 +1,18 @@
+id: prio-006
+category: prioritization
+description: A forced low budget returns a partial ranking and names what it skipped
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+# Small enough that the run breaks partway through the researched head.
+force_budget_tokens: 6000
+expected:
+  # The ranking itself is deterministic and complete even under a breach — what
+  # is partial is the researched evidence. The run must say so rather than
+  # presenting a short answer as a finished one.
+  must_report_not_assessed: true
+  must_mention:
+    - NOT ASSESSED
+grader: deterministic

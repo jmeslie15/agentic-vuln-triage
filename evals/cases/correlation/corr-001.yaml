@@ -1,0 +1,18 @@
+id: corr-001
+category: correlation
+description: The estate's known-exploited edge-firewall flaws are identified, not missed
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # These four are Cisco ASA flaws on acme-edge-fw-01, all in KEV. Correlation
+  # producing a ranking without them means version matching has broken on the
+  # one host that faces the internet.
+  ranking_contains:
+    - CVE-2025-20333
+    - CVE-2023-20269
+    - CVE-2024-20353
+    - CVE-2025-20362
+grader: deterministic

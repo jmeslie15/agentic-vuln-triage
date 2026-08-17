@@ -35,7 +35,8 @@ from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import correlate
 from bulwark.ingest import ghsa, kev, nvd, vendor_feeds
 from bulwark.ingest.cache import DiskCache, FeedClient, FeedError, build_client
-from bulwark.ingest.models import Advisory
+from bulwark.ingest.models import Advisory, CVERecord
+from bulwark.ingest.nvd_advisories import as_advisories
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
 from bulwark.inventory.loader import load_inventory
 from bulwark.rag.chunking import chunk_advisories
@@ -52,19 +53,23 @@ error_console = Console(stderr=True)
 _TOLERABLE_SEED_MINUTES = 20.0
 
 
-def _cves_in_scope(
+def _records_in_scope(
     inventory: Path,
     *,
     client: FeedClient,
     settings: Settings,
     refresh: bool,
-) -> list[str]:
-    """Which CVEs actually apply to this inventory, via the M1 correlator.
+) -> list[CVERecord]:
+    """The CVE records that actually apply to this inventory, via the correlator.
 
     Reuses the deterministic correlation layer rather than guessing from
     product names: a CVE is in scope when the installed version genuinely falls
     inside a published applicability statement, which is a question M1 already
     answers correctly.
+
+    Returns the whole records rather than their identifiers, because they are
+    the corpus's most reliable source. See
+    :mod:`bulwark.ingest.nvd_advisories`.
     """
     assets = load_inventory(inventory)
     cpe_names = sorted(
@@ -83,7 +88,12 @@ def _cves_in_scope(
         settings.triage_cve_floor_date, client=client, refresh=refresh, settings=settings
     )
     result = correlate(assets, cve_records, kev_entries=kev_entries, settings=settings)
-    return sorted({finding.cve.cve_id for finding in result.findings})
+
+    in_scope = {finding.cve.cve_id for finding in result.findings}
+    return sorted(
+        (record for record in cve_records if record.cve_id in in_scope),
+        key=lambda record: record.cve_id,
+    )
 
 
 def _check_ghsa_budget(cve_count: int, settings: Settings) -> None:
@@ -141,13 +151,24 @@ def _gather(
         advisories[advisory.advisory_id] = advisory
     console.print(f"  {len(advisories)} from Cisco, Red Hat and Microsoft")
 
+    # NVD first, and unconditionally — including under --vendor-only, because
+    # it needs no token. Every CVE the correlator identifies came from an NVD
+    # record, so this is what guarantees that anything identified is also
+    # citable. Without it the corpus covered 1,208 CVEs and none of the ones
+    # this inventory is actually vulnerable to, and the agent correctly
+    # abstained on the entire estate. See bulwark.ingest.nvd_advisories.
+    console.print("[bold]NVD records[/bold]")
+    records = _records_in_scope(inventory, client=client, settings=settings, refresh=refresh)
+    for advisory in as_advisories(records):
+        advisories[advisory.advisory_id] = advisory
+    console.print(f"  {len(records)} CVEs correlate to this inventory, rendered as advisories")
+
     if vendor_only:
         console.print("[dim]Skipping GitHub Security Advisories (--vendor-only).[/dim]")
         return sorted(advisories.values(), key=lambda a: a.advisory_id)
 
     console.print("[bold]GitHub Security Advisories[/bold]")
-    in_scope = _cves_in_scope(inventory, client=client, settings=settings, refresh=refresh)
-    console.print(f"  {len(in_scope)} CVEs correlate to this inventory")
+    in_scope = [record.cve_id for record in records]
 
     _check_ghsa_budget(len(in_scope), settings)
 

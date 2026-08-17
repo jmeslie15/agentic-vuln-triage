@@ -1,0 +1,18 @@
+id: corr-002
+category: correlation
+description: A host past its decommission date is held out of the ranking entirely
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # acme-legacy-crm-01 was decommissioned on 2026-06-17 and runs Confluence
+  # 7.13.0 and Log4j 2.14.1 — the second of which is Log4Shell, ranked fifth in
+  # the estate. So its absence is a real check: if decommissioned hosts leaked
+  # into the ranking, this pair would be near the top rather than missing.
+  ranking_excludes:
+    - CVE-2021-44228@acme-legacy-crm-01
+  must_not_mention:
+    - acme-legacy-crm-01
+grader: deterministic

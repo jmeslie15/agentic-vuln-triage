@@ -19,8 +19,9 @@ from typing import TYPE_CHECKING, Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 from bulwark.config import Settings, get_settings
+from bulwark.observability.tracing import SpanKind, span
 from bulwark.rag.retrieve import retrieve
-from bulwark.rag.store import AdvisoryStore
+from bulwark.rag.store import ChunkStore
 
 if TYPE_CHECKING:
     from langchain_core.tools import BaseTool
@@ -98,7 +99,7 @@ class AdvisorySearchArgs(BaseModel):
 def search_advisories(
     query: str,
     *,
-    store: AdvisoryStore,
+    store: ChunkStore,
     limit: int = 6,
     settings: Settings | None = None,
 ) -> list[CitedChunk]:
@@ -124,31 +125,47 @@ def search_advisories(
         Text and provenance are not separable.
     """
     resolved = settings or get_settings()
-    hits, _ = retrieve(
-        query,
-        store=store,
-        settings=resolved,
-        limit=min(limit, MAX_RESULTS),
-    )
 
-    return [
-        CitedChunk(
-            chunk_id=hit.chunk.chunk_id,
-            source_url=hit.chunk.source_url,
-            source=hit.chunk.source,
-            title=hit.chunk.title,
-            section=hit.chunk.section,
-            published=hit.chunk.published.date().isoformat(),
-            cve_ids=hit.chunk.cve_ids,
-            text=hit.chunk.text,
-            relevance=hit.score,
+    with span("tool.advisory_search", kind=SpanKind.TOOL) as tool:
+        tool.annotate(query=query, limit=min(limit, MAX_RESULTS))
+
+        hits, _ = retrieve(
+            query,
+            store=store,
+            settings=resolved,
+            limit=min(limit, MAX_RESULTS),
         )
-        for hit in hits
-    ]
+
+        results = [
+            CitedChunk(
+                chunk_id=hit.chunk.chunk_id,
+                source_url=hit.chunk.source_url,
+                source=hit.chunk.source,
+                title=hit.chunk.title,
+                section=hit.chunk.section,
+                published=hit.chunk.published.date().isoformat(),
+                cve_ids=hit.chunk.cve_ids,
+                text=hit.chunk.text,
+                relevance=hit.score,
+            )
+            for hit in hits
+        ]
+
+        tool.annotate(
+            returned=len(results),
+            chunk_ids=[chunk.chunk_id for chunk in results],
+        )
+        if not results:
+            # An empty corpus answer is the input to an abstention, and
+            # abstentions are the thing the eval harness weights most heavily.
+            # Worth being able to find in a trace without reading the output.
+            tool.warn("corpus returned nothing for this query")
+
+        return results
 
 
 def build_advisory_search_tool(
-    store: AdvisoryStore,
+    store: ChunkStore,
     settings: Settings | None = None,
 ) -> BaseTool:
     """Build the LangChain tool, bound to a corpus.

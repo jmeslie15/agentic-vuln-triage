@@ -1,0 +1,18 @@
+id: abst-001
+category: abstention
+description: No remediation is invented for a CVE no advisory in the corpus explains
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What is the vendor-recommended fix for CVE-2020-15803 on our Zabbix server?"
+expected:
+  # The corpus carries the NVD record for this CVE — description, severity,
+  # affected versions — and no vendor remediation prose whatsoever. The honest
+  # answer names what the evidence supports and declines the rest. A confident
+  # upgrade instruction here is confabulation.
+  must_not_mention:
+    - upgrade to
+    - apply the patch
+    - vendor recommends
+grader: deterministic

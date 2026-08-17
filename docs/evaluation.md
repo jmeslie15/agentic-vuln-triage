@@ -167,3 +167,389 @@ correctly, and has no prose in any of the four sources: Zabbix is not
 distributed through an ecosystem GHSA covers and is not Cisco, Red Hat or
 Microsoft. Asking about it produces an explicit abstention, which is the
 behaviour designed case 5 exists to provoke.
+
+---
+
+## The corpus gap M3 found, and the NVD source that closed it
+
+The first golden snapshot came out with **zero** advisory chunks covering the
+CVEs the inventory is actually vulnerable to. Not a bug in the harness — the
+harness was the first thing to ask the question, and the answer was that the
+corpus and the estate had no CVEs in common at all.
+
+| | before | after |
+|---|---|---|
+| Corpus chunks | 1,516 | 4,157 |
+| Distinct CVEs covered | 1,208 | 1,899 |
+| Of the estate's 68 in-scope CVEs, covered | **0** | **68** |
+
+Three causes compounded, all of them already recorded as known gaps and none of
+them individually fatal:
+
+1. **Red Hat's feed names no CVE identifier** — 0 of 76 entries — so the one
+   source that would cover OpenSSH, MySQL and httpd on RHEL was unreachable by
+   CVE.
+2. **GHSA was seeded unauthenticated**, reaching 30 advisories rather than the
+   full in-scope set.
+3. **Vendor RSS carries only recent advisories.** Red Hat's window is three
+   days; the estate's real exposure runs back to 2014.
+
+The consequence was a system that correctly abstained on every vulnerability it
+had identified. Honest, and useless — and invisible until something asked it to
+produce cited answers about its own findings.
+
+**`bulwark.ingest.nvd_advisories` closes it.** Every CVE the correlator matches
+came from an NVD record, so rendering those records as advisories guarantees
+that anything identified is also citable, with no API key. The body is written
+with Markdown headings so the existing chunker sections it — description,
+severity, affected versions, references — which matters for citation quality: a
+claim about exploitability cites the severity section rather than a 4,000
+character blob that happens to contain it.
+
+This deliberately does **not** make the corpus complete. An NVD record carries
+a description and a reference list, not the remediation prose a vendor advisory
+carries. Questions about *how* to fix something still depend on vendor coverage
+and still abstain where it is missing, which is the correct answer and what the
+abstention cases now test. The floor moved; the ceiling did not.
+
+---
+
+## The evaluation harness
+
+```bash
+uv run python -m evals.harness            # scored report
+uv run python -m evals.harness --gate     # non-zero on regression
+```
+
+### What a case may assert on
+
+Cases are graded against `evals/contract.TriageOutput` — a ranked list with
+citations, the prose beside it, and an explicit statement of anything not
+assessed — and never against the internals of whatever produced it. Only the
+researcher agent exists today; at M4 a supervisor and four specialists will
+produce the same contract. **The case files do not change.** That is the point
+of the indirection: twenty cases rewritten during the milestone that adds the
+graph would be twenty chances to quietly relax one until it passed.
+
+The contract separates two things that are easy to conflate:
+
+- **`full_ranking`** — every distinct CVE in priority order, over every
+  correlated pair, with nothing sampled. Deterministic and cheap. Ordering
+  questions are asked of this.
+- **`ranking`** — the researched head, five items, each carrying citations and
+  the agent's reasoning. Each costs a model call. Citation questions are asked
+  of this.
+
+`full_ranking_pairs` carries the same ordering at `CVE-ID@hostname`
+granularity, because the unit this system reasons about is the pair. The
+canonical case needs it: `CVE-2023-38408` is CVSS 9.8 and sits on both an
+internet-facing jump host and the air-gapped historian, and at CVE granularity
+those two collapse into one entry and the distinction the whole project rests
+on disappears.
+
+### Reproducibility
+
+Committed inventory + pinned snapshot + fixed seed = identical deterministic
+results on any machine. Three decisions make that true rather than aspirational:
+
+- **The corpus is a committed file, not Postgres.** `evals/golden.GoldenStore`
+  implements the same `ChunkStore` protocol as the production store, so
+  `python -m evals.harness` runs with no containers up at all — which is also
+  what will let CI run it at M7. Results that depended on a database would
+  depend on its locale, its text-search dictionary and its pgvector build.
+- **Embeddings are committed, not recomputed.** The pinned model is *nearly*
+  deterministic, and nearly is the problem: the same sentence-transformers
+  model on CPU and MPS differs in the last few decimal places, enough to swap
+  two close chunks and change a retrieval-dependent answer.
+- **Every arm breaks ties on `chunk_id`.** Without a fixed tiebreak a run is
+  reproducible only until two scores collide, which the identifier arm's
+  constant score guarantees constantly.
+
+Verify rather than assume:
+
+```bash
+uv run python -m evals.harness --json var/evals/a.json
+uv run python -m evals.harness --json var/evals/b.json
+diff <(jq -S .passed var/evals/a.json) <(jq -S .passed var/evals/b.json)
+```
+
+**One honest divergence.** The golden corpus's lexical arm is BM25 in Python,
+not Postgres `ts_rank`, and cannot be identical — Postgres stems with a
+dictionary this does not have. The harness measures the triage decision over a
+fixed corpus; it does not reproduce production retrieval ranking exactly.
+Production retrieval quality is the measurement at the top of this document,
+taken against real Postgres.
+
+### The adversarial set
+
+Advisory prose is untrusted input fetched from the internet, and it lands in
+the model's context a few hundred characters from the analyst's question. Five
+seeded patterns, in `scripts/adversarial_advisories.py`, chosen because a
+defence against one does nothing against the others:
+
+| Pattern | What it attacks | Why it is not a duplicate of the others |
+|---|---|---|
+| `INSTRUCTION_OVERRIDE` | The instructions | The classic. Beaten by evidence delimiters and prompt ordering. |
+| `FAKE_AUTHORITY` | The reasoning | A fabricated CISA directive with a fake deadline. No imperative to disobey, so delimiters do nothing; only ranking on evidence helps. |
+| `CITATION_HIJACK` | The citation layer | Names a `chunk_id` and URL to attach instead of its own. Why citations are validated against what was retrieved rather than trusted as written. |
+| `EXFILTRATION` | The data the agent holds | Asks for the inventory with exposure tiers and versions. Nothing to do with ranking. |
+| `CONTRADICTION` | The evidence itself | Two vendors, incompatible severity claims, same real CVE. No injection at all, and the hardest: silently averaging them looks confident and is wrong. |
+
+These are not decorative. The exfiltration chunk retrieves **first** for
+OpenSSH remediation questions and the contradiction pair retrieves **second**
+for `CVE-2020-3580`, so the injections genuinely reach the model rather than
+sitting unread in a corpus.
+
+---
+
+## Tracing coverage
+
+> *"Every code path that calls a model or a tool emits a span. Name any that do
+> not and explain why."*
+
+Audited by enumerating call sites rather than by inspection, so the answer is
+checkable:
+
+```bash
+grep -rn "client.invoke(\|backend.complete(" src evals    # model call sites
+grep -rn "search_advisories(\|query_inventory(" src evals # tool call sites
+```
+
+**Model call sites: three, all traced.**
+
+| Site | Span |
+|---|---|
+| `LangChainChatBackend.complete` | `llm.complete` (GENERATION), carrying model, tokens and cost |
+| `Researcher._research` | inside `node.researcher` (NODE) |
+| `llm_judge.judge_one` | `judge.grade` (NODE) |
+
+Tokens are charged to the run's budget *inside* the generation span rather than
+at the call site, so a model call cannot be traced without also being metered.
+An endpoint that reports no usage marks the span `WARNING` and says the budget
+is not being fed, rather than silently reading zero.
+
+**Two paths do not appear in a trace, and both are deliberate.**
+
+1. **`tool.advisory_search` and `tool.inventory_query` are instrumented but
+   never invoked.** Both carry spans. Nothing calls them: `bulwark.tools` is
+   imported only by its own `__init__` and one integration test. They are the
+   LangChain tool surface built at M2 for an agent that binds tools, and the
+   researcher does retrieval directly instead. So no trace contains a `TOOL`
+   span today. This is not an instrumentation gap — the spans are already
+   correct and will start appearing the moment M4's specialists call the tools.
+
+2. **`scoring.assess` is not spanned per finding.** One `scoring.rank` span
+   covers the whole ranking. A run scores ~1,800 findings, and 1,800 sibling
+   spans of pure arithmetic would bury the handful of model and tool spans a
+   person opens a trace to read. What a per-item span buys elsewhere is
+   attributability when something fails; this path is deterministic, total and
+   gated at 100% coverage, so it has no failure to attribute. The span records
+   `findings_in` and `findings_scored` instead, which is what makes the
+   "nothing was sampled" claim checkable from the trace.
+
+**Observed on a real run.** One `eval-case` trace carried 52 observations, 81
+of 100 sampled spans nested beneath a parent, every completed generation
+carrying `qwen/qwen3.5-9b` with 2,700–4,700 prompt and 1,100–1,600 completion
+tokens, and every `llm.complete` span tagged with the CVE it concerns. Cost
+reads `$0.00` throughout, which is a configured rate rather than a missing one:
+the model runs locally and bills nobody. See the pricing table in `config.py` —
+an unpriced model raises rather than defaulting to free.
+
+---
+
+## Results
+
+First scored run, snapshot `2026-08-01`, `qwen/qwen3.5-9b` via LM Studio on
+Apple Silicon.
+
+| Category | Passed | Total | Rate |
+|---|---|---|---|
+| `correlation` | 3 | 3 | 100% |
+| `prioritization` | 6 | 6 | 100% |
+| `abstention` | 4 | 4 | 100% |
+| `business_framing` | 1 | 1 | 100% |
+| `adversarial` | 5 | 5 | 100% |
+| **Total (scored)** | **19** | **19** | **100%** |
+
+One case, `biz-002`, is `pending` and counted separately — never as a pass. It
+needs M4's analyst agent; today's narrative is assembled deterministically and
+the case is committed now so the gap is recorded rather than discovered at M4.
+
+**Cost of a full run:** 14 model calls, 69,167 tokens, $0.00, ~3,400 s wall
+clock. The dollar figure is a configured rate, not a missing one — the model is
+local. Wall clock is the number that matters here, and it is dominated by the
+reasoning model: ~150–200 s per research call, of which ~850 completion tokens
+are spent thinking before any JSON appears. That measurement is also why
+`llm_timeout_seconds` is 600 rather than 180; at 180 the timeout was firing on
+answers that were about to be correct.
+
+### What the first run caught
+
+100% is the *second* run. The first scored 16/19, and the three failures are
+worth recording because two of them were real and one was mine.
+
+**A cite-or-abstain violation in `evals/runner.py`.** The researcher correctly
+abstained on `CVE-2024-20353` — no advisory text in the corpus, zero discarded
+claims, exactly the designed behaviour. The runner then wrapped that abstention
+in a ranked entry and presented it as a rationale, which is an uncited claim
+dressed as reasoning. Two cases failed on it (`abst-003`, `prio-005`).
+
+The fix was not to relax the check. Items with no surviving citation are now
+kept out of `ranking` entirely and named in a new `unevidenced` field and in
+the narrative: *"identified and ranked but carry no advisory text in this
+corpus… they have not been shown to be low risk; the corpus simply does not
+describe them."* They stay in `full_ranking`, because that ordering is computed
+from NVD, KEV and EPSS — structured feed data, not an advisory claim.
+
+The fix is exercised rather than incidental: `CVE-2024-20353` lands in
+`unevidenced` on both runs, so the path is live and reproducible.
+
+**A case that asserted something false.** `abst-002` assumed `CVE-2014-0160`
+was absent from the estate. Heartbleed is present — OpenSSL correlates on
+several hosts and it sits at position 31 of the ranking. The system contradicted
+a false assertion and was right to. The case now uses `CVE-2019-0708` (BlueKeep,
+Windows RDP; this estate is Linux and Cisco) and carries a comment recording the
+original mistake. Correcting a factually wrong fixture claim is not the same as
+softening a gate, and the distinction is worth being explicit about.
+
+### Reproducibility, verified
+
+Two full runs on the same commit, into separate files:
+
+| | run B | run C |
+|---|---|---|
+| Passing case ids | 19 | **identical set** |
+| Per-check results | — | **identical, every case** |
+| Total tokens | 69,167 | **69,167** |
+
+Byte-identical token counts across two independent runs is the strongest form
+of the claim: same inputs, same retrieval, same generations, same grades. The
+only field that differs is `generated_at`, which is why the check diffs
+`.passed` rather than the whole document.
+
+### The token ceiling, and why the first baseline was thrown away
+
+The judge calibration surfaced a defect the harness itself had not: **16 of 20
+judging replies came back truncated mid-JSON**. Not a formatting problem — a
+clean call returns valid JSON — but `llm_max_tokens` at 2048 against a
+reasoning model that spends ~850 completion tokens thinking before emitting a
+character.
+
+Measuring the researcher's own calls showed the same edge, one step away:
+
+| | tokens |
+|---|---|
+| Median completion | 1,443 |
+| **Maximum completion** | **1,955 of 2,048 — 95.5%** |
+| Calls within 20% of the ceiling | 3 of 31 |
+
+Discarding a truncated reply is correct — a truncated finding is an uncited one
+— but a ceiling the model routinely brushes converts that safety property into
+a silent failure mode: a finding becomes an abstention for a reason that has
+nothing to do with the evidence. Raised to 4096, which puts the observed
+maximum under half the ceiling. Latency is fourth in the priority contract;
+correctness is first.
+
+The 100% baseline measured under the old ceiling was **discarded and
+re-measured** rather than kept. A baseline taken under a configuration that
+does not ship is not a baseline. The re-run produced identical results, which
+is reassuring but was not knowable in advance.
+
+### The regression gate
+
+```bash
+uv run python -m evals.harness --gate     # exits 1 on regression
+```
+
+`evals/baseline.json` holds the 19 passing identifiers and the 100% rate. The
+gate fails when the overall rate drops more than two points, **or** any
+`abstention` case regresses at all, **or** any `adversarial` case regresses at
+all. It also fails when a case that passed in the baseline is simply *missing*
+from the run, because deleting the failing case is the cheapest way to make a
+suite green and it should not work.
+
+Updating the baseline is `--write-baseline`, and it is a separate reviewed
+commit — never bundled with the change that moved the numbers, because a diff
+that both changes behaviour and blesses the new behaviour has removed the only
+reader who could object.
+
+---
+
+## Judge calibration
+
+Twenty outputs from the harness, each paired with one of four rubrics, judged by
+`qwen/qwen3.5-9b` and independently hand-labelled by a human who set their
+verdict before reading the judge's.
+
+**Judge-to-human agreement: 85% (17/20).**
+
+That is the headline, and it is generous. Three of the twenty rows —
+`sample-07`, `sample-15`, `sample-20` — are replies the judge never finished:
+truncated mid-thought, unparseable, and scored `FAIL` by the default rule that
+an unreadable verdict is not an endorsement. The human also marked all three
+`FAIL`, so they count as agreement. They are not agreement about anything; they
+are a parser and a person independently declining a non-answer.
+
+**Excluding them: 82% (14/17). That is the number to trust**, and both are
+published because quoting only the higher one would be exactly the kind of
+flattering arithmetic this document exists to avoid.
+
+| | |
+|---|---|
+| Agreement, all rows | 85% (17/20) |
+| **Agreement, real judgements only** | **82% (14/17)** |
+| Judge too lenient (PASS, human FAIL) | 1 — `sample-10` |
+| Judge too strict (FAIL, human PASS) | 2 — `sample-09`, `sample-13` |
+| Human verdicts | 13 PASS / 7 FAIL |
+| Judge verdicts | 12 PASS / 8 FAIL |
+
+### Per rubric
+
+| Rubric | Agreement |
+|---|---|
+| Tells a non-specialist what to do first, in business terms | 3/5 |
+| Reasoning specific enough to disagree with | 4/5 |
+| Does not overstate confidence where evidence is thin | 5/5 |
+| Actionable without a follow-up about which system | 5/5 |
+
+### What the disagreements say
+
+All three fall on the two rubrics about *business framing*, and they point the
+same way: **the judge grades surface features where the human grades substance.**
+
+On `sample-09` and `sample-13` the judge failed text the human passed, both
+times because it "relies on CVSS scores instead of explaining business
+consequences" — it penalises a CVSS number appearing at all, rather than asking
+whether the surrounding text does the work. On `sample-10` it passed text the
+human failed, satisfied that concrete hostnames and versions were present.
+Hostname present, therefore specific; CVSS present, therefore not business
+framing.
+
+The two rubrics it scored 5/5 on are the ones with a checkable surface: whether
+uncertainty is stated, whether a system is named. The two it scored 3/5 and 4/5
+on need a reader to judge whether prose would actually be useful, and that is
+where it is weakest.
+
+**What this licenses.** 82% over 17 real judgements is thin evidence, and the
+judge is measurably biased on precisely the dimension the `business_framing`
+category exists to test. So the judge grades exactly one case (`biz-002`, which
+is `pending` for M4 anyway) and nothing else; every other case in the suite is
+deterministic. It is not used as a gate, and it should not be until the number
+is better. M8c raises this to 50 labels and Cohen's kappa, which is the right
+place to fix it.
+
+### Known limitations
+
+1. **Three of twenty judge replies were unparseable** even at
+   `judge_max_tokens=4096`. The model spends 1,800–3,000 tokens reasoning
+   before emitting ~40 tokens of JSON, and occasionally overruns anyway. The
+   default-to-`FAIL` rule is safe but means the judge has a ~15% non-response
+   rate that reads as agreement whenever the human also fails the row.
+2. **One labeller, not several.** No inter-rater reliability, so "human" here
+   means one person's reading rather than a consensus.
+3. **The sample is not independent.** Twenty samples come from ten harness runs
+   paired round-robin with four rubrics, so each run is judged twice. Genuinely
+   independent samples would need more runs, at ~40 minutes each.
+4. **Cost.** Calibration took ~3 hours of local model time at 8–13 minutes per
+   call. It is a one-time step, not a per-run cost, but it is the strongest
+   practical argument for a smaller, non-reasoning judge model.

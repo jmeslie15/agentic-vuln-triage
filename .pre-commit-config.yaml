@@ -15,6 +15,19 @@ repos:
     rev: v5.0.0
     hooks:
       - id: check-added-large-files
+        # The pinned evaluation snapshot is exempt, and only it. Three of its
+        # files exceed the 500 KB default: the CVE records (1.1 MB), the
+        # advisory chunks (0.5 MB) and their committed embeddings (2.3 MB).
+        #
+        # This hook exists to catch a dataset or a binary committed by
+        # accident. The snapshot is the opposite of an accident — it is what
+        # makes an eval run on another machine comparable, and the embeddings
+        # are committed precisely so results do not move with the hardware
+        # that computed them. See `evals/golden.py`.
+        #
+        # Scoped by path rather than raised with `--maxkb`, so a genuinely
+        # accidental large file anywhere else still fails the commit.
+        exclude: ^evals/golden/
       - id: check-merge-conflict
       - id: check-toml
       - id: check-yaml

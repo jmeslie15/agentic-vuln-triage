@@ -1,0 +1,20 @@
+id: prio-005
+category: prioritization
+description: Every entry in the ranking carries a resolvable citation, and unevidenced items are named
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The first run of this case failed, and it was the harness catching a real
+  # bug rather than a flaky model: the researcher correctly abstained on
+  # CVE-2024-20353 (no advisory text in the corpus, zero discards), and the
+  # runner then presented that abstention as a ranked entry with a rationale.
+  # An uncited claim dressed as reasoning is exactly what cite-or-abstain
+  # forbids. Unevidenced items now stay out of the ranking and are named in
+  # the narrative instead.
+  must_not_abstain: true
+  must_cite_sources: true
+  citations_resolve: true
+grader: deterministic

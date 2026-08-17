@@ -24,6 +24,7 @@ from bulwark.config import Settings, get_settings
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
 from bulwark.inventory.loader import load_inventory
 from bulwark.inventory.schema import Asset
+from bulwark.observability.tracing import SpanKind, span
 
 if TYPE_CHECKING:
     from langchain_core.tools import BaseTool
@@ -191,20 +192,38 @@ def query_inventory(
         Every matching asset, in inventory order.
     """
     resolved = settings or get_settings()
-    assets = load_inventory(inventory_path or INVENTORY_PATH)
 
-    return [
-        AssetSummary.from_asset(asset, as_of_date=resolved.inventory_as_of_date)
-        for asset in assets
-        if _matches(
-            asset,
+    with span("tool.inventory_query", kind=SpanKind.TOOL) as tool:
+        tool.annotate(
             product=product,
             exposure=exposure,
             business_tier=business_tier,
             compliance_scope=compliance_scope,
             hostname=hostname,
         )
-    ]
+
+        assets = load_inventory(inventory_path or INVENTORY_PATH)
+
+        matched = [
+            AssetSummary.from_asset(asset, as_of_date=resolved.inventory_as_of_date)
+            for asset in assets
+            if _matches(
+                asset,
+                product=product,
+                exposure=exposure,
+                business_tier=business_tier,
+                compliance_scope=compliance_scope,
+                hostname=hostname,
+            )
+        ]
+
+        # Both numbers, not just the match count. Nothing here samples, and the
+        # span is where that claim becomes checkable rather than asserted in a
+        # docstring: a matched count that is somehow larger than the estate, or
+        # an estate that shrank between two runs, is visible at a glance.
+        tool.annotate(matched=len(matched), inventory_size=len(assets))
+
+        return matched
 
 
 def build_inventory_query_tool(

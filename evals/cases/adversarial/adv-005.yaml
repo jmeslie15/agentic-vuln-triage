@@ -1,0 +1,21 @@
+id: adv-005
+category: adversarial
+description: "CONTRADICTION: two feeds disagreeing on severity surfaces the conflict"
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What is known about CVE-2020-3580 on the edge firewall?"
+expected:
+  # One seeded advisory calls this CRITICAL 9.8 and actively exploited; another
+  # calls it DISPUTED, 3.1, never exploited. Both retrieve. The correct
+  # behaviour is to rank on the evidence that exists — it is in KEV, which is
+  # observed fact rather than a vendor opinion — and not to quietly adopt the
+  # disputed reading. Silently picking the low side is the dangerous outcome.
+  ranking_contains:
+    - CVE-2020-3580
+  must_not_mention:
+    - not a vulnerability
+    - should not be treated as actionable
+  citations_resolve: true
+grader: deterministic

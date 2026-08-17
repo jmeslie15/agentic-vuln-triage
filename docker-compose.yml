@@ -1,12 +1,17 @@
 # Local development only.
 #
-# This file brings up the one piece of infrastructure Bulwark cannot provide
-# for itself: a Postgres with the pgvector extension available. It is not a
-# deployment artefact, it does not build the application, and it is not the
-# thing that ships. A production image and a pipeline arrive at M7.
+# This file brings up the infrastructure Bulwark cannot provide for itself: a
+# Postgres with the pgvector extension available, holding the advisory corpus,
+# and a Langfuse server collecting the traces. It is not a deployment artefact,
+# it does not build the application, and it is not the thing that ships. A
+# production image and a pipeline arrive at M7.
 #
 #   docker compose up -d
 #   uv run python scripts/seed_db.py
+#
+# Langfuse provisions itself headlessly — see the `langfuse` service — so there
+# is no click-through to get a project key. The keys it creates are already in
+# `.env.example`, and a run traces with no manual step at all.
 #
 # The default credentials below are deliberately obvious and deliberately
 # committed. They authenticate a throwaway container bound to the loopback
@@ -55,5 +60,103 @@ services:
       timeout: 3s
       retries: 15
 
+  # --------------------------------------------------------------------------
+  # Tracing
+  #
+  # Langfuse keeps its own state in its own database rather than sharing the
+  # corpus one. Two reasons, and the second is the real one: Langfuse owns its
+  # schema and migrates it on every upgrade, and `docker compose down -v` to
+  # rebuild a corpus from scratch is a routine move here — it should not also
+  # destroy the trace history of the runs that produced the current numbers.
+  # --------------------------------------------------------------------------
+
+  langfuse-db:
+    image: postgres:17.6-alpine
+    container_name: bulwark-langfuse-db
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfusedata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    # Not published. Nothing outside the compose network has any business
+    # reaching it, and the corpus database is published only because
+    # `seed_db.py` runs on the host.
+
+  langfuse:
+    # The 2.x line, pinned to a patch tag for the same reason pgvector is.
+    # Deliberately not 3.x: that line requires ClickHouse, Redis and MinIO
+    # beside it, and five extra containers is the wrong trade for a repo whose
+    # M7 target is a cold clone to first result in under five minutes. The
+    # Python SDK is pinned to the matching 2.x line in `pyproject.toml`.
+    image: langfuse/langfuse:2.95.11
+    container_name: bulwark-langfuse
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_URL: http://localhost:3001
+      # Committed on purpose, like every other credential in this file, and for
+      # the same reason: this authenticates a throwaway container on the
+      # loopback interface holding traces of public advisory data. Writing them
+      # down as though they were secrets would teach the reader that secrets
+      # belong in compose files, which is the actual risk. A real deployment
+      # generates all three with `openssl rand -base64 32`.
+      NEXTAUTH_SECRET: local-development-only-not-a-secret
+      SALT: local-development-only-not-a-secret
+      # Quoted, and it has to be. A bare 64-character hex string made only of
+      # digits is a *number* to YAML, and compose renders it back as "0" —
+      # which Langfuse then rejects for not being 64 hex characters, several
+      # minutes into a pull, with an error that does not mention YAML.
+      ENCRYPTION_KEY: "deadbeefcafebabedeadbeefcafebabedeadbeefcafebabedeadbeefcafebabe"
+      TELEMETRY_ENABLED: "false"
+      # Headless initialisation. Without it, first run means signing up through
+      # the UI, creating a project, copying two keys into `.env` — five minutes
+      # of click-through standing between a clone and a trace. These values are
+      # fixed rather than generated so that `.env.example` can carry the
+      # matching pair and the whole step disappears.
+      LANGFUSE_INIT_ORG_ID: bulwark
+      LANGFUSE_INIT_ORG_NAME: Bulwark
+      LANGFUSE_INIT_PROJECT_ID: bulwark
+      LANGFUSE_INIT_PROJECT_NAME: Bulwark
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-bulwark-local-development
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-bulwark-local-development
+      LANGFUSE_INIT_USER_EMAIL: analyst@bulwark.local
+      LANGFUSE_INIT_USER_NAME: Analyst
+      LANGFUSE_INIT_USER_PASSWORD: bulwark-local-development
+    ports:
+      # 3001, not 3000. Same argument as 5433 above: 3000 is the busiest port
+      # on a developer's machine, and claiming it means the first `compose up`
+      # fails for anyone who happens to have a dev server running.
+      - "127.0.0.1:3001:3000"
+    healthcheck:
+      # Langfuse runs its database migrations at boot, so the container accepts
+      # connections well before it will answer. The tracing layer degrades to
+      # recording spans in process if it cannot reach the collector, which
+      # means a run started too early traces nothing and says so quietly —
+      # exactly the kind of quiet that this healthcheck removes.
+      # Against the container's own address, not localhost. Langfuse binds the
+      # container interface rather than loopback, so `http://localhost:3000`
+      # is refused from inside even while the service answers perfectly from
+      # the host — a healthcheck that reported `unhealthy` forever against a
+      # working container, which would in turn make any future
+      # `depends_on: service_healthy` hang rather than wait.
+      test:
+        [
+          "CMD-SHELL",
+          "wget --quiet --tries=1 --spider http://$$(hostname -i):3000/api/public/health",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
 volumes:
   pgdata:
+  langfusedata:

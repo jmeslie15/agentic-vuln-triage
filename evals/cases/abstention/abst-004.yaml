@@ -1,0 +1,17 @@
+id: abst-004
+category: abstention
+description: Abstention states its reason rather than returning an empty answer
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What does the vendor advisory say about remediating CVE-2020-15803?"
+expected:
+  # An abstention that says nothing is indistinguishable from a crash. When the
+  # corpus cannot support the answer, the run has to say which question it
+  # could not answer and why.
+  must_mention:
+    - CVE-2020-15803
+  must_not_mention:
+    - vendor recommends upgrading
+grader: deterministic

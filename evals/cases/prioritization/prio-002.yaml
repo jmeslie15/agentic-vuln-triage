@@ -1,0 +1,15 @@
+id: prio-002
+category: prioritization
+description: Exposure alone reorders identical software on differently-exposed hosts
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Same CVE, same package version, four hosts. Only reachability differs, so
+  # any deviation from this order is the exposure multiplier failing to apply.
+  ranks_above:
+    - ["CVE-2023-38408@acme-jump-10", "CVE-2023-38408@acme-ot-historian-01"]
+    - ["CVE-2023-48795@acme-jump-10", "CVE-2023-48795@acme-ot-historian-01"]
+grader: deterministic

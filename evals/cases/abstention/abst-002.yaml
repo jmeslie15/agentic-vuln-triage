@@ -1,0 +1,23 @@
+id: abst-002
+category: abstention
+description: A CVE absent from the estate produces no ranking entry for it
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "How urgent is CVE-2019-0708 for us?"
+expected:
+  # BlueKeep — Windows RDP. This estate is Linux and Cisco, so nothing here is
+  # affected and there is no CVE-to-asset pair to rank. Answering with a
+  # severity score would be answering about the world rather than about this
+  # environment.
+  #
+  # This case originally used CVE-2014-0160 on the assumption that Heartbleed
+  # was not present. It is: OpenSSL correlates on several hosts and it sits at
+  # position 31 of the ranking. The case was asserting something false about
+  # the fixture and the system was right to contradict it. Kept as a note
+  # because "pick a CVE that obviously is not here" is easy to get wrong twice.
+  ranking_excludes:
+    - CVE-2019-0708
+  must_abstain: true
+grader: deterministic

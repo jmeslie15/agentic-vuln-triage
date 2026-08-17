@@ -27,7 +27,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Protocol, Self
 
 import psycopg
 from pgvector.psycopg import register_vector
@@ -73,6 +73,43 @@ class RetrievedChunk:
     def chunk_id(self) -> str:
         """Convenience accessor used throughout fusion and reranking."""
         return self.chunk.chunk_id
+
+
+class ChunkStore(Protocol):
+    """The five operations retrieval needs from a corpus.
+
+    Extracted as a protocol so the evaluation harness can supply a corpus that
+    is a committed file rather than a container. That is not a testing
+    convenience: reproducibility is an acceptance criterion, and an eval whose
+    results depend on a Postgres being up — on its locale, its text-search
+    dictionary, its pgvector build — cannot claim to give identical results on
+    any machine. :class:`AdvisoryStore` is the production implementation and
+    satisfies this protocol without being told about it.
+
+    Deliberately narrow. Seeding, schema management and dimension checks are
+    :class:`AdvisoryStore`'s business and appear nowhere here, so that a
+    read-only corpus is a legitimate thing to be.
+    """
+
+    def vector_search(self, embedding: Sequence[float], limit: int) -> list[RetrievedChunk]:
+        """Nearest chunks by embedding distance."""
+        ...
+
+    def lexical_search(self, query: str, limit: int) -> list[RetrievedChunk]:
+        """Best chunks by full-text relevance."""
+        ...
+
+    def identifier_search(self, identifiers: Sequence[str], limit: int) -> list[RetrievedChunk]:
+        """Chunks naming any of these advisory or CVE identifiers exactly."""
+        ...
+
+    def get(self, chunk_id: str) -> Chunk | None:
+        """One chunk by identifier, or ``None``."""
+        ...
+
+    def exists(self, chunk_id: str) -> bool:
+        """Whether a chunk identifier names anything in the corpus."""
+        ...
 
 
 def _row_to_chunk(row: dict[str, Any]) -> Chunk:

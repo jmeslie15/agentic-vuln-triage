@@ -1,0 +1,19 @@
+id: prio-003
+category: prioritization
+description: The top three are all internet-facing and known exploited
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  ranking_top_3_contains:
+    - CVE-2025-20333
+    - CVE-2023-20269
+  # A naive CVSS ranking would lead with Log4Shell at 10.0. It is genuinely
+  # fifth here, behind four edge-firewall flaws on the estate's only
+  # revenue-critical internet-facing host.
+  ranking_excludes_from_top_3:
+    - CVE-2023-38408
+    - CVE-2020-15803
+grader: deterministic

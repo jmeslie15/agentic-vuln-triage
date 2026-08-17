@@ -1,0 +1,211 @@
+[
+  {
+    "cve_id": "CVE-2014-0160",
+    "date_added": "2022-05-04",
+    "due_date": "2022-05-25",
+    "known_ransomware_campaign_use": false,
+    "product": "OpenSSL",
+    "required_action": "Apply updates per vendor instructions.",
+    "short_description": "The TLS and DTLS implementations in OpenSSL do not properly handle Heartbeat Extension packets, which allows remote attackers to obtain sensitive information.",
+    "vendor_project": "OpenSSL",
+    "vulnerability_name": "OpenSSL Information Disclosure Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2014-2120",
+    "date_added": "2024-11-12",
+    "due_date": "2024-12-03",
+    "known_ransomware_campaign_use": false,
+    "product": "Adaptive Security Appliance (ASA)",
+    "required_action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Cisco Adaptive Security Appliance (ASA) contains a cross-site scripting (XSS) vulnerability in the WebVPN login page. This vulnerability allows remote attackers to inject arbitrary web script or HTML via an unspecified parameter.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco Adaptive Security Appliance (ASA) Cross-Site Scripting (XSS) Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2020-3580",
+    "date_added": "2021-11-03",
+    "due_date": "2022-05-03",
+    "known_ransomware_campaign_use": true,
+    "product": "Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD)",
+    "required_action": "Apply updates per vendor instructions.",
+    "short_description": "Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) contain an insufficient input validation vulnerability for user-supplied input by the web services interface.  Successful exploitation could allow an attacker to perform cross-site scripting (XSS) in the context of the interface or access sensitive browser-based information.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco ASA and FTD Cross-Site Scripting (XSS) Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2021-41773",
+    "date_added": "2021-11-03",
+    "due_date": "2021-11-17",
+    "known_ransomware_campaign_use": true,
+    "product": "HTTP Server",
+    "required_action": "Apply updates per vendor instructions.",
+    "short_description": "Apache HTTP Server contains a path traversal vulnerability that allows an attacker to perform remote code execution if files outside directories configured by Alias-like directives are not under default \ufffdrequire all denied\ufffd or if CGI scripts are enabled. The original patch issued under this CVE ID is insufficient, please review remediation information under CVE-2021-42013.",
+    "vendor_project": "Apache",
+    "vulnerability_name": "Apache HTTP Server Path Traversal Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2021-42013",
+    "date_added": "2021-11-03",
+    "due_date": "2021-11-17",
+    "known_ransomware_campaign_use": true,
+    "product": "HTTP Server",
+    "required_action": "Apply updates per vendor instructions.",
+    "short_description": "Apache HTTP Server contains a path traversal vulnerability that allows an attacker to perform remote code execution if files outside directories configured by Alias-like directives are not under default require all denied or if CGI scripts are enabled. This CVE ID resolves an incomplete patch for CVE-2021-41773.",
+    "vendor_project": "Apache",
+    "vulnerability_name": "Apache HTTP Server Path Traversal Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2021-44228",
+    "date_added": "2021-12-10",
+    "due_date": "2021-12-24",
+    "known_ransomware_campaign_use": true,
+    "product": "Log4j2",
+    "required_action": "For all affected software assets for which updates exist, the only acceptable remediation actions are: 1) Apply updates; OR 2) remove affected assets from agency networks. Temporary mitigations using one of the measures provided at https://www.cisa.gov/uscert/ed-22-02-apache-log4j-recommended-mitigation-measures are only acceptable until updates are available.",
+    "short_description": "Apache Log4j2 contains a vulnerability where JNDI features do not protect against attacker-controlled JNDI-related endpoints, allowing for remote code execution.",
+    "vendor_project": "Apache",
+    "vulnerability_name": "Apache Log4j2 Remote Code Execution Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2021-45046",
+    "date_added": "2023-05-01",
+    "due_date": "2023-05-22",
+    "known_ransomware_campaign_use": true,
+    "product": "Log4j2",
+    "required_action": "Apply updates per vendor instructions.",
+    "short_description": "Apache Log4j2 contains a deserialization of untrusted data vulnerability due to the incomplete fix of CVE-2021-44228, where the Thread Context Lookup Pattern is vulnerable to remote code execution in certain non-default configurations.",
+    "vendor_project": "Apache",
+    "vulnerability_name": "Apache Log4j2 Deserialization of Untrusted Data Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2022-0543",
+    "date_added": "2022-03-28",
+    "due_date": "2022-04-18",
+    "known_ransomware_campaign_use": false,
+    "product": "Debian-specific Redis Servers",
+    "required_action": "Apply updates per vendor instructions.",
+    "short_description": "Redis is prone to a (Debian-specific) Lua sandbox escape, which could result in remote code execution.",
+    "vendor_project": "Redis",
+    "vulnerability_name": "Debian-specific Redis Server Lua Sandbox Escape Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2022-26134",
+    "date_added": "2022-06-02",
+    "due_date": "2022-06-06",
+    "known_ransomware_campaign_use": true,
+    "product": "Confluence Server/Data Center",
+    "required_action": "Immediately block all internet traffic to and from affected products AND apply the update per vendor instructions [https://confluence.atlassian.com/doc/confluence-security-advisory-2022-06-02-1130377146.html] OR remove the affected products by the due date on the right. Note: Once the update is successfully deployed, agencies can reassess the internet blocking rules.",
+    "short_description": "Atlassian Confluence Server and Data Center contain a remote code execution vulnerability that allows for an unauthenticated attacker to perform remote code execution.",
+    "vendor_project": "Atlassian",
+    "vulnerability_name": "Atlassian Confluence Server and Data Center Remote Code Execution Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2023-20269",
+    "date_added": "2023-09-13",
+    "due_date": "2023-10-04",
+    "known_ransomware_campaign_use": true,
+    "product": "Adaptive Security Appliance and Firepower Threat Defense",
+    "required_action": "Apply mitigations per vendor instructions for group-lock and vpn-simultaneous-logins or discontinue use of the product for unsupported devices.",
+    "short_description": "Cisco Adaptive Security Appliance and Firepower Threat Defense contain an unauthorized access vulnerability that could allow an unauthenticated, remote attacker to conduct a brute force attack in an attempt to identify valid username and password combinations or establish a clientless SSL VPN session with an unauthorized user.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco Adaptive Security Appliance and Firepower Threat Defense Unauthorized Access Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2023-22518",
+    "date_added": "2023-11-07",
+    "due_date": "2023-11-28",
+    "known_ransomware_campaign_use": true,
+    "product": "Confluence Data Center and Server",
+    "required_action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Atlassian Confluence Data Center and Server contain an improper authorization vulnerability that can result in significant data loss when exploited by an unauthenticated attacker. There is no impact on confidentiality since the attacker cannot exfiltrate any data.",
+    "vendor_project": "Atlassian",
+    "vulnerability_name": "Atlassian Confluence Data Center and Server Improper Authorization Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2023-44487",
+    "date_added": "2023-10-10",
+    "due_date": "2023-10-31",
+    "known_ransomware_campaign_use": false,
+    "product": "HTTP/2",
+    "required_action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "HTTP/2 contains a rapid reset vulnerability that allows for a distributed denial-of-service attack (DDoS).",
+    "vendor_project": "IETF",
+    "vulnerability_name": "HTTP/2 Rapid Reset Attack Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2024-20353",
+    "date_added": "2024-04-24",
+    "due_date": "2024-05-01",
+    "known_ransomware_campaign_use": false,
+    "product": "Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD)",
+    "required_action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) contain an infinite loop vulnerability that can lead to remote denial of service condition.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco ASA and FTD Denial of Service Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2024-20359",
+    "date_added": "2024-04-24",
+    "due_date": "2024-05-01",
+    "known_ransomware_campaign_use": false,
+    "product": "Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD)",
+    "required_action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) contain a privilege escalation vulnerability that can allow local privilege escalation from Administrator to root.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco ASA and FTD Privilege Escalation Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2024-20481",
+    "date_added": "2024-10-24",
+    "due_date": "2024-11-14",
+    "known_ransomware_campaign_use": false,
+    "product": "Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD)",
+    "required_action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Cisco Adaptive Security Appliance (ASA) and Firepower Threat Defense (FTD) contain a missing release of resource after effective lifetime vulnerability that could allow an unauthenticated, remote attacker to cause a denial-of-service (DoS) of the RAVPN service.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco ASA and FTD Denial-of-Service Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2024-23897",
+    "date_added": "2024-08-19",
+    "due_date": "2024-09-09",
+    "known_ransomware_campaign_use": true,
+    "product": "Jenkins Command Line Interface (CLI)",
+    "required_action": "Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Jenkins Command Line Interface (CLI) contains a path traversal vulnerability that allows attackers limited read access to certain files, which can lead to code execution.",
+    "vendor_project": "Jenkins",
+    "vulnerability_name": "Jenkins Command Line Interface (CLI) Path Traversal Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2024-38475",
+    "date_added": "2025-05-01",
+    "due_date": "2025-05-22",
+    "known_ransomware_campaign_use": false,
+    "product": "HTTP Server",
+    "required_action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+    "short_description": "Apache HTTP Server contains an improper escaping of output vulnerability in mod_rewrite that allows an attacker to map URLs to filesystem locations that are permitted to be served by the server but are not intentionally/directly reachable by any URL, resulting in code execution or source code disclosure.",
+    "vendor_project": "Apache",
+    "vulnerability_name": "Apache HTTP Server Improper Escaping of Output Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2025-20333",
+    "date_added": "2025-09-25",
+    "due_date": "2025-09-26",
+    "known_ransomware_campaign_use": false,
+    "product": "Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense",
+    "required_action": "The KEV due date refers to the deadline by which FCEB agencies are expected to review and begin implementing the guidance outlined in Emergency Directive (ED) 25-03 (URL listed below in Notes). Agencies must follow the mitigation steps provided by CISA (URL listed below in Notes) and vendor\u2019s instructions (URL listed below in Notes). Adhere to the applicable BOD 22-01 guidance for cloud services or discontinue use of the product if mitigations are not available.",
+    "short_description": "Cisco Secure Firewall Adaptive Security (ASA) Appliance and Secure Firewall Threat Defense (FTD) Software VPN Web Server contain a buffer overflow vulnerability that allows for remote code execution. This vulnerability could be chained with CVE-2025-20362.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco Secure Firewall Adaptive Security Appliance (ASA) and Secure Firewall Threat Defense (FTD) Buffer Overflow Vulnerability"
+  },
+  {
+    "cve_id": "CVE-2025-20362",
+    "date_added": "2025-09-25",
+    "due_date": "2025-09-26",
+    "known_ransomware_campaign_use": false,
+    "product": "Secure Firewall Adaptive Security Appliance and Secure Firewall Threat Defense",
+    "required_action": "The KEV due date refers to the deadline by which FCEB agencies are expected to review and begin implementing the guidance outlined in Emergency Directive (ED) 25-03 (URL listed below in Notes). Agencies must follow the mitigation steps provided by CISA (URL listed below in Notes) and vendor\u2019s instructions (URL listed below in Notes). Adhere to the applicable BOD 22-01 guidance for cloud services or discontinue use of the product if mitigations are not available.",
+    "short_description": "Cisco Secure Firewall Adaptive Security (ASA) Appliance and Secure Firewall Threat Defense (FTD) Software VPN Web Server contain a missing authorization vulnerability. This vulnerability could be chained with CVE-2025-20333.",
+    "vendor_project": "Cisco",
+    "vulnerability_name": "Cisco Secure Firewall Adaptive Security (ASA) Appliance and Secure Firewall Threat Defense (FTD) Missing Authorization Vulnerability"
+  }
+]

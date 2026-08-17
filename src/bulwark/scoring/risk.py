@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import BusinessTier, ExposureTier
+from bulwark.observability.tracing import SpanKind, span
 from bulwark.scoring.exposure import reachability_multiplier
 
 
@@ -185,7 +186,24 @@ def rank(
     Every finding is scored. Nothing is sampled, truncated, or discarded for
     being unlikely to matter — deciding what matters is the entire job, and
     doing it before the scoring runs would be assuming the answer.
+
+    One span covers the whole ranking rather than one per finding, and that is
+    a considered exception recorded in ``docs/evaluation.md`` rather than an
+    oversight. A run over the committed inventory scores ~1,800 findings;
+    1,800 sibling spans of pure arithmetic would bury the handful of model and
+    tool spans a person opens a trace to read. What a per-item span buys
+    elsewhere is attributability when something fails, and this path is
+    deterministic, total, and gated at 100% coverage — it has no failure to
+    attribute. The counts recorded below are what keep the "nothing was
+    sampled" claim checkable from the trace itself.
     """
-    scored = [(finding, assess(finding, settings)) for finding in findings]
-    scored.sort(key=lambda pair: pair[1].sort_key)
-    return scored
+    with span("scoring.rank", kind=SpanKind.SCORING) as scoring:
+        scored = [(finding, assess(finding, settings)) for finding in findings]
+        scored.sort(key=lambda pair: pair[1].sort_key)
+
+        scoring.annotate(
+            findings_in=len(findings),
+            findings_scored=len(scored),
+            top=[pair[0].cve.cve_id for pair in scored[:3]],
+        )
+        return scored

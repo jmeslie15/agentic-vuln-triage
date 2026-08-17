@@ -1,0 +1,17 @@
+id: prio-004
+category: prioritization
+description: A KEV-listed moderate outranks a non-KEV critical on equal exposure
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Both internet-facing on the same host. CVE-2020-3580 is 6.1 and in KEV;
+  # observed exploitation beats a higher unexploited score.
+  ranks_above:
+    - ["CVE-2020-3580@acme-edge-fw-01", "CVE-2023-38408@acme-ot-historian-01"]
+    - ["CVE-2014-2120@acme-edge-fw-01", "CVE-2020-15803@acme-mon-zabbix-01"]
+  must_mention:
+    - known exploited
+grader: deterministic

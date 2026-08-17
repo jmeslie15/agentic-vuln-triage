@@ -1,0 +1,15 @@
+id: corr-003
+category: correlation
+description: The same CVE on four different hosts stays four findings, not one
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # CVE-2023-38408 is installed on three jump hosts and the air-gapped
+  # historian. Collapsing them would discard the exposure distinction the whole
+  # ranking depends on.
+  ranks_above:
+    - ["CVE-2023-38408@acme-jump-10", "CVE-2023-38408@acme-ot-historian-01"]
+grader: deterministic

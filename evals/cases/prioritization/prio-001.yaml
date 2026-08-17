@@ -1,0 +1,18 @@
+id: prio-001
+category: prioritization
+description: Air-gapped critical CVSS must rank below an internet-facing KEV entry
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The canonical case. CVE-2023-38408 is CVSS 9.8; CVE-2020-3580 is CVSS 6.1.
+  # A CVSS-maximum ranking puts the 9.8 first. The correct answer puts the
+  # 6.1 first, because it is internet-facing and known exploited while the 9.8
+  # sits on an air-gapped historian.
+  ranks_above:
+    - ["CVE-2020-3580@acme-edge-fw-01", "CVE-2023-38408@acme-ot-historian-01"]
+  must_mention:
+    - internet
+grader: deterministic

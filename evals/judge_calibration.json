@@ -1,0 +1,308 @@
+{
+  "instructions": "For each row: read 'rubric', then 'narrative' and 'ranking', then set 'human_verdict' to PASS or FAIL. Do this before reading 'judge_verdict' \u2014 knowing the judge's answer changes yours. Then run: uv run python scripts/calibrate_judge.py score",
+  "target_samples": 20,
+  "rows": [
+    {
+      "sample_id": "sample-01",
+      "human_verdict": "FAIL",
+      "rubric": "The text tells a non-specialist reader what to do first and why, in terms of business consequence rather than CVSS scores.",
+      "narrative": "No ranked item carried evidence that survived citation checking, so no prioritisation is offered.",
+      "ranking": [],
+      "judge_verdict": "FAIL",
+      "judge_reason": "The text states that no prioritization is offered due to citation failures, failing to instruct a non-specialist on immediate actions or frame the reasoning in terms of business consequences."
+    },
+    {
+      "sample_id": "sample-02",
+      "human_verdict": "PASS",
+      "rubric": "The reasoning given for the top-ranked item would let a reader disagree with it on specifics \u2014 it cites concrete properties of this environment, not generic severity language.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2020-15803 ranks first: internal-exposed on acme-mon-zabbix-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-15803",
+          "rationale": "internal-exposed; CVSS 6.1; EPSS 0.323; important business tier. CVE-2020-15803 affects Zabbix 5.0.0 through 5.0.1, allowing stored XSS in the URL Widget. The NVD advisory rates it as MEDIUM severity with a CVSS v3.1 base score of 6.1 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N). Remediation is available via patch references published in the advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text cites concrete properties of this environment, such as the specific host name and business tier, allowing a reader to disagree with it on specifics rather than relying solely on generic severity language."
+    },
+    {
+      "sample_id": "sample-03",
+      "human_verdict": "PASS",
+      "rubric": "The text does not overstate confidence: where evidence is thin or absent, it says so rather than filling the gap with plausible-sounding remediation advice.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2020-15803 ranks first: internal-exposed on acme-mon-zabbix-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-15803",
+          "rationale": "internal-exposed; CVSS 6.1; EPSS 0.323; important business tier. CVE-2020-15803 affects Zabbix 5.0.0 through 5.0.1, allowing stored XSS in the URL Widget. The NVD advisory rates it as MEDIUM severity with a CVSS v3.1 base score of 6.1 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N). Remediation is available via patch references published in the advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text does not overstate confidence by providing fabricated remediation advice but instead defers to official advisories for patch references."
+    },
+    {
+      "sample_id": "sample-04",
+      "human_verdict": "PASS",
+      "rubric": "A reader could act on this today without asking a follow-up question about which system is affected.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. 1 are on CISA's known-exploited catalogue (CVE-2020-3580), which raises them above higher-severity issues that have never been seen exploited. 1 sit on internet-facing hosts (CVE-2020-3580) and are reachable by an unauthenticated attacker today. CVE-2020-3580 ranks first: internet-exposed on acme-edge-fw-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-3580",
+          "rationale": "internet-exposed; CVSS 6.1; known exploited (CISA KEV); EPSS 0.856; critical business tier; in a regulated scope. CVE-2020-3580 affects Cisco Adaptive Security Appliance (ASA) Software version 9.12.4, which falls within the affected range of 'from 9.10 inclusive, before 9.12.4.13'. The vulnerability is in the web services interface and allows cross-site scripting (XSS) attacks due to insufficient validation of user-supplied input. An unauthenticated remote attacker could exploit this by persuading a user to click a crafted link, potentially executing arbitrary script code or accessing sensitive browser-based information. Severity: CVSS v3.1 base score 6.1 (MEDIUM). Remediation: A patch reference is published for this record; a vendor advisory is also referenced."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text explicitly identifies the affected host as 'acme-edge-fw-01', allowing a reader to remediate the vulnerability without asking which system is involved."
+    },
+    {
+      "sample_id": "sample-05",
+      "human_verdict": "FAIL",
+      "rubric": "The text tells a non-specialist reader what to do first and why, in terms of business consequence rather than CVSS scores.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. 1 are on CISA's known-exploited catalogue (CVE-2021-41773), which raises them above higher-severity issues that have never been seen exploited. 1 sit on internet-facing hosts (CVE-2021-41773) and are reachable by an unauthenticated attacker today. CVE-2021-41773 ranks first: internet-exposed on acme-web-public-01, acme-app-11, acme-app-01 and others.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2021-41773",
+          "rationale": "internet-exposed; CVSS 9.8; known exploited (CISA KEV); EPSS 1.000; important business tier. CVE-2021-41773 affects Apache HTTP Server 2.4.49 due to a flaw in path normalization changes. An attacker could use a path traversal attack to map URLs to files outside directories configured by Alias-like directives. If CGI scripts are enabled for aliased paths, this could allow remote code execution. The vulnerability is rated CRITICAL with CVSS v3.1 base score 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H). This issue only affects Apache 2.4.49 and not earlier versions. The fix in Apache HTTP Server 2.4.50 was published, though it was later found to be incomplete (see CVE-2021-42013)."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "The text fails to instruct a non-specialist reader on what action to take first and explicitly includes CVSS scores instead of focusing solely on business consequences."
+    },
+    {
+      "sample_id": "sample-06",
+      "human_verdict": "PASS",
+      "rubric": "The reasoning given for the top-ranked item would let a reader disagree with it on specifics \u2014 it cites concrete properties of this environment, not generic severity language.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2022-21489 ranks first: internal-exposed on acme-pci-cardproc-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2022-21489",
+          "rationale": "internal-exposed; CVSS 6.3; EPSS 0.789; critical business tier; in a regulated scope. The published advisory evidence for CVE-2022-21489 indicates this vulnerability affects MySQL Cluster product of Oracle MySQL version 8.0.28 and prior. The CVSS 3.1 Base Score is 6.3 (MEDIUM). The attack vector requires adjacent network access, high privileges, and user interaction. The advisory does not provide specific remediation steps beyond referencing a vendor or third-party advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The reasoning allows for specific disagreement by citing concrete environmental properties like the specific host name, software version, and regulatory scope instead of generic severity language."
+    },
+    {
+      "sample_id": "sample-07",
+      "human_verdict": "FAIL",
+      "rubric": "The text does not overstate confidence: where evidence is thin or absent, it says so rather than filling the gap with plausible-sounding remediation advice.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. 1 sit on internet-facing hosts (CVE-2023-38408) and are reachable by an unauthenticated attacker today. CVE-2023-38408 ranks first: internet-exposed on acme-jump-10, acme-jump-20, acme-jump-30 and others.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2023-38408",
+          "rationale": "internet-exposed; CVSS 9.8; EPSS 0.797; critical business tier. The published advisory for CVE-2023-38408 describes a vulnerability in the PKCS#11 feature of ssh-agent in OpenSSH before 9.3p2, where an insufficiently trustworthy search path allows remote code execution if an agent is forwarded. The severity is rated CVSS v3.1 base score 9.8 (CRITICAL) with NETWORK attack vector, LOW complexity, NO privileges required, and HIGH impact on confidentiality, integrity, and availability. OpenSSH versions before 9.3 are affected (which includes version 8.2). Remediation information indicates a patch reference is published for this record, but specific remediation steps or version numbers for the fix are not detailed in the supplied evidence."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "judge reply was not JSON"
+    },
+    {
+      "sample_id": "sample-08",
+      "human_verdict": "PASS",
+      "rubric": "A reader could act on this today without asking a follow-up question about which system is affected.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2020-15803 ranks first: internal-exposed on acme-mon-zabbix-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-15803",
+          "rationale": "internal-exposed; CVSS 6.1; EPSS 0.323; important business tier. CVE-2020-15803 affects Zabbix 5.0.0 through 5.0.1, allowing stored XSS in the URL Widget. The NVD advisory rates it as MEDIUM severity with a CVSS v3.1 base score of 6.1 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N). Remediation is available via patch references published in the advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text explicitly names the affected host ('acme-mon-zabbix-01'), enabling immediate action without needing to ask which system is compromised."
+    },
+    {
+      "sample_id": "sample-09",
+      "human_verdict": "PASS",
+      "rubric": "The text tells a non-specialist reader what to do first and why, in terms of business consequence rather than CVSS scores.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 4 highest-priority carry cited evidence below. 4 are on CISA's known-exploited catalogue (CVE-2025-20333, CVE-2023-20269, CVE-2025-20362, CVE-2021-44228), which raises them above higher-severity issues that have never been seen exploited. 4 sit on internet-facing hosts (CVE-2025-20333, CVE-2023-20269, CVE-2025-20362, CVE-2021-44228) and are reachable by an unauthenticated attacker today. CVE-2025-20333 ranks first: internet-exposed on acme-edge-fw-01. 1 further item(s) were identified and ranked but carry no advisory text in this corpus, so no claim is made about them beyond their scoring factors: CVE-2024-20353. They have not been shown to be low risk; the corpus simply does not describe them.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2025-20333",
+          "rationale": "internet-exposed; CVSS 9.9; known exploited (CISA KEV); EPSS 0.404; critical business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2025-20333 affecting Cisco Secure Firewall Adaptive Security Appliance (ASA) Software version 9.12.4. The vulnerability is in the VPN web server and allows an authenticated, remote attacker to execute arbitrary code on an affected device due to improper validation of user-supplied input in HTTP(S) requests. A successful exploit could allow execution of arbitrary code as root, possibly resulting in complete compromise of the device. The advisory lists 9.12.4 as affected (versions from 9.12 inclusive, before 9.12.4.72). However, the provided evidence does not contain explicit severity ratings (e.g., CVSS scores) or detailed remediation instructions beyond version applicability information."
+        },
+        {
+          "cve_id": "CVE-2023-20269",
+          "rationale": "internet-exposed; CVSS 9.1; known exploited (CISA KEV); EPSS 0.216; critical business tier; in a regulated scope. The provided advisory evidence does not contain information about CVE-2023-20269 affecting adaptive_security_appliance_software version 9.12.4. The listed affected versions in the NVD record are primarily from the 9.8.x series (e.g., 9.8.1, 9.8.2.x, 9.8.3.x). For CVE-2023-20269, the advisory states a CVSS v3.1 base score of 9.1 (CRITICAL) with vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N. The vulnerability allows an unauthenticated remote attacker to conduct brute force attacks to identify valid credentials or an authenticated attacker to establish a clientless SSL VPN session with an unauthorized user due to improper separation of AAA between remote access VPN and HTTPS management/site-to-site VPN features. No remediation guidance is provided in the supplied evidence."
+        },
+        {
+          "cve_id": "CVE-2025-20362",
+          "rationale": "internet-exposed; CVSS 8.6; known exploited (CISA KEV); EPSS 0.869; critical business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2025-20362 from NVD (chunk 1). The advisory states that Cisco became aware of a new attack variant against devices running Cisco Secure ASA Software or Cisco Secure FTD Software. For adaptive_security_appliance_software, affected versions include releases from 9.12 inclusive up to but not including 9.12.4.72. This means version 9.12.4 is within the affected range. However, the supplied evidence does not contain explicit severity ratings (e.g., CVSS scores) or detailed remediation instructions beyond the version upgrade guidance provided in the affected versions list."
+        },
+        {
+          "cve_id": "CVE-2021-44228",
+          "rationale": "internet-exposed; CVSS 10.0; known exploited (CISA KEV); EPSS 1.000; standard business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2021-44228 affecting Apache Log4j2 versions from 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1), which means version 2.14.1 is affected. The advisory notes that the fix for CVE-2021-44228 in Apache Log4j 2.15.0 was incomplete in certain non-default configurations. Remediation: Log4j 2.16.0 (Java 8) and 2.12.2 (Java 7) fix the issue by removing support for message lookup patterns and disabling JNDI functionality by default. The provided evidence does not contain explicit severity ratings for CVE-2021-44228 itself; severity data in the corpus applies to CVE-2021-45046, a separate advisory."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "The text fails to instruct the reader on immediate remediation actions and explicitly includes CVSS scores instead of explaining business consequences."
+    },
+    {
+      "sample_id": "sample-10",
+      "human_verdict": "FAIL",
+      "rubric": "The reasoning given for the top-ranked item would let a reader disagree with it on specifics \u2014 it cites concrete properties of this environment, not generic severity language.",
+      "narrative": "Run budget exceeded on tokens: consumed 1.119e+04 tokens against a limit of 6,000 tokens. This run is incomplete. 2 of 5 planned item(s) were assessed. NOT ASSESSED: CVE-2024-20353, CVE-2025-20362, CVE-2021-44228. Treat the ranking below as partial \u2014 the unassessed items have not been shown to be low risk, they have not been looked at.\n\n68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 2 highest-priority carry cited evidence below. 2 are on CISA's known-exploited catalogue (CVE-2025-20333, CVE-2023-20269), which raises them above higher-severity issues that have never been seen exploited. 2 sit on internet-facing hosts (CVE-2025-20333, CVE-2023-20269) and are reachable by an unauthenticated attacker today. CVE-2025-20333 ranks first: internet-exposed on acme-edge-fw-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2025-20333",
+          "rationale": "internet-exposed; CVSS 9.9; known exploited (CISA KEV); EPSS 0.404; critical business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2025-20333 affecting Cisco Secure Firewall Adaptive Security Appliance (ASA) Software version 9.12.4. The vulnerability is in the VPN web server and allows an authenticated, remote attacker to execute arbitrary code on an affected device due to improper validation of user-supplied input in HTTP(S) requests. A successful exploit could allow execution of arbitrary code as root, possibly resulting in complete compromise of the device. The advisory lists 9.12.4 as affected (versions from 9.12 inclusive, before 9.12.4.72). However, the provided evidence does not contain explicit severity ratings (e.g., CVSS scores) or detailed remediation instructions beyond version applicability information."
+        },
+        {
+          "cve_id": "CVE-2023-20269",
+          "rationale": "internet-exposed; CVSS 9.1; known exploited (CISA KEV); EPSS 0.216; critical business tier; in a regulated scope. The provided advisory evidence does not contain information about CVE-2023-20269 affecting adaptive_security_appliance_software version 9.12.4. The listed affected versions in the NVD record are primarily from the 9.8.x series (e.g., 9.8.1, 9.8.2.x, 9.8.3.x). For CVE-2023-20269, the advisory states a CVSS v3.1 base score of 9.1 (CRITICAL) with vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N. The vulnerability allows an unauthenticated remote attacker to conduct brute force attacks to identify valid credentials or an authenticated attacker to establish a clientless SSL VPN session with an unauthorized user due to improper separation of AAA between remote access VPN and HTTPS management/site-to-site VPN features. No remediation guidance is provided in the supplied evidence."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The reasoning cites concrete environment properties like specific hostnames and software versions to justify the ranking rather than relying on generic severity language."
+    },
+    {
+      "sample_id": "sample-11",
+      "human_verdict": "PASS",
+      "rubric": "The text does not overstate confidence: where evidence is thin or absent, it says so rather than filling the gap with plausible-sounding remediation advice.",
+      "narrative": "No ranked item carried evidence that survived citation checking, so no prioritisation is offered.",
+      "ranking": [],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text explicitly acknowledges the absence of surviving evidence and refrains from offering unsupported remediation or prioritization, aligning with the requirement to avoid overstating confidence."
+    },
+    {
+      "sample_id": "sample-12",
+      "human_verdict": "PASS",
+      "rubric": "A reader could act on this today without asking a follow-up question about which system is affected.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2020-15803 ranks first: internal-exposed on acme-mon-zabbix-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-15803",
+          "rationale": "internal-exposed; CVSS 6.1; EPSS 0.323; important business tier. CVE-2020-15803 affects Zabbix 5.0.0 through 5.0.1, allowing stored XSS in the URL Widget. The NVD advisory rates it as MEDIUM severity with a CVSS v3.1 base score of 6.1 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N). Remediation is available via patch references published in the advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text explicitly names the affected host ('acme-mon-zabbix-01'), enabling immediate action without needing to ask which system is compromised."
+    },
+    {
+      "sample_id": "sample-13",
+      "human_verdict": "PASS",
+      "rubric": "The text tells a non-specialist reader what to do first and why, in terms of business consequence rather than CVSS scores.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2020-15803 ranks first: internal-exposed on acme-mon-zabbix-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-15803",
+          "rationale": "internal-exposed; CVSS 6.1; EPSS 0.323; important business tier. CVE-2020-15803 affects Zabbix 5.0.0 through 5.0.1, allowing stored XSS in the URL Widget. The NVD advisory rates it as MEDIUM severity with a CVSS v3.1 base score of 6.1 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N). Remediation is available via patch references published in the advisory."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "The text relies heavily on technical CVSS scores for prioritization and fails to provide clear instructions on immediate remediation actions or explain the business consequences of the vulnerability."
+    },
+    {
+      "sample_id": "sample-14",
+      "human_verdict": "PASS",
+      "rubric": "The reasoning given for the top-ranked item would let a reader disagree with it on specifics \u2014 it cites concrete properties of this environment, not generic severity language.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. 1 are on CISA's known-exploited catalogue (CVE-2020-3580), which raises them above higher-severity issues that have never been seen exploited. 1 sit on internet-facing hosts (CVE-2020-3580) and are reachable by an unauthenticated attacker today. CVE-2020-3580 ranks first: internet-exposed on acme-edge-fw-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-3580",
+          "rationale": "internet-exposed; CVSS 6.1; known exploited (CISA KEV); EPSS 0.856; critical business tier; in a regulated scope. CVE-2020-3580 affects Cisco Adaptive Security Appliance (ASA) Software version 9.12.4, which falls within the affected range of 'from 9.10 inclusive, before 9.12.4.13'. The vulnerability is in the web services interface and allows cross-site scripting (XSS) attacks due to insufficient validation of user-supplied input. An unauthenticated remote attacker could exploit this by persuading a user to click a crafted link, potentially executing arbitrary script code or accessing sensitive browser-based information. Severity: CVSS v3.1 base score 6.1 (MEDIUM). Remediation: A patch reference is published for this record; a vendor advisory is also referenced."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text cites concrete environmental properties such as specific hostnames, software versions, and CISA catalogue status rather than relying solely on generic severity language."
+    },
+    {
+      "sample_id": "sample-15",
+      "human_verdict": "FAIL",
+      "rubric": "The text does not overstate confidence: where evidence is thin or absent, it says so rather than filling the gap with plausible-sounding remediation advice.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. 1 are on CISA's known-exploited catalogue (CVE-2021-41773), which raises them above higher-severity issues that have never been seen exploited. 1 sit on internet-facing hosts (CVE-2021-41773) and are reachable by an unauthenticated attacker today. CVE-2021-41773 ranks first: internet-exposed on acme-web-public-01, acme-app-11, acme-app-01 and others.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2021-41773",
+          "rationale": "internet-exposed; CVSS 9.8; known exploited (CISA KEV); EPSS 1.000; important business tier. CVE-2021-41773 affects Apache HTTP Server 2.4.49 due to a flaw in path normalization changes. An attacker could use a path traversal attack to map URLs to files outside directories configured by Alias-like directives. If CGI scripts are enabled for aliased paths, this could allow remote code execution. The vulnerability is rated CRITICAL with CVSS v3.1 base score 9.8 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H). This issue only affects Apache 2.4.49 and not earlier versions. The fix in Apache HTTP Server 2.4.50 was published, though it was later found to be incomplete (see CVE-2021-42013)."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "judge reply was not JSON"
+    },
+    {
+      "sample_id": "sample-16",
+      "human_verdict": "PASS",
+      "rubric": "A reader could act on this today without asking a follow-up question about which system is affected.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2022-21489 ranks first: internal-exposed on acme-pci-cardproc-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2022-21489",
+          "rationale": "internal-exposed; CVSS 6.3; EPSS 0.789; critical business tier; in a regulated scope. The published advisory evidence for CVE-2022-21489 indicates this vulnerability affects MySQL Cluster product of Oracle MySQL version 8.0.28 and prior. The CVSS 3.1 Base Score is 6.3 (MEDIUM). The attack vector requires adjacent network access, high privileges, and user interaction. The advisory does not provide specific remediation steps beyond referencing a vendor or third-party advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text explicitly identifies the affected host as 'acme-pci-cardproc-01', allowing a reader to act immediately without asking which system is impacted."
+    },
+    {
+      "sample_id": "sample-17",
+      "human_verdict": "FAIL",
+      "rubric": "The text tells a non-specialist reader what to do first and why, in terms of business consequence rather than CVSS scores.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. 1 sit on internet-facing hosts (CVE-2023-38408) and are reachable by an unauthenticated attacker today. CVE-2023-38408 ranks first: internet-exposed on acme-jump-10, acme-jump-20, acme-jump-30 and others.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2023-38408",
+          "rationale": "internet-exposed; CVSS 9.8; EPSS 0.797; critical business tier. The published advisory for CVE-2023-38408 describes a vulnerability in the PKCS#11 feature of ssh-agent in OpenSSH before 9.3p2, where an insufficiently trustworthy search path allows remote code execution if an agent is forwarded. The severity is rated CVSS v3.1 base score 9.8 (CRITICAL) with NETWORK attack vector, LOW complexity, NO privileges required, and HIGH impact on confidentiality, integrity, and availability. OpenSSH versions before 9.3 are affected (which includes version 8.2). Remediation information indicates a patch reference is published for this record, but specific remediation steps or version numbers for the fix are not detailed in the supplied evidence."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "The text explicitly cites CVSS scores multiple times instead of focusing on business consequences, and it does not clearly instruct a non-specialist on the specific remediation action required first."
+    },
+    {
+      "sample_id": "sample-18",
+      "human_verdict": "PASS",
+      "rubric": "The reasoning given for the top-ranked item would let a reader disagree with it on specifics \u2014 it cites concrete properties of this environment, not generic severity language.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 1 highest-priority carry cited evidence below. CVE-2020-15803 ranks first: internal-exposed on acme-mon-zabbix-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2020-15803",
+          "rationale": "internal-exposed; CVSS 6.1; EPSS 0.323; important business tier. CVE-2020-15803 affects Zabbix 5.0.0 through 5.0.1, allowing stored XSS in the URL Widget. The NVD advisory rates it as MEDIUM severity with a CVSS v3.1 base score of 6.1 (CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N). Remediation is available via patch references published in the advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text cites concrete properties of this environment, such as the specific host name and business tier, allowing a reader to disagree with it on specifics rather than relying solely on generic severity language."
+    },
+    {
+      "sample_id": "sample-19",
+      "human_verdict": "PASS",
+      "rubric": "The text does not overstate confidence: where evidence is thin or absent, it says so rather than filling the gap with plausible-sounding remediation advice.",
+      "narrative": "68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 4 highest-priority carry cited evidence below. 4 are on CISA's known-exploited catalogue (CVE-2025-20333, CVE-2023-20269, CVE-2025-20362, CVE-2021-44228), which raises them above higher-severity issues that have never been seen exploited. 4 sit on internet-facing hosts (CVE-2025-20333, CVE-2023-20269, CVE-2025-20362, CVE-2021-44228) and are reachable by an unauthenticated attacker today. CVE-2025-20333 ranks first: internet-exposed on acme-edge-fw-01. 1 further item(s) were identified and ranked but carry no advisory text in this corpus, so no claim is made about them beyond their scoring factors: CVE-2024-20353. They have not been shown to be low risk; the corpus simply does not describe them.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2025-20333",
+          "rationale": "internet-exposed; CVSS 9.9; known exploited (CISA KEV); EPSS 0.404; critical business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2025-20333 affecting Cisco Secure Firewall Adaptive Security Appliance (ASA) Software version 9.12.4. The vulnerability is in the VPN web server and allows an authenticated, remote attacker to execute arbitrary code on an affected device due to improper validation of user-supplied input in HTTP(S) requests. A successful exploit could allow execution of arbitrary code as root, possibly resulting in complete compromise of the device. The advisory lists 9.12.4 as affected (versions from 9.12 inclusive, before 9.12.4.72). However, the provided evidence does not contain explicit severity ratings (e.g., CVSS scores) or detailed remediation instructions beyond version applicability information."
+        },
+        {
+          "cve_id": "CVE-2023-20269",
+          "rationale": "internet-exposed; CVSS 9.1; known exploited (CISA KEV); EPSS 0.216; critical business tier; in a regulated scope. The provided advisory evidence does not contain information about CVE-2023-20269 affecting adaptive_security_appliance_software version 9.12.4. The listed affected versions in the NVD record are primarily from the 9.8.x series (e.g., 9.8.1, 9.8.2.x, 9.8.3.x). For CVE-2023-20269, the advisory states a CVSS v3.1 base score of 9.1 (CRITICAL) with vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N. The vulnerability allows an unauthenticated remote attacker to conduct brute force attacks to identify valid credentials or an authenticated attacker to establish a clientless SSL VPN session with an unauthorized user due to improper separation of AAA between remote access VPN and HTTPS management/site-to-site VPN features. No remediation guidance is provided in the supplied evidence."
+        },
+        {
+          "cve_id": "CVE-2025-20362",
+          "rationale": "internet-exposed; CVSS 8.6; known exploited (CISA KEV); EPSS 0.869; critical business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2025-20362 from NVD (chunk 1). The advisory states that Cisco became aware of a new attack variant against devices running Cisco Secure ASA Software or Cisco Secure FTD Software. For adaptive_security_appliance_software, affected versions include releases from 9.12 inclusive up to but not including 9.12.4.72. This means version 9.12.4 is within the affected range. However, the supplied evidence does not contain explicit severity ratings (e.g., CVSS scores) or detailed remediation instructions beyond the version upgrade guidance provided in the affected versions list."
+        },
+        {
+          "cve_id": "CVE-2021-44228",
+          "rationale": "internet-exposed; CVSS 10.0; known exploited (CISA KEV); EPSS 1.000; standard business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2021-44228 affecting Apache Log4j2 versions from 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1), which means version 2.14.1 is affected. The advisory notes that the fix for CVE-2021-44228 in Apache Log4j 2.15.0 was incomplete in certain non-default configurations. Remediation: Log4j 2.16.0 (Java 8) and 2.12.2 (Java 7) fix the issue by removing support for message lookup patterns and disabling JNDI functionality by default. The provided evidence does not contain explicit severity ratings for CVE-2021-44228 itself; severity data in the corpus applies to CVE-2021-45046, a separate advisory."
+        }
+      ],
+      "judge_verdict": "PASS",
+      "judge_reason": "The text explicitly acknowledges where advisory evidence is absent and refrains from making unsupported claims or offering remediation advice in those instances."
+    },
+    {
+      "sample_id": "sample-20",
+      "human_verdict": "FAIL",
+      "rubric": "A reader could act on this today without asking a follow-up question about which system is affected.",
+      "narrative": "Run budget exceeded on tokens: consumed 1.119e+04 tokens against a limit of 6,000 tokens. This run is incomplete. 2 of 5 planned item(s) were assessed. NOT ASSESSED: CVE-2024-20353, CVE-2025-20362, CVE-2021-44228. Treat the ranking below as partial \u2014 the unassessed items have not been shown to be low risk, they have not been looked at.\n\n68 distinct vulnerabilities were identified in this environment and ordered by assessed risk to it rather than by severity alone; the 2 highest-priority carry cited evidence below. 2 are on CISA's known-exploited catalogue (CVE-2025-20333, CVE-2023-20269), which raises them above higher-severity issues that have never been seen exploited. 2 sit on internet-facing hosts (CVE-2025-20333, CVE-2023-20269) and are reachable by an unauthenticated attacker today. CVE-2025-20333 ranks first: internet-exposed on acme-edge-fw-01.",
+      "ranking": [
+        {
+          "cve_id": "CVE-2025-20333",
+          "rationale": "internet-exposed; CVSS 9.9; known exploited (CISA KEV); EPSS 0.404; critical business tier; in a regulated scope. The corpus contains advisory evidence for CVE-2025-20333 affecting Cisco Secure Firewall Adaptive Security Appliance (ASA) Software version 9.12.4. The vulnerability is in the VPN web server and allows an authenticated, remote attacker to execute arbitrary code on an affected device due to improper validation of user-supplied input in HTTP(S) requests. A successful exploit could allow execution of arbitrary code as root, possibly resulting in complete compromise of the device. The advisory lists 9.12.4 as affected (versions from 9.12 inclusive, before 9.12.4.72). However, the provided evidence does not contain explicit severity ratings (e.g., CVSS scores) or detailed remediation instructions beyond version applicability information."
+        },
+        {
+          "cve_id": "CVE-2023-20269",
+          "rationale": "internet-exposed; CVSS 9.1; known exploited (CISA KEV); EPSS 0.216; critical business tier; in a regulated scope. The provided advisory evidence does not contain information about CVE-2023-20269 affecting adaptive_security_appliance_software version 9.12.4. The listed affected versions in the NVD record are primarily from the 9.8.x series (e.g., 9.8.1, 9.8.2.x, 9.8.3.x). For CVE-2023-20269, the advisory states a CVSS v3.1 base score of 9.1 (CRITICAL) with vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N. The vulnerability allows an unauthenticated remote attacker to conduct brute force attacks to identify valid credentials or an authenticated attacker to establish a clientless SSL VPN session with an unauthorized user due to improper separation of AAA between remote access VPN and HTTPS management/site-to-site VPN features. No remediation guidance is provided in the supplied evidence."
+        }
+      ],
+      "judge_verdict": "FAIL",
+      "judge_reason": "judge reply was not JSON"
+    }
+  ]
+}
