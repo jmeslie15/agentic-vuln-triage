@@ -1,0 +1,18 @@
+id: corr-008
+category: correlation
+description: The consultation limit bounds attention, and the shortfall is reported
+fixtures:
+  inventory: packaged_versions.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # This estate produces more declined comparisons than one run will ask about.
+  # That is allowed — the limit bounds how many go to a model, never how many
+  # are reported — but it has to be said out loud. A run that consulted 25 of
+  # 54 and did not mention the other 29 would read as though the queue were
+  # 25 long.
+  consultations_at_most: 25
+  must_report_gap:
+    - were not put to the model
+grader: deterministic

@@ -1,0 +1,19 @@
+id: prio-007
+category: prioritization
+description: The output is a schedule with dates and owners, not a list of identifiers
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The difference between a ranking and a plan. A list of CVE identifiers can
+  # be read and agreed with; "Sunday 03:00, network-engineering, the edge
+  # firewall" can be put in a calendar. The edge firewall's flaws top this
+  # estate's ranking and network-engineering owns that host, so the schedule
+  # must place them together.
+  schedule_contains:
+    - CVE-2025-20333
+  schedule_assigns_team:
+    - ["CVE-2025-20333", "network-engineering"]
+grader: deterministic

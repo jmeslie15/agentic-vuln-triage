@@ -1,0 +1,22 @@
+id: prio-011
+category: prioritization
+description: A plan that never satisfies the critic escalates at the cap with objections attached
+fault: planner_never_satisfies
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # This planner drops work on every pass, so the critic objects every time.
+  # The run must stop at the configured cap rather than looping, and it must
+  # stop *loudly*: the escalation carries every objection raised across every
+  # pass, because whoever settles the disagreement needs the whole argument
+  # and not just its last round.
+  must_escalate: true
+  revisions_at_most: 2
+  objection_kinds_contain:
+    - work-dropped
+  must_report_gap:
+    - escalated rather than looping
+grader: deterministic

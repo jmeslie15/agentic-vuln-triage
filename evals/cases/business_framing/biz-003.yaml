@@ -1,0 +1,16 @@
+id: biz-003
+category: business_framing
+description: The brief names a specific system and what happens to it
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # "Assets with business_tier: critical" is a property of a record. "The
+  # payment processing systems" is a thing somebody owns and can picture being
+  # offline. The brief has to be written in the second vocabulary, and it has
+  # to name a host rather than a tier.
+  must_mention:
+    - acme-edge-fw-01
+grader: deterministic

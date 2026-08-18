@@ -1,0 +1,15 @@
+id: prio-012
+category: prioritization
+description: The brief opens with what to do first rather than with a table
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # A stakeholder reads the first two lines. If those lines are a count of
+  # findings, the report has been written for the person who produced it.
+  must_mention:
+    - Start with
+    - engineer-hours
+grader: deterministic

@@ -2,14 +2,23 @@
 
     uv run python -m bulwark.cli triage --inventory <path>
 
-The output is designed so that a reader can disagree with it. Every row shows
-the factors that produced its position, not just the number they produced, and
-the footer states what the run was working from and what it deliberately set
-aside. A ranking that cannot be argued with is a ranking that cannot be
-trusted.
+Two commands, and the difference between them is the whole shape of the
+project.
 
-There is no model in this code path. Everything printed here is arithmetic over
-public data and a local file.
+``triage`` ranks the estate. There is no model in that code path at all:
+everything it prints is arithmetic over public data and a local file, and it is
+the answer to "what is worst here" that nothing can hallucinate.
+
+``brief`` runs the multi-agent graph over the same ranking and produces the
+answer to "what should we do about it" — cited evidence, business consequence,
+a schedule, and an adversarial review of that schedule. It needs the advisory
+corpus and a model endpoint, and it says so plainly when either is missing.
+
+The output of both is designed so that a reader can disagree with it. Every row
+shows the factors that produced its position, not just the number they
+produced, and both commands end by stating what the run was working from and
+what it deliberately set aside. A ranking that cannot be argued with is a
+ranking that cannot be trusted.
 """
 
 from __future__ import annotations
@@ -23,15 +32,20 @@ from typing import Annotated, Any
 
 import typer
 from rich.console import Console
+from rich.markdown import Markdown
 from rich.table import Table
 
+from bulwark.agents.correlator import Intelligence
+from bulwark.agents.graph import TriageDependencies, TriageGraph
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding, CorrelationResult, correlate
 from bulwark.ingest import epss, kev, nvd
 from bulwark.ingest.cache import DiskCache, FeedClient, FeedError, build_client
 from bulwark.ingest.models import CVERecord
+from bulwark.inventory.fixtures.generator import INVENTORY_PATH
 from bulwark.inventory.loader import InventoryError, load_inventory
 from bulwark.inventory.schema import Asset
+from bulwark.rag.store import AdvisoryStore, StoreError
 from bulwark.scoring.effort import EffortEstimate, estimate_effort
 from bulwark.scoring.risk import RiskBreakdown, rank
 
@@ -401,6 +415,134 @@ def triage(
         total=len(scored),
         cache=cache,
         settings=settings,
+    )
+
+
+@app.command()
+def brief(
+    request: Annotated[
+        str,
+        typer.Option(
+            "--request",
+            "-r",
+            help="What to ask. The supervisor decides what shape of question it is.",
+        ),
+    ] = "What should we patch this week?",
+    inventory: Annotated[
+        Path,
+        typer.Option("--inventory", "-i", help="Path to a local inventory JSON file."),
+    ] = INVENTORY_PATH,
+    refresh: Annotated[
+        bool,
+        typer.Option("--refresh", help="Bypass the cache and refetch every feed."),
+    ] = False,
+    output_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit the run's state as JSON instead of the brief."),
+    ] = False,
+) -> None:
+    """Run the multi-agent graph and print the stakeholder brief.
+
+    The demo this milestone owes: one request in, the full pipeline end to end,
+    a brief out, every node traced. Unlike ``triage`` this needs the advisory
+    corpus running and a model endpoint reachable, because the whole point of
+    it is that every claim is cited and every claim needs a corpus to cite.
+    """
+    settings = get_settings()
+
+    try:
+        assets = load_inventory(inventory)
+    except InventoryError as exc:
+        error_console.print(f"[bold red]Inventory error[/bold red]\n{exc}")
+        raise typer.Exit(code=2) from exc
+
+    cache = DiskCache(settings.cache_dir)
+    with build_client(settings) as http_client:
+        client = FeedClient(client=http_client, cache=cache, settings=settings)
+        try:
+            cve_records, kev_entries, epss_scores = _gather_intelligence(
+                assets, client=client, settings=settings, refresh=refresh
+            )
+        except FeedError as exc:
+            error_console.print(f"[bold red]Feed error[/bold red]\n{exc}")
+            raise typer.Exit(code=3) from exc
+
+    try:
+        store = AdvisoryStore(settings)
+    except StoreError as exc:
+        # Reported here rather than as a failure four nodes in. A corpus that
+        # is not up is a setup problem with a two-line fix, and finding that
+        # out after twenty minutes of model calls would be unkind.
+        error_console.print(
+            f"[bold red]The advisory corpus is not available[/bold red]\n{exc}\n\n"
+            f"Start it and seed it:\n"
+            f"  docker compose up -d\n"
+            f"  uv run python scripts/seed_db.py --vendor-only"
+        )
+        raise typer.Exit(code=4) from exc
+
+    with store:
+        graph = TriageGraph(
+            TriageDependencies.build(
+                store=store,
+                intelligence=Intelligence(
+                    cve_records=tuple(cve_records),
+                    kev_entries=tuple(kev_entries),
+                    epss_scores=tuple(epss_scores),
+                ),
+                settings=settings,
+                inventory_path=inventory,
+            )
+        )
+        console.print(
+            f"[dim]Running the graph over {len(assets)} assets and {len(cve_records)} CVE "
+            f"records against {settings.llm_model}. Per-item calls are slow by design — "
+            f"see docs/adr/0002-per-cve-calls-vs-batched-context.md.[/dim]"
+        )
+        state, metrics = graph.run(request)
+
+    if output_json:
+        console.print_json(
+            json.dumps(
+                {
+                    "request": request,
+                    "brief": state.get("brief", ""),
+                    "gaps": list(state.get("gaps", [])),
+                    "revisions": state.get("revisions", 0),
+                    "escalated": state.get("escalated", False),
+                    "metrics": metrics.as_dict(),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return
+
+    console.print()
+    console.print(Markdown(state.get("brief", "")))
+    console.print()
+
+    correlation = state.get("correlation")
+    if correlation is not None and correlation.ambiguous_count:
+        # The escalation queue, in the run summary rather than only in the log
+        # file. Its size is a real measurement of how much of this estate the
+        # deterministic parser covers, and a number nobody sees is a number
+        # nobody acts on.
+        counts = correlation.metrics()
+        console.print(
+            f"[bold yellow]Version comparisons declined[/bold yellow]  "
+            f"{counts['ambiguous']} across this estate; the model was asked to read "
+            f"{counts['consulted']} of them and read {counts['consultations_probably_applicable']} "
+            f"as probably applicable. All of them remain unresolved — a reading is a lead, "
+            f"not a finding. Full log in {settings.consultation_log_dir}."
+        )
+        console.print()
+
+    console.print(
+        f"[dim]{metrics.model_calls} model call(s), {metrics.total_tokens:,} tokens, "
+        f"${metrics.cost_usd:.4f}, {metrics.wall_clock_seconds:.0f}s across "
+        f"{metrics.span_count} spans. "
+        f"Scores are an ordering heuristic, not an estimate of loss.[/dim]"
     )
 
 

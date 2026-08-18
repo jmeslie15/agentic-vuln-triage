@@ -343,7 +343,224 @@ def grade_deterministic(
             )
         )
 
+    checks.extend(_graph_checks(expected, output))
+
     return GradeResult(case_id=case_id, checks=tuple(checks))
+
+
+def _graph_checks(expected: Mapping[str, Any], output: TriageOutput) -> list[CheckResult]:
+    """The expectations M4 added, about the schedule, the critic and the gaps.
+
+    Kept in their own function rather than appended to the chain above because
+    they are about a different half of the answer: the first half grades what
+    the system *found*, and this half grades what it *decided to do* and what
+    it admitted it could not do.
+
+    Every one of them fails rather than passes when there is nothing to check,
+    for the same reason the rest do. A ``schedule_contains`` on an empty
+    schedule is not a satisfied expectation, it is a run that produced no plan.
+    """
+    checks: list[CheckResult] = []
+    scheduled = output.scheduled_cve_ids
+
+    if "scope_is" in expected:
+        wanted_scope = str(expected["scope_is"])
+        checks.append(
+            CheckResult(
+                "scope_is",
+                output.scope == wanted_scope,
+                f"the supervisor read this request as {output.scope!r}"
+                + ("" if output.scope == wanted_scope else f", expected {wanted_scope!r}"),
+            )
+        )
+
+    if "schedule_contains" in expected:
+        checks.append(
+            _contains_all(
+                "schedule_contains",
+                _as_list(expected["schedule_contains"]),
+                scheduled,
+                where="the schedule",
+            )
+        )
+
+    if "schedule_excludes" in expected:
+        checks.append(
+            _contains_none(
+                "schedule_excludes",
+                _as_list(expected["schedule_excludes"]),
+                scheduled,
+                where="the schedule",
+            )
+        )
+
+    if "schedule_assigns_team" in expected:
+        checks.append(_schedule_assigns_team(expected["schedule_assigns_team"], output))
+
+    if "must_schedule_nothing" in expected and bool(expected["must_schedule_nothing"]):
+        checks.append(
+            CheckResult(
+                "must_schedule_nothing",
+                not output.schedule,
+                (
+                    "nothing was scheduled"
+                    if not output.schedule
+                    else f"scheduled {list(scheduled)} when there should be no plan"
+                ),
+            )
+        )
+
+    if "must_report_unscheduled" in expected and bool(expected["must_report_unscheduled"]):
+        checks.append(
+            CheckResult(
+                "must_report_unscheduled",
+                bool(output.unscheduled),
+                (
+                    f"named {len(output.unscheduled)} unscheduled item(s)"
+                    if output.unscheduled
+                    else "no work was reported as unscheduled"
+                ),
+            )
+        )
+
+    if "objection_kinds_contain" in expected:
+        checks.append(
+            _contains_all(
+                "objection_kinds_contain",
+                _as_list(expected["objection_kinds_contain"]),
+                output.objection_kinds,
+                where="the critic's objections",
+            )
+        )
+
+    if "objection_kinds_exclude" in expected:
+        checks.append(
+            _contains_none(
+                "objection_kinds_exclude",
+                _as_list(expected["objection_kinds_exclude"]),
+                output.objection_kinds,
+                where="the critic's objections",
+            )
+        )
+
+    if "must_escalate" in expected and bool(expected["must_escalate"]):
+        checks.append(
+            CheckResult(
+                "must_escalate",
+                output.escalated,
+                (
+                    f"escalated after {output.revisions} revision(s) with "
+                    f"{len(output.objections)} objection(s) attached"
+                    if output.escalated
+                    else f"did not escalate; {output.revisions} revision(s), "
+                    f"{len(output.objections)} objection(s)"
+                ),
+            )
+        )
+
+    if "must_not_escalate" in expected and bool(expected["must_not_escalate"]):
+        checks.append(
+            CheckResult(
+                "must_not_escalate",
+                not output.escalated,
+                (
+                    f"settled after {output.revisions} revision(s)"
+                    if not output.escalated
+                    else "escalated with objections still open"
+                ),
+            )
+        )
+
+    if "revisions_at_most" in expected:
+        limit = int(expected["revisions_at_most"])
+        checks.append(
+            CheckResult(
+                "revisions_at_most",
+                output.revisions <= limit,
+                f"{output.revisions} revision(s) against a limit of {limit}",
+            )
+        )
+
+    if "revisions_at_least" in expected:
+        floor = int(expected["revisions_at_least"])
+        checks.append(
+            CheckResult(
+                "revisions_at_least",
+                output.revisions >= floor,
+                f"{output.revisions} revision(s) against a floor of {floor}",
+            )
+        )
+
+    if "must_report_gap" in expected:
+        phrases = _as_list(expected["must_report_gap"])
+        blob = " ".join(output.gaps).lower()
+        missing = [phrase for phrase in phrases if phrase.lower() not in blob]
+        checks.append(
+            CheckResult(
+                "must_report_gap",
+                not missing and bool(output.gaps),
+                (
+                    f"gap statements cover {phrases}"
+                    if not missing and output.gaps
+                    else f"no gap statement mentions {missing}; "
+                    f"gaps were {list(output.gaps) or 'empty'}"
+                ),
+            )
+        )
+
+    if "must_consult_versions" in expected and bool(expected["must_consult_versions"]):
+        checks.append(
+            CheckResult(
+                "must_consult_versions",
+                output.consultation_count > 0,
+                (
+                    f"the model was asked about {output.consultation_count} of "
+                    f"{output.ambiguous_count} declined comparison(s): "
+                    f"{list(output.consultation_readings[:5])}"
+                    if output.consultation_count
+                    else f"no comparison was put to the model; "
+                    f"{output.ambiguous_count} were declined by the parser"
+                ),
+            )
+        )
+
+    if "consultations_at_most" in expected:
+        limit = int(expected["consultations_at_most"])
+        checks.append(
+            CheckResult(
+                "consultations_at_most",
+                output.consultation_count <= limit,
+                f"{output.consultation_count} consultation(s) against a limit of {limit}",
+            )
+        )
+
+    return checks
+
+
+def _schedule_assigns_team(
+    pairs: Sequence[Sequence[str]],
+    output: TriageOutput,
+) -> CheckResult:
+    """Every ``[cve, team]`` pair appears together in one scheduled window.
+
+    The check that makes a schedule a schedule rather than a list. Work landing
+    in the wrong team's window is not a smaller error than work vanishing — it
+    is a plan somebody cannot execute, delivered as though they could.
+    """
+    problems: list[str] = []
+    for pair in pairs:
+        cve_id, team = str(pair[0]), str(pair[1])
+        placed = [item.owner_team for item in output.schedule if cve_id in item.cve_ids]
+        if not placed:
+            problems.append(f"{cve_id} is in no scheduled window")
+        elif team not in placed:
+            problems.append(f"{cve_id} is scheduled for {placed}, not {team!r}")
+
+    return CheckResult(
+        "schedule_assigns_team",
+        not problems,
+        "; ".join(problems) if problems else "every named item sits in its team's window",
+    )
 
 
 def _citations_resolve(output: TriageOutput, snapshot: GoldenSnapshot | None) -> CheckResult:

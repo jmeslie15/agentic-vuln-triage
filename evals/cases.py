@@ -20,8 +20,13 @@ from typing import Any
 
 import yaml
 
+from evals.faults import Fault
+
 #: Where case files live.
 CASES_DIR = Path(__file__).parent / "cases"
+
+#: The inventory a case gets when it does not name one.
+DEFAULT_INVENTORY = "acme_corp.json"
 
 #: The five categories, each named for the failure it catches. Fixed rather
 #: than discovered from directory names, so a typo in a path creates an error
@@ -52,6 +57,24 @@ EXPECTATIONS = frozenset(
         "must_report_not_assessed",
         "discarded_mentions",
         "judge_rubric",
+        # Added at M4, with the graph. Each one names something the system now
+        # observably produces — a schedule, an objection, an escalation, a gap
+        # statement — rather than something about how it produced it.
+        "scope_is",
+        "schedule_contains",
+        "schedule_excludes",
+        "schedule_assigns_team",
+        "must_schedule_nothing",
+        "must_report_unscheduled",
+        "objection_kinds_contain",
+        "objection_kinds_exclude",
+        "must_escalate",
+        "must_not_escalate",
+        "revisions_at_most",
+        "revisions_at_least",
+        "must_report_gap",
+        "must_consult_versions",
+        "consultations_at_most",
     }
 )
 
@@ -73,7 +96,7 @@ class Case:
     request: str
     expected: Mapping[str, Any]
     grader: str = "deterministic"
-    inventory: str = "acme_corp.json"
+    inventory: str = DEFAULT_INVENTORY
     advisory_snapshot: str = "2026-08-01"
     #: True when the case cannot be satisfied until the M4 multi-agent graph
     #: exists. Run anyway, reported separately, and never counted as a pass.
@@ -85,6 +108,10 @@ class Case:
     pending_reason: str | None = None
     #: Force a small budget, to exercise a breach on purpose.
     force_budget_tokens: int | None = None
+    #: A designed component failure this case needs. See :mod:`evals.faults`:
+    #: the break is injected by substituting a dependency, never by a flag in
+    #: the product.
+    fault: Fault | None = None
     path: Path | None = field(default=None, compare=False)
 
     @property
@@ -134,6 +161,7 @@ def load_case(path: Path) -> Case:
         "expected",
         "grader",
         "force_budget_tokens",
+        "fault",
     }
     unknown = sorted(set(payload) - known)
     if unknown:
@@ -172,6 +200,15 @@ def load_case(path: Path) -> Case:
         msg = f"{path}: 'pending: true' requires 'pending_reason' saying what is missing"
         raise CaseError(msg)
 
+    raw_fault = payload.get("fault")
+    fault: Fault | None = None
+    if raw_fault is not None:
+        try:
+            fault = Fault(str(raw_fault))
+        except ValueError as exc:
+            msg = f"{path}: fault {raw_fault!r} is not one of {[member.value for member in Fault]}"
+            raise CaseError(msg) from exc
+
     fixtures = payload.get("fixtures") or {}
     request = _require(_require(payload, "input", path), "request", path)
 
@@ -182,11 +219,12 @@ def load_case(path: Path) -> Case:
         request=str(request),
         expected=expected,
         grader=str(grader),
-        inventory=str(fixtures.get("inventory", "acme_corp.json")),
+        inventory=str(fixtures.get("inventory", DEFAULT_INVENTORY)),
         advisory_snapshot=str(fixtures.get("advisory_snapshot", "2026-08-01")),
         pending=pending,
         pending_reason=str(pending_reason) if pending_reason else None,
         force_budget_tokens=payload.get("force_budget_tokens"),
+        fault=fault,
         path=path,
     )
 

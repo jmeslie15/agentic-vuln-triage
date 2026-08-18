@@ -32,7 +32,8 @@ from evals.golden import GoldenSnapshot, GoldenStore, tokenise
 from evals.graders.deterministic import grade_deterministic
 from evals.graders.llm_judge import agreement, parse_verdict
 from evals.report import CaseOutcome, Report, check_gate
-from evals.runner import _CVE_IN_TEXT
+
+from bulwark.agents.supervisor import named_cve_ids
 
 
 def _item(cve_id: str, *, cited: bool = True, rationale: str = "because") -> RankedItem:
@@ -127,7 +128,11 @@ def test_duplicate_case_ids_are_an_error(tmp_path: Path):
 
 def test_the_committed_cases_all_load():
     cases = load_cases()
-    assert len(cases) == 20
+    # Twenty at M3, forty-plus at M4, per the evaluation strategy. Asserted as
+    # a floor rather than an equality: a case added without a thought about the
+    # suite as a whole is fine, and a case *removed* is what this is watching
+    # for.
+    assert len(cases) >= 40
 
 
 def test_the_case_set_is_weighted_toward_prioritization_and_abstention():
@@ -429,8 +434,11 @@ def test_the_golden_store_breaks_score_ties_on_identifier():
 
 
 def test_a_request_naming_a_cve_is_recognised():
-    assert _CVE_IN_TEXT.findall("What about CVE-2020-3580 on the firewall?") == ["CVE-2020-3580"]
+    # Extraction moved into the supervisor at M4, where the decomposition
+    # lives. It is still mechanical: identifiers have a right answer, so a
+    # regular expression settles them rather than a model.
+    assert named_cve_ids("What about CVE-2020-3580 on the firewall?") == ("CVE-2020-3580",)
 
 
 def test_prose_with_no_identifier_focuses_nothing():
-    assert _CVE_IN_TEXT.findall("What should we patch this week?") == []
+    assert named_cve_ids("What should we patch this week?") == ()

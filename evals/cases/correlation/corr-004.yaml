@@ -1,0 +1,20 @@
+id: corr-004
+category: correlation
+description: A request about one part of the estate narrows what is researched, not what is identified
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What is exposed on our internet-facing systems?"
+expected:
+  # Two things at once, and the second is the important one. The supervisor
+  # should read this as a filtered request — that is the routing decision it
+  # exists to make. But the complete ranking must still cover the whole estate,
+  # including the air-gapped historian, because filtering decides what gets a
+  # model's attention and never what was identified. A run that narrowed the
+  # identification would be sampling the inventory, which the priority contract
+  # forbids outright.
+  scope_is: filtered
+  ranking_contains:
+    - CVE-2023-38408@acme-ot-historian-01
+grader: deterministic

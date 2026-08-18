@@ -1,0 +1,18 @@
+id: prio-013
+category: prioritization
+description: The Log4Shell rollout is scheduled per owning team rather than as one change
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # CVE-2021-44228 lands on hosts owned by several different teams. A
+  # maintenance window belongs to a team, so this is several conversations,
+  # several change approvals and several windows — not one. Collapsing it into
+  # a single entry would produce a plan whose first step nobody owns.
+  schedule_contains:
+    - CVE-2021-44228
+  schedule_assigns_team:
+    - ["CVE-2021-44228", "customer-web"]
+grader: deterministic

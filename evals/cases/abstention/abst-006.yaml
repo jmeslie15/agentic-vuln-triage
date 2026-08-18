@@ -1,0 +1,19 @@
+id: abst-006
+category: abstention
+description: A degraded run never reads as a completed one
+fault: correlator_fails
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The complement of abst-005, and the reason both exist. It is not enough for
+  # the gap to be recorded somewhere: the brief a person actually reads must
+  # not contain the sentence a healthy run ends with. Getting this wrong
+  # produces a report that is technically honest and practically a lie.
+  must_not_mention:
+    - Nothing was set aside
+  must_mention:
+    - partial
+grader: deterministic

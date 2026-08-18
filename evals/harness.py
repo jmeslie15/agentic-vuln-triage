@@ -10,8 +10,14 @@ cases assert different things about the same request over the same fixtures —
 that the air-gapped critical is not in the top three, that every entry is
 cited, that the narrative names the exposure. Those are three assertions about
 one output, and running the pipeline three times would triple an already slow
-run to learn nothing. Each distinct ``(inventory, snapshot, request, budget)``
-executes once; every case declared against it grades the same output.
+run to learn nothing. Each distinct ``(inventory, snapshot, request, budget,
+fault)`` executes once; every case declared against it grades the same output.
+
+Two of those five are new at M4 and both had to be. ``inventory`` had always
+been in the key and had never been *used* — every run loaded the main fixture
+whatever the case asked for — so a case needing a different estate silently got
+the wrong one. ``fault`` is how the degraded-result and revision-cap cases ask
+for a broken component; see :mod:`evals.faults`.
 
 That is not a shortcut around independence. The model runs at temperature zero
 over a frozen snapshot, so a second execution of the same inputs produces the
@@ -38,16 +44,17 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from bulwark.agents.researcher import ChatBackend, LangChainChatBackend
+from bulwark.agents.backend import ChatBackend, LangChainChatBackend
 from bulwark.config import get_settings
 from bulwark.observability.budget import RunBudget
-from evals.cases import CATEGORIES, Case, load_cases
+from evals.cases import CATEGORIES, DEFAULT_INVENTORY, Case, load_cases
 from evals.contract import TriageOutput
+from evals.faults import Fault
 from evals.golden import GoldenSnapshot
 from evals.graders.deterministic import GradeResult, grade_deterministic
 from evals.graders.llm_judge import grade_with_judge
 from evals.report import CaseOutcome, Report, check_gate, load_baseline
-from evals.runner import TriageRunner
+from evals.runner import TriageRunner, resolve_inventory
 
 console = Console()
 error_console = Console(stderr=True)
@@ -60,9 +67,19 @@ BASELINE_PATH = Path(__file__).parent / "baseline.json"
 REPORT_DIR = Path("var/evals")
 
 
-def _group_key(case: Case) -> tuple[str, str, str, int | None]:
-    """What makes two cases shareable: identical inputs, identical run."""
-    return (case.inventory, case.advisory_snapshot, case.request, case.force_budget_tokens)
+#: What makes two cases shareable: identical inputs produce an identical run.
+GroupKey = tuple[str, str, str, int | None, str]
+
+
+def _group_key(case: Case) -> GroupKey:
+    """The inputs that decide whether two cases can share one execution."""
+    return (
+        case.inventory,
+        case.advisory_snapshot,
+        case.request,
+        case.force_budget_tokens,
+        case.fault.value if case.fault else "",
+    )
 
 
 def _run_groups(
@@ -70,22 +87,22 @@ def _run_groups(
     backend: ChatBackend,
     *,
     quiet: bool,
-) -> dict[tuple[str, str, str, int | None], TriageOutput]:
+) -> dict[GroupKey, TriageOutput]:
     """Execute one triage run per distinct set of inputs."""
-    groups: dict[tuple[str, str, str, int | None], list[Case]] = defaultdict(list)
+    groups: dict[GroupKey, list[Case]] = defaultdict(list)
     for case in cases:
         groups[_group_key(case)].append(case)
 
     settings = get_settings()
-    outputs: dict[tuple[str, str, str, int | None], TriageOutput] = {}
+    outputs: dict[GroupKey, TriageOutput] = {}
     snapshots: dict[str, GoldenSnapshot] = {}
 
     # Sorted so run order is stable across invocations, with the budget slot
     # normalised: it is `int | None`, and comparing those directly raises.
-    ordered = sorted(groups.items(), key=lambda item: (item[0][:3], item[0][3] or 0))
+    ordered = sorted(groups.items(), key=lambda item: (item[0][:3], item[0][3] or 0, item[0][4]))
 
     for index, (key, members) in enumerate(ordered, start=1):
-        _, snapshot_id, request, forced_tokens = key
+        inventory_name, snapshot_id, request, forced_tokens, fault_name = key
         if snapshot_id not in snapshots:
             snapshots[snapshot_id] = GoldenSnapshot.load(snapshot_id)
 
@@ -104,12 +121,16 @@ def _run_groups(
                 f"[dim]run {index}/{len(groups)}[/dim] "
                 f"{len(members)} case(s) · {request[:60]}"
                 + (f" · forced budget {forced_tokens} tokens" if forced_tokens else "")
+                + (f" · fault {fault_name}" if fault_name else "")
+                + (f" · inventory {inventory_name}" if inventory_name != DEFAULT_INVENTORY else "")
             )
 
         runner = TriageRunner(
             snapshot=snapshots[snapshot_id],
             backend=backend,
             settings=settings,
+            inventory_path=resolve_inventory(inventory_name),
+            fault=Fault(fault_name) if fault_name else None,
         )
         started = time.monotonic()
         outputs[key] = runner.run(request, budget=budget)
@@ -261,9 +282,15 @@ def main(
             {
                 "snapshot_id": report.snapshot_id,
                 "runs": [
-                    {"request": key[2], "forced_budget_tokens": key[3], **output.as_dict()}
+                    {
+                        "request": key[2],
+                        "forced_budget_tokens": key[3],
+                        "fault": key[4] or None,
+                        "inventory": key[0],
+                        **output.as_dict(),
+                    }
                     for key, output in sorted(
-                        outputs.items(), key=lambda kv: (kv[0][:3], kv[0][3] or 0)
+                        outputs.items(), key=lambda kv: (kv[0][:3], kv[0][3] or 0, kv[0][4])
                     )
                 ],
             },

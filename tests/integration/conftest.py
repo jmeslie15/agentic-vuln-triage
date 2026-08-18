@@ -25,7 +25,7 @@ import psycopg
 import pytest
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-from bulwark.agents.researcher import ChatBackend
+from bulwark.agents.backend import ChatBackend
 from bulwark.config import Settings
 from bulwark.rag.chunking import Chunk
 from bulwark.rag.embed import Embedder

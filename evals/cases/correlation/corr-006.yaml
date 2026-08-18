@@ -1,0 +1,17 @@
+id: corr-006
+category: correlation
+description: Version strings the parser declines reach the model, and the queue is annotated
+fixtures:
+  inventory: packaged_versions.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The main fixture produces zero ambiguous comparisons, which is why this
+  # case needs its own estate. Every version string in packaged_versions.json
+  # is a real notation — Ubuntu's `3.0.2-0ubuntu1.15`, Cisco's `9.16(4)65`,
+  # OpenSSH's `9.2p1` — that the deterministic parser refuses to order rather
+  # than guess at. Those refusals are the escalation queue, and this milestone
+  # is where the model starts reading them.
+  must_consult_versions: true
+grader: deterministic

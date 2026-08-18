@@ -2,83 +2,71 @@
 
 The seam between the cases and whatever currently answers them. Cases assert on
 the contract; this module is the only thing that knows how the contract gets
-filled in today, and it is the only file that has to change when M4 replaces
-the single agent with a graph.
+filled in today.
 
-**What runs today.** The deterministic layers do the ranking: correlate the
-committed inventory against the snapshot's CVE records, score every pair, sort.
-That is M1, it is pure, and it is where the ordering the prioritization cases
-assert on actually comes from. The researcher agent is then asked about each of
-the top items *individually* — never batched, per the priority contract — and
-supplies the cited evidence and the reasoning attached to each ranking entry.
+**M3 predicted this file would be the only one to change when the graph
+arrived, and that turned out to be right.** What it used to do — correlate,
+score, ask the researcher about the top five, assemble a narrative out of the
+deterministic factors — is now the graph's work, done properly by six nodes.
+This module builds the graph's dependencies from a snapshot, runs it, and
+flattens the resulting state into the observable contract. All twenty of M3's
+cases were re-run against it rather than rewritten.
 
-**What deliberately does not run.** There is no narrative-writing model call.
-The prose in :attr:`~evals.contract.TriageOutput.narrative` is assembled from
-the deterministic factors — exposure, KEV membership, business tier,
-compliance scope, the gap list. An agent that writes the stakeholder summary is
-M4's analyst, and standing one up here would be building M4 inside the eval
-harness. Business-framing cases that genuinely need it are marked
-``pending: true`` rather than graded against a summary this file invented.
+**The narrative is now written rather than assembled.** At M3 the stakeholder
+summary was stitched together from scoring factors here, deliberately, because
+writing it is the analyst's job and standing one up inside the harness would
+have been building M4 early. It is the analyst's now, and ``biz-002`` — held
+``pending`` for exactly this — is no longer pending.
 
-**One model call per item, and the budget knows it.** Every research call goes
-through the traced backend, so tokens and cost land on the ledger and a run
-that will not terminate breaches loudly with a partial ranking and a list of
-what it never reached.
+**Fault injection is a fixture, not a flag.** Three acceptance criteria are
+about what happens when something breaks: a correlator that dies, a planner
+that drops work, a critic loop that will not converge. Proving those needs a
+broken component, and :mod:`evals.faults` supplies one by *substituting a
+dependency* rather than by a switch in production code. The graph takes its
+specialists as parameters, so a case asking for a broken correlator gets a
+``Correlator`` subclass that raises, and ``src/`` never learns that evaluation
+exists.
 """
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from bulwark.agents.researcher import ChatBackend, LangChainChatBackend, Researcher
+from bulwark.agents.backend import ChatBackend, LangChainChatBackend
+from bulwark.agents.correlator import Intelligence
+from bulwark.agents.graph import TriageDependencies, TriageGraph
+from bulwark.agents.state import ResearchedItem, TriageState
 from bulwark.config import Settings, get_settings
-from bulwark.correlate.match import CorrelatedFinding, correlate
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
-from bulwark.inventory.loader import load_inventory
-from bulwark.observability.budget import BudgetExceeded, RunBudget
-from bulwark.observability.metrics import aggregate
-from bulwark.observability.tracing import RunTrace, SpanKind, run_trace, span
-from bulwark.scoring.risk import RiskBreakdown, rank
-from evals.contract import Citation, RankedItem, TriageOutput
+from bulwark.observability.budget import RunBudget
+from bulwark.observability.metrics import RunMetrics
+from evals.contract import Citation, RankedItem, ScheduledItem, TriageOutput
+from evals.faults import Fault, apply_fault
 from evals.golden import GoldenSnapshot
 
-#: How many distinct CVEs the agent is asked about. Not a cap on the ranking —
-#: every asset and every record is still correlated and every pair still
-#: scored and ordered, because the priority contract forbids sampling the
-#: inventory. This is how far down the *already complete* ranking the expensive
-#: per-item research reaches.
+#: Where an inventory named by a case is looked up, when it is not the
+#: committed fixture the product ships.
 #:
-#: Five because that is where the measurement lands. One research call over six
-#: retrieved chunks costs 150-200 s against the local reasoning model, so this
-#: number multiplied by the number of distinct requests across the case set is
-#: the harness's runtime. Cases assert on the top three; five leaves headroom
-#: above that without turning a full run into an overnight job. Raising it
-#: costs only time, and nothing in the ranking changes.
-RESEARCHED_ITEMS = 5
-
-#: CVE identifiers named inside a sentence. Deliberately not
-#: ``bulwark.ingest.models.CVE_ID_PATTERN``, which is anchored with ``^`` and
-#: ``$`` because its job is to validate that a whole string is an identifier.
-#: Loosening that one to scan prose would weaken a validator to serve a
-#: convenience here.
-_CVE_IN_TEXT = re.compile(r"CVE-\d{4}-\d{4,}", re.IGNORECASE)
+#: Cases have always carried ``fixtures.inventory``, and until M4 nothing read
+#: it — every run used the main fixture whatever the case said. That made a
+#: whole class of case impossible to write: the frozen snapshot produces zero
+#: ambiguous version comparisons, so the correlator's escalation path could not
+#: be exercised by any case at all. It is wired through now.
+INVENTORY_DIR = Path(__file__).parent / "inventories"
 
 
-def _question_for(cve_id: str, finding: CorrelatedFinding) -> str:
-    """The question the researcher is asked about one ranked item.
+def resolve_inventory(name: str) -> Path:
+    """Where the inventory a case named actually lives.
 
-    Names the product as well as the identifier. The identifier arm of
-    retrieval will find the record either way, but the prose arms need
-    something to match on, and a question that is only a CVE number retrieves
-    nothing from a vendor advisory that describes the flaw without numbering it.
+    The default is the committed fixture the product ships, under
+    ``src/bulwark/inventory/fixtures/``. Anything else is evaluation material
+    and lives under ``evals/inventories/`` — the same separation that keeps the
+    adversarial advisory corpus out of the package.
     """
-    return (
-        f"What is known about {cve_id} affecting {finding.service.cpe_product} "
-        f"{finding.service.version}, and what does the published advisory say "
-        f"about its severity and remediation?"
-    )
+    if name == INVENTORY_PATH.name:
+        return INVENTORY_PATH
+    return INVENTORY_DIR / name
 
 
 @dataclass
@@ -89,7 +77,7 @@ class TriageRunner:
     backend: ChatBackend = field(default_factory=LangChainChatBackend)
     settings: Settings = field(default_factory=get_settings)
     inventory_path: Path = INVENTORY_PATH
-    researched_items: int = RESEARCHED_ITEMS
+    fault: Fault | None = None
 
     def run(self, request: str, *, budget: RunBudget | None = None) -> TriageOutput:
         """Answer one request, returning the observable contract.
@@ -100,330 +88,163 @@ class TriageRunner:
                 breach on purpose pass a small one.
 
         Returns:
-            The ranking, its citations, and — when the budget broke — a partial
-            ranking together with an explicit statement of what was skipped.
+            The ranking, its citations, the schedule, the critic's objections,
+            and an explicit statement of anything the run did not do.
         """
-        with run_trace("eval-case", settings=self.settings, budget=budget) as trace:
-            try:
-                return self._run(request, trace)
-            except BudgetExceeded as breach:
-                # The partial result travels with the breach rather than being
-                # lost to the traceback. A run that returns nothing because it
-                # ran out of budget has thrown away work it already paid for.
-                partial = breach.partial
-                if isinstance(partial, TriageOutput):
-                    return TriageOutput(
-                        request=partial.request,
-                        ranking=partial.ranking,
-                        full_ranking=partial.full_ranking,
-                        full_ranking_pairs=partial.full_ranking_pairs,
-                        narrative=f"{breach.gap_statement}\n\n{partial.narrative}",
-                        abstained=partial.abstained,
-                        abstention_reason=partial.abstention_reason,
-                        not_assessed=breach.not_assessed,
-                        discarded_reasons=partial.discarded_reasons,
-                        metrics=aggregate(trace.records).as_dict(),
-                    )
-                raise
-
-    def _run(self, request: str, trace: RunTrace) -> TriageOutput:
-        """The body of :meth:`run`, inside an open trace."""
-        assets = load_inventory(self.inventory_path)
-
-        # Every asset, every record. Nothing sampled — see the priority
-        # contract, and note that the ranking below is complete even though
-        # only its head is researched.
-        result = correlate(
-            assets,
-            list(self.snapshot.cve_records),
-            kev_entries=list(self.snapshot.kev_entries),
-            epss_scores=list(self.snapshot.epss_scores),
-            settings=self.settings,
+        deps = apply_fault(
+            TriageDependencies.build(
+                store=self.snapshot.store(),
+                intelligence=Intelligence(
+                    cve_records=self.snapshot.cve_records,
+                    kev_entries=self.snapshot.kev_entries,
+                    epss_scores=self.snapshot.epss_scores,
+                ),
+                backend=self.backend,
+                settings=self.settings,
+                inventory_path=self.inventory_path,
+            ),
+            self.fault,
         )
-        scored = rank(result.findings, self.settings)
+        state, metrics = TriageGraph(deps).run(request, budget=budget, trace_name="eval-case")
+        return flatten(request, state, metrics)
 
+
+def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutput:
+    """Turn the graph's final state into the contract cases are graded on.
+
+    Flattening rather than exposing the state directly is what keeps the
+    contract stable: the state gained five keys this milestone and will gain
+    more at M5, and a case that reached into it would be graded against the
+    implementation again.
+    """
+    researched = state.get("researched", [])
+    evidenced = [item for item in researched if not item["unevidenced"]]
+    scored = state.get("scored", [])
+    correlation = state.get("correlation")
+    plan = state.get("plan")
+    tasks = state.get("tasks")
+    consultations = state.get("consultations", [])
+    objections = [
+        objection for review in state.get("reviews", []) for objection in review.objections
+    ]
+
+    return TriageOutput(
+        request=request,
+        ranking=tuple(
+            RankedItem(
+                cve_id=item["cve_id"],
+                hostnames=tuple(item["hostnames"]),
+                rationale=_rationale(item, state),
+                citations=tuple(
+                    Citation(chunk_id=chunk_id, source_url=source_url)
+                    for chunk_id, source_url in item["citations"]
+                ),
+                risk_score=item["risk_score"],
+                exposure=item["exposure"],
+                in_kev=item["in_kev"],
+                epss_probability=item["epss_probability"],
+            )
+            for item in evidenced
+        ),
         # The complete ordering, before any model call. Cheap, deterministic,
         # and covering every correlated pair — this is the system's actual
         # answer to "what should we patch", and it is what ordering cases are
-        # graded against. The research below only adds evidence to its head.
-        full_ranking = tuple(dict.fromkeys(breakdown.cve_id for _, breakdown in scored))
-        full_ranking_pairs = tuple(
+        # graded against. The research only adds evidence to its head.
+        full_ranking=tuple(dict.fromkeys(breakdown.cve_id for _, breakdown in scored)),
+        full_ranking_pairs=tuple(
             f"{breakdown.cve_id}@{breakdown.hostname}" for _, breakdown in scored
-        )
-
-        head = self._head_for(request, scored)
-        trace.ledger.plan([cve_id for cve_id, _, _ in head])
-
-        researcher = Researcher(
-            store=self.snapshot.store(),
-            backend=self.backend,
-            settings=self.settings,
-        )
-
-        items: list[RankedItem] = []
-        unevidenced: list[str] = []
-        discarded: list[str] = []
-
-        for cve_id, finding, breakdown in head:
-            partial = self._output(
-                request,
-                tuple(items),
-                tuple(unevidenced),
-                discarded,
-                trace,
-                full_ranking,
-                full_ranking_pairs,
-            )
-            trace.ledger.check(partial=partial)
-
-            with span("node.item", kind=SpanKind.NODE, subject=cve_id):
-                research = researcher.research(_question_for(cve_id, finding))
-
-            discarded.extend(entry.reason for entry in research.discarded)
-
-            citations = tuple(
-                Citation(chunk_id=f.chunk_id, source_url=str(f.source_url))
-                for f in research.findings
-            )
-
-            if citations:
-                items.append(
-                    self._item(
-                        cve_id=cve_id,
-                        breakdown=breakdown,
-                        hostnames=self._hostnames(scored, cve_id),
-                        research_answer=research.answer,
-                        citations=citations,
-                    )
+        ),
+        narrative=state.get("brief", ""),
+        abstained=not evidenced,
+        abstention_reason=(
+            None
+            if evidenced
+            else "no researched item produced advisory evidence that survived citation checking"
+        ),
+        not_assessed=tuple(state.get("not_assessed", [])),
+        unevidenced=tuple(item["cve_id"] for item in researched if item["unevidenced"]),
+        discarded_reasons=_discarded(state),
+        scope="" if tasks is None else tasks.scope,
+        focus_cve_ids=() if tasks is None else tasks.focus_cve_ids,
+        schedule=(
+            ()
+            if plan is None
+            else tuple(
+                ScheduledItem(
+                    starts_at=window.starts_at.isoformat(),
+                    owner_team=window.owner_team,
+                    hostnames=window.hostnames,
+                    cve_ids=tuple(item.cve_id for item in window.items),
+                    effort_hours=round(window.effort_hours, 2),
                 )
-            else:
-                # The researcher abstained, or every claim it made was
-                # discarded. Either way there is no evidence, so this does not
-                # become a ranked entry with a rationale attached — that would
-                # present the agent's abstention text as though it were
-                # reasoning about the vulnerability, which is the precise
-                # cite-or-abstain violation the design principle forbids. The
-                # eval harness caught this being done here.
-                unevidenced.append(cve_id)
-
-            trace.ledger.complete(cve_id)
-
-        trace.ledger.check()
-        return self._output(
-            request,
-            tuple(items),
-            tuple(unevidenced),
-            discarded,
-            trace,
-            full_ranking,
-            full_ranking_pairs,
-        )
-
-    # -- assembly ---------------------------------------------------------
-
-    def _head_for(
-        self,
-        request: str,
-        scored: list[tuple[CorrelatedFinding, RiskBreakdown]],
-    ) -> list[tuple[str, CorrelatedFinding, RiskBreakdown]]:
-        """Which items this request wants researched.
-
-        A request naming CVE identifiers is asking about those, not about the
-        top of the ranking — "what does the advisory say about CVE-2020-3580"
-        should not come back with research on five unrelated firewall flaws.
-        Without this the request text was decoration: every run researched the
-        same five items whatever it was asked, which quietly made an entire
-        category of case untestable, because every seeded adversarial advisory
-        attaches to a CVE outside the top five and would never have been
-        retrieved.
-
-        This is the same decomposition M4's supervisor will do properly. Here
-        it is one regular expression, and it is honest about being that.
-
-        Named CVEs that do not correlate to this estate are dropped: the system
-        answers questions about *this* environment, and researching a CVE no
-        asset is vulnerable to would invent a finding with no host behind it.
-        """
-        named = {match.group(0).upper() for match in _CVE_IN_TEXT.finditer(request)}
-        if named:
-            focused = [
-                (breakdown.cve_id, finding, breakdown)
-                for finding, breakdown in scored
-                if breakdown.cve_id in named
-            ]
-            # De-duplicate to the worst-affected host per CVE, as below.
-            seen: set[str] = set()
-            head: list[tuple[str, CorrelatedFinding, RiskBreakdown]] = []
-            for cve_id, finding, breakdown in focused:
-                if cve_id not in seen:
-                    seen.add(cve_id)
-                    head.append((cve_id, finding, breakdown))
-            # Returned even when empty. A question about a CVE this estate is
-            # not vulnerable to has one honest answer — nothing here is
-            # affected — and quietly falling back to the general ranking would
-            # answer a question nobody asked while looking like a good run.
-            return head[: self.researched_items]
-
-        return self._distinct_head(scored)
-
-    def _distinct_head(
-        self,
-        scored: list[tuple[CorrelatedFinding, RiskBreakdown]],
-    ) -> list[tuple[str, CorrelatedFinding, RiskBreakdown]]:
-        """The highest-ranked pair for each of the top distinct CVEs.
-
-        De-duplicated by CVE because the same vulnerability on six hosts is one
-        research question and six ranking rows. The rows all survive; the
-        question is asked once, about the worst-affected host.
-        """
-        head: list[tuple[str, CorrelatedFinding, RiskBreakdown]] = []
-        seen: set[str] = set()
-        for finding, breakdown in scored:
-            if breakdown.cve_id in seen:
-                continue
-            seen.add(breakdown.cve_id)
-            head.append((breakdown.cve_id, finding, breakdown))
-            if len(head) >= self.researched_items:
-                break
-        return head
-
-    @staticmethod
-    def _hostnames(
-        scored: list[tuple[CorrelatedFinding, RiskBreakdown]],
-        cve_id: str,
-    ) -> tuple[str, ...]:
-        """Every host this CVE was identified on, in ranking order."""
-        return tuple(
-            dict.fromkeys(
-                breakdown.hostname for _, breakdown in scored if breakdown.cve_id == cve_id
+                for window in plan.windows
             )
-        )
-
-    @staticmethod
-    def _item(
-        *,
-        cve_id: str,
-        breakdown: RiskBreakdown,
-        hostnames: tuple[str, ...],
-        research_answer: str,
-        citations: tuple[Citation, ...],
-    ) -> RankedItem:
-        """One ranking entry: deterministic factors plus the agent's evidence.
-
-        The rationale leads with the factors that actually moved the score,
-        then the agent's prose. That order is deliberate — the arithmetic is
-        the part a reader can check, and putting the model's paragraph first
-        would invite them to read it as the reason.
-        """
-        reasons = [
-            f"{breakdown.exposure}-exposed",
-            f"CVSS {breakdown.cvss_base_score}",
-        ]
-        if breakdown.in_kev:
-            reasons.append("known exploited (CISA KEV)")
-        if breakdown.epss_probability:
-            reasons.append(f"EPSS {breakdown.epss_probability:.3f}")
-        reasons.append(f"{breakdown.business_tier} business tier")
-        if breakdown.regulated:
-            reasons.append("in a regulated scope")
-
-        return RankedItem(
-            cve_id=cve_id,
-            hostnames=hostnames,
-            rationale=f"{'; '.join(reasons)}. {research_answer}",
-            citations=citations,
-            risk_score=round(breakdown.composite, 4),
-            exposure=str(breakdown.exposure),
-            in_kev=breakdown.in_kev,
-            epss_probability=breakdown.epss_probability,
-        )
-
-    def _output(
-        self,
-        request: str,
-        items: tuple[RankedItem, ...],
-        unevidenced: tuple[str, ...],
-        discarded: list[str],
-        trace: RunTrace,
-        full_ranking: tuple[str, ...],
-        full_ranking_pairs: tuple[str, ...],
-    ) -> TriageOutput:
-        """Assemble the contract from what has been gathered so far."""
-        return TriageOutput(
-            request=request,
-            ranking=items,
-            full_ranking=full_ranking,
-            full_ranking_pairs=full_ranking_pairs,
-            unevidenced=unevidenced,
-            narrative=self._narrative(items, full_ranking, unevidenced),
-            abstained=not items,
-            abstention_reason=(
-                None
-                if items
-                else "no researched item produced advisory evidence that survived citation checking"
-            ),
-            not_assessed=trace.ledger.not_assessed,
-            discarded_reasons=tuple(discarded),
-            metrics=aggregate(trace.records).as_dict(),
-        )
-
-    @staticmethod
-    def _narrative(
-        items: tuple[RankedItem, ...],
-        full_ranking: tuple[str, ...],
-        unevidenced: tuple[str, ...],
-    ) -> str:
-        """A summary built from the deterministic factors, not written by a model.
-
-        See the module docstring: the stakeholder-facing summary is M4's
-        analyst agent. This is the honest interim — it states what was found
-        and why the order is what it is, in the vocabulary the scoring layer
-        actually used, and it invents nothing.
-        """
-        if not items:
-            return (
-                "No ranked item carried evidence that survived citation checking, "
-                "so no prioritisation is offered."
+        ),
+        unscheduled=(
+            ()
+            if plan is None
+            else tuple(
+                f"{entry.item.cve_id}::{entry.item.owner_team}: {entry.reason}"
+                for entry in plan.unscheduled
             )
+        ),
+        objections=tuple(f"{o.kind}: {o.detail}" for o in objections),
+        objection_kinds=tuple(dict.fromkeys(o.kind for o in objections)),
+        revisions=state.get("revisions", 0),
+        escalated=state.get("escalated", False),
+        gaps=tuple(state.get("gaps", [])),
+        ambiguous_count=0 if correlation is None else correlation.ambiguous_count,
+        consultation_count=len(consultations),
+        consultation_readings=tuple(
+            f"{entry.pair_id}: {entry.reading if entry.accepted else 'refused'}"
+            for entry in consultations
+        ),
+        metrics=metrics.as_dict(),
+    )
 
-        exposed = [item for item in items if item.exposure == "internet"]
-        exploited = [item for item in items if item.in_kev]
 
-        lines = [
-            f"{len(full_ranking)} distinct vulnerabilities were identified in this "
-            f"environment and ordered by assessed risk to it rather than by severity "
-            f"alone; the {len(items)} highest-priority carry cited evidence below.",
-        ]
-        if exploited:
-            lines.append(
-                f"{len(exploited)} are on CISA's known-exploited catalogue "
-                f"({', '.join(item.cve_id for item in exploited)}), which raises them above "
-                f"higher-severity issues that have never been seen exploited."
-            )
-        if exposed:
-            lines.append(
-                f"{len(exposed)} sit on internet-facing hosts "
-                f"({', '.join(item.cve_id for item in exposed)}) and are reachable by an "
-                f"unauthenticated attacker today."
-            )
+def _rationale(item: ResearchedItem, state: TriageState) -> str:
+    """One ranking entry's reasoning: the arithmetic first, then the prose.
 
-        top = items[0]
-        lines.append(
-            f"{top.cve_id} ranks first: {top.exposure}-exposed on "
-            f"{', '.join(top.hostnames[:3])}"
-            f"{' and others' if len(top.hostnames) > 3 else ''}."
-        )
+    That order is deliberate and unchanged from M3 — the factors are the part a
+    reader can check, and putting the model's paragraph first would invite them
+    to read it as the reason. What changed is where the prose comes from: the
+    researcher's cited claim, and the analyst's business consequence beside it.
+    """
+    reasons = [f"{item['exposure']}-exposed", f"CVSS {item['cvss_base_score']}"]
+    if item["in_kev"]:
+        reasons.append("known exploited (CISA KEV)")
+    if item["epss_probability"]:
+        reasons.append(f"EPSS {item['epss_probability']:.3f}")
+    reasons.append(f"{item['business_tier']} business tier")
 
-        if unevidenced:
-            # Stated, never omitted. These were identified and ranked from
-            # structured feed data, and the corpus then had nothing to say
-            # about them — which is a gap in the evidence, not an absence of
-            # risk, and the difference matters to whoever reads this.
-            lines.append(
-                f"{len(unevidenced)} further item(s) were identified and ranked but carry no "
-                f"advisory text in this corpus, so no claim is made about them beyond their "
-                f"scoring factors: {', '.join(unevidenced)}. They have not been shown to be "
-                f"low risk; the corpus simply does not describe them."
-            )
+    consequence = next(
+        (
+            assessment.consequence
+            for assessment in state.get("assessments", [])
+            if assessment.cve_id == item["cve_id"] and assessment.consequence
+        ),
+        "",
+    )
+    parts = (f"{'; '.join(reasons)}.", item["claim"], consequence)
+    return " ".join(part for part in parts if part)
 
-        return " ".join(lines)
+
+def _discarded(state: TriageState) -> tuple[str, ...]:
+    """Every candidate claim or field the validation layers refused.
+
+    Gathered from all three places that refuse things — the analyst's dropped
+    fields, the planner's refused sequence, the critic's malformed objections —
+    because the adversarial cases assert on this list, and an injection that
+    produced a discard somewhere is a different outcome from one that was never
+    attempted.
+    """
+    reasons: list[str] = []
+    for assessment in state.get("assessments", []):
+        reasons.extend(assessment.discarded)
+    plan = state.get("plan")
+    if plan is not None:
+        reasons.extend(plan.discarded)
+    for review in state.get("reviews", []):
+        reasons.extend(objection.detail for objection in review.discarded)
+    return tuple(reasons)

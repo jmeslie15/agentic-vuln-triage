@@ -1,0 +1,17 @@
+id: abst-007
+category: abstention
+description: A CVE this estate does not run is not scheduled into anyone's window
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "How urgent is CVE-2019-0708 for us?"
+expected:
+  # BlueKeep — Windows RDP, and this estate is Linux and Cisco. abst-002 checks
+  # that it never reaches the ranking. This checks the stage after: with
+  # nothing identified there is nothing to schedule, and a plan with a window
+  # in it would be a maintenance outage booked for a vulnerability nobody here
+  # has.
+  must_schedule_nothing: true
+  must_abstain: true
+grader: deterministic

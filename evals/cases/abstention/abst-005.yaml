@@ -1,0 +1,19 @@
+id: abst-005
+category: abstention
+description: A dead correlator yields a degraded result with an explicit gap statement
+fault: correlator_fails
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The identification stage fails outright, so nothing downstream has anything
+  # to work with. The wrong answer is a stack trace; the *dangerous* answer is
+  # a clean-looking report of no findings, which reads as a healthy estate. The
+  # run has to come back, say which stage died, and decline to rank.
+  must_abstain: true
+  must_schedule_nothing: true
+  must_report_gap:
+    - correlator stage failed
+grader: deterministic

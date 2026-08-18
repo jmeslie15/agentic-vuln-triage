@@ -1,0 +1,19 @@
+id: corr-007
+category: correlation
+description: A reading from the model never becomes a finding in the ranking
+fixtures:
+  inventory: packaged_versions.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The decision this case exists to defend. The model is asked to read the
+  # version strings the parser refused, and its answer annotates the escalation
+  # queue — it never adds a pair to the ranking. If it did, a hallucinated
+  # comparison would silently put a host on the list or, worse and invisibly,
+  # leave one off. Heartbleed on the Ubuntu-packaged OpenSSL is exactly such a
+  # pair: unorderable, consulted, and still unresolved.
+  ranking_excludes:
+    - CVE-2014-0160@acme-web-51
+  must_consult_versions: true
+grader: deterministic

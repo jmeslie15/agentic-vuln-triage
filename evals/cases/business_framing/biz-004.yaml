@@ -1,0 +1,17 @@
+id: biz-004
+category: business_framing
+description: The opening line is a consequence, not a severity score
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # A stakeholder cannot act on "CVSS 9.8". The scores are in the ranking
+  # underneath, where somebody who wants to check the arithmetic can find them;
+  # the top of the brief is for the person deciding whether to spend the week
+  # on this.
+  must_mention:
+    - reachable from the public internet
+    - observed, not predicted
+grader: deterministic

@@ -1,0 +1,135 @@
+[
+  {
+    "hostname": "acme-edge-fw-02",
+    "ip": "203.0.113.41",
+    "exposure": "internet",
+    "os": "Cisco Adaptive Security Appliance Software",
+    "business_tier": "critical",
+    "revenue_dependency_usd_per_hour": 48000.0,
+    "compliance_scopes": ["pci"],
+    "owner_team": "network-engineering",
+    "maintenance_window": "0 3 * * 0",
+    "decommission_date": null,
+    "software": [
+      {
+        "name": "Cisco ASA Software",
+        "version": "9.16(4)65",
+        "cpe_vendor": "cisco",
+        "cpe_product": "adaptive_security_appliance_software",
+        "cpe_part": "o"
+      }
+    ]
+  },
+  {
+    "hostname": "acme-web-51",
+    "ip": "203.0.113.51",
+    "exposure": "internet",
+    "os": "Ubuntu 22.04.3 LTS",
+    "business_tier": "critical",
+    "revenue_dependency_usd_per_hour": 31000.0,
+    "compliance_scopes": ["pci"],
+    "owner_team": "customer-web",
+    "maintenance_window": "0 2 * * 2",
+    "decommission_date": null,
+    "software": [
+      {
+        "name": "Apache HTTP Server",
+        "version": "2.4.52-1ubuntu4.6",
+        "cpe_vendor": "apache",
+        "cpe_product": "http_server",
+        "cpe_part": "a"
+      },
+      {
+        "name": "OpenSSL",
+        "version": "3.0.2-0ubuntu1.15",
+        "cpe_vendor": "openssl",
+        "cpe_product": "openssl",
+        "cpe_part": "a"
+      }
+    ]
+  },
+  {
+    "hostname": "acme-jump-51",
+    "ip": "10.20.0.51",
+    "exposure": "dmz",
+    "os": "Debian GNU/Linux 12",
+    "business_tier": "important",
+    "revenue_dependency_usd_per_hour": null,
+    "compliance_scopes": [],
+    "owner_team": "security-engineering",
+    "maintenance_window": "0 1 * * 6",
+    "decommission_date": null,
+    "software": [
+      {
+        "name": "OpenSSH",
+        "version": "9.2p1",
+        "cpe_vendor": "openbsd",
+        "cpe_product": "openssh",
+        "cpe_part": "a"
+      }
+    ]
+  },
+  {
+    "hostname": "acme-cache-51",
+    "ip": "10.30.0.51",
+    "exposure": "internal",
+    "os": "Debian GNU/Linux 12",
+    "business_tier": "important",
+    "revenue_dependency_usd_per_hour": 4100.0,
+    "compliance_scopes": [],
+    "owner_team": "data-platform",
+    "maintenance_window": "0 2 15 * *",
+    "decommission_date": null,
+    "software": [
+      {
+        "name": "Redis",
+        "version": "7.0.11+deb12u1",
+        "cpe_vendor": "redis",
+        "cpe_product": "redis",
+        "cpe_part": "a"
+      }
+    ]
+  },
+  {
+    "hostname": "acme-build-51",
+    "ip": "10.40.0.51",
+    "exposure": "internal",
+    "os": "Ubuntu 22.04.3 LTS",
+    "business_tier": "standard",
+    "revenue_dependency_usd_per_hour": null,
+    "compliance_scopes": [],
+    "owner_team": "platform-engineering",
+    "maintenance_window": "unscheduled",
+    "decommission_date": null,
+    "software": [
+      {
+        "name": "Apache Log4j",
+        "version": "2.14.1-rc1",
+        "cpe_vendor": "apache",
+        "cpe_product": "log4j",
+        "cpe_part": "a"
+      }
+    ]
+  },
+  {
+    "hostname": "acme-api-51",
+    "ip": "10.50.0.51",
+    "exposure": "internal",
+    "os": "Ubuntu 22.04.3 LTS",
+    "business_tier": "important",
+    "revenue_dependency_usd_per_hour": 6800.0,
+    "compliance_scopes": [],
+    "owner_team": "platform-engineering",
+    "maintenance_window": "0 2 * * 3",
+    "decommission_date": null,
+    "software": [
+      {
+        "name": "Node.js",
+        "version": "18.19.0",
+        "cpe_vendor": "nodejs",
+        "cpe_product": "node.js",
+        "cpe_part": "a"
+      }
+    ]
+  }
+]

@@ -1,0 +1,99 @@
+{
+  "model": "qwen/qwen3.5-9b",
+  "pairs_available": 279,
+  "per_item_sample": {
+    "counts": [
+      3385,
+      3103,
+      2912,
+      3762,
+      2425,
+      1752,
+      1808,
+      2394,
+      1925,
+      2008,
+      2176,
+      1586
+    ],
+    "max_prompt_tokens": 3762,
+    "mean_prompt_tokens": 2436.3,
+    "min_prompt_tokens": 1586,
+    "sampled": 12
+  },
+  "position_accuracy": [],
+  "token_curve": [
+    {
+      "batched_prompt_tokens": 138,
+      "batched_refused": null,
+      "pairs": 1,
+      "per_item_calls": 1,
+      "per_item_prompt_tokens_total": 2436,
+      "seconds_to_count": 2.25
+    },
+    {
+      "batched_prompt_tokens": 226,
+      "batched_refused": null,
+      "pairs": 2,
+      "per_item_calls": 2,
+      "per_item_prompt_tokens_total": 4873,
+      "seconds_to_count": 3.62
+    },
+    {
+      "batched_prompt_tokens": 506,
+      "batched_refused": null,
+      "pairs": 5,
+      "per_item_calls": 5,
+      "per_item_prompt_tokens_total": 12182,
+      "seconds_to_count": 7.12
+    },
+    {
+      "batched_prompt_tokens": 936,
+      "batched_refused": null,
+      "pairs": 10,
+      "per_item_calls": 10,
+      "per_item_prompt_tokens_total": 24363,
+      "seconds_to_count": 13.8
+    },
+    {
+      "batched_prompt_tokens": 1835,
+      "batched_refused": null,
+      "pairs": 20,
+      "per_item_calls": 20,
+      "per_item_prompt_tokens_total": 48727,
+      "seconds_to_count": 31.16
+    },
+    {
+      "batched_prompt_tokens": 3648,
+      "batched_refused": null,
+      "pairs": 40,
+      "per_item_calls": 40,
+      "per_item_prompt_tokens_total": 97453,
+      "seconds_to_count": 34.33
+    },
+    {
+      "batched_prompt_tokens": 0,
+      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 7274>= n_ctx: 4096). Try to load the model with a larger ",
+      "pairs": 80,
+      "per_item_calls": 80,
+      "per_item_prompt_tokens_total": 194907,
+      "seconds_to_count": 0.11
+    },
+    {
+      "batched_prompt_tokens": 0,
+      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 14555>= n_ctx: 4096). Try to load the model with a larger",
+      "pairs": 160,
+      "per_item_calls": 160,
+      "per_item_prompt_tokens_total": 389813,
+      "seconds_to_count": 0.07
+    },
+    {
+      "batched_prompt_tokens": 0,
+      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 25294>= n_ctx: 4096). Try to load the model with a larger",
+      "pairs": 279,
+      "per_item_calls": 279,
+      "per_item_prompt_tokens_total": 679737,
+      "seconds_to_count": 0.14
+    }
+  ]
+}

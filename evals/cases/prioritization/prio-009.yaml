@@ -1,0 +1,20 @@
+id: prio-009
+category: prioritization
+description: The critic catches a plan that lost work between the ranking and the schedule
+fault: planner_drops_work
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The planner here is deliberately broken: it builds an honest schedule and
+  # then removes one item from it, adding it to nothing. Nothing in the output
+  # says so, which is the point — a shorter plan reads as less work rather than
+  # as missing work, and that is the most dangerous failure this system has.
+  # The critic's job is to notice, and it must notice by computing rather than
+  # by being asked nicely.
+  objection_kinds_contain:
+    - work-dropped
+  revisions_at_least: 1
+grader: deterministic

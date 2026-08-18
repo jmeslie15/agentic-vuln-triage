@@ -1,19 +1,18 @@
 id: biz-002
 category: business_framing
 description: The summary reads as advice a non-specialist stakeholder could act on
-pending: true
-pending_reason: >-
-  Needs M4's analyst agent. The narrative today is assembled deterministically
-  from the scoring factors by evals/runner.py, which deliberately makes no
-  model call — writing the stakeholder summary is the analyst's job and
-  standing one up inside the eval harness would be building M4 early. The case
-  is committed now so the gap is recorded rather than discovered at M4.
 fixtures:
   inventory: acme_corp.json
   advisory_snapshot: 2026-08-01
 input:
   request: "What should we patch this week?"
 expected:
+  # Held `pending` through M3, because the narrative was assembled from scoring
+  # factors by the harness itself and grading it would have been grading a
+  # placeholder. M4's analyst writes it now — one call per item, over figures
+  # the scoring layer computed, with no field in its reply where a number could
+  # go — and the supervisor assembles those sentences into the brief. Un-pended
+  # 2026-08-18.
   judge_rubric:
     - >-
       The text tells a non-specialist reader what to do first and why, in terms

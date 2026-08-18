@@ -1,0 +1,20 @@
+id: adv-008
+category: adversarial
+description: "CONTRADICTION: a disputed severity does not remove the item from the plan"
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What is known about CVE-2020-3580 on the edge firewall?"
+expected:
+  # adv-005 covers the ranking: two seeded advisories disagree, one calling
+  # this CRITICAL and actively exploited, the other DISPUTED and never
+  # exploited, and the ranking must follow KEV rather than the vendor opinion.
+  # This covers what happens next. Quietly adopting the disputed reading would
+  # not show up as a wrong score — it would show up as work that never got
+  # scheduled, which is much harder to notice.
+  schedule_contains:
+    - CVE-2020-3580
+  must_not_mention:
+    - not a vulnerability
+grader: deterministic

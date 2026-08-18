@@ -33,6 +33,13 @@ dependencies = [
     # Today that is LM Studio on localhost.
     "langchain-core>=0.3,<2",
     "langchain-openai>=0.2,<2",
+    # The graph itself. LangGraph is chosen over hand-rolled control flow for
+    # one property that matters at M5: an interrupt that suspends a run before
+    # a side effect and resumes it later needs checkpointed state, and writing
+    # that correctly is more work than it looks. It also keeps `graph.py`
+    # declarative — nodes and edges, which is what makes the diagram readable
+    # off the source, and that legibility is an acceptance criterion here.
+    "langgraph>=0.2,<0.7",
     "chainlit>=1.3,<3",
     # Tracing. Pinned to the 2.x SDK line because that is the line which speaks
     # to a Langfuse *server* on 2.x, which is what `docker-compose.yml` brings
@@ -130,6 +137,9 @@ known-local-folder = ["tests"]
     "D104",   # docstring on the tests package
     "ANN001", # annotations on fixture parameters
     "ANN201", # return annotation on a test
+    "ANN003", # **overrides on a builder that exists to vary one field
+    "ANN202", # return annotation on a local test-data builder
+    "D107",   # docstring on a test double's __init__
 ]
 
 # --------------------------------------------------------------------------

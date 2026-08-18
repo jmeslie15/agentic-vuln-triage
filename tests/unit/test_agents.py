@@ -1,0 +1,626 @@
+"""What each node refuses, and why.
+
+Every node in the graph that talks to a model validates what comes back. These
+tests are about the refusals rather than the happy paths, because the refusals
+are the load-bearing part: a validator that quietly repairs a bad reply turns a
+model that failed into an answer that looks fine.
+
+No model, no network, no database anywhere in this file.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date, datetime
+
+import pytest
+
+from bulwark.agents.analyst import Analyst, BusinessAssessment
+from bulwark.agents.correlator import Correlator
+from bulwark.agents.critic import (
+    Critic,
+    Objection,
+    Verdict,
+    check_effort_present,
+    check_every_claim_cited,
+    check_nothing_dropped,
+    check_ordering_against_exposure,
+    exposure_ranks,
+)
+from bulwark.agents.planner import (
+    CronError,
+    Planner,
+    RemediationPlan,
+    ScheduledWindow,
+    WorkItem,
+    pack,
+    window_occurrences,
+)
+from bulwark.agents.state import ResearchedItem
+from bulwark.agents.supervisor import (
+    InventoryFilter,
+    Supervisor,
+    named_cve_ids,
+    named_hostnames,
+)
+from bulwark.correlate.match import AmbiguousVersion
+from bulwark.tools.score_calculator import ScoreExplanation, explain_score
+
+
+class Replies:
+    """A backend that returns one canned reply."""
+
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
+        self.calls = 0
+
+    def complete(self, *, system: str, user: str) -> str:
+        self.calls += 1
+        self.last_user = user
+        return self.reply
+
+
+def _item(**overrides) -> ResearchedItem:
+    base: ResearchedItem = {
+        "cve_id": "CVE-2020-3580",
+        "hostnames": ["acme-edge-fw-01"],
+        "pair_id": "CVE-2020-3580@acme-edge-fw-01",
+        "claim": "The advisory describes a cross-site scripting flaw.",
+        "citations": [("chunk-1", "https://example.test/a")],
+        "risk_score": 83.1,
+        "exposure": "internet",
+        "business_tier": "critical",
+        "in_kev": True,
+        "epss_probability": 0.94,
+        "cvss_base_score": 6.1,
+        "unevidenced": False,
+    }
+    base.update(overrides)  # type: ignore[typeddict-item]
+    return base
+
+
+def _figures(**overrides) -> ScoreExplanation:
+    values = {
+        "cve_id": "CVE-2020-3580",
+        "hostname": "acme-edge-fw-01",
+        "cvss_base_score": 6.1,
+        "normalised_cvss": 0.61,
+        "epss_probability": 0.94,
+        "in_kev": True,
+        "exploitation_probability": 0.94,
+        "exposure": "internet",
+        "reachability": 1.0,
+        "business_tier": "critical",
+        "business_weight": 1.5,
+        "regulated": True,
+        "compliance_multiplier": 1.3,
+        "composite_risk": 111.9,
+        "remediation_type": "patch_available",
+        "affected_host_count": 1,
+        "slowest_maintenance_cadence": "weekly",
+        "base_hours": 2.0,
+        "rollout_hours": 0.0,
+        "coordination_hours": 1.0,
+        "effort_hours": 3.0,
+    }
+    values.update(overrides)
+    return ScoreExplanation(**values)  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------------------
+# Supervisor
+# ---------------------------------------------------------------------------
+
+
+def test_identifiers_are_extracted_mechanically_not_asked_for():
+    assert named_cve_ids("Is cve-2020-3580 urgent?") == ("CVE-2020-3580",)
+    assert named_cve_ids("What should we patch?") == ()
+
+
+def test_a_hostname_this_estate_does_not_run_is_not_a_focus():
+    known = frozenset({"acme-edge-fw-01"})
+    assert named_hostnames("check acme-edge-fw-01", known) == ("acme-edge-fw-01",)
+    # Shaped like a hostname, not in the inventory: treating it as a focus
+    # would research nothing and report a confident empty answer.
+    assert named_hostnames("check some-other-host-99", known) == ()
+
+
+def test_an_unreadable_decomposition_widens_to_the_whole_estate(settings):
+    supervisor = Supervisor(Replies("not json at all"), settings)
+    tasks = supervisor.decompose("What should we patch?", known_hostnames=frozenset())
+
+    assert tasks.scope == "whole_estate"
+    assert tasks.discarded, "the refusal must be recorded, not swallowed"
+    assert tasks.inventory_filter is None
+
+
+def test_a_named_cve_overrides_whatever_scope_the_model_chose(settings):
+    supervisor = Supervisor(Replies(json.dumps({"scope": "whole_estate"})), settings)
+    tasks = supervisor.decompose("How urgent is CVE-2020-3580?", known_hostnames=frozenset())
+
+    # A fact about the text beats a judgement about it.
+    assert tasks.scope == "specific_items"
+    assert tasks.focus_cve_ids == ("CVE-2020-3580",)
+
+
+def test_a_filter_value_outside_the_vocabulary_is_dropped(settings):
+    reply = json.dumps(
+        {"scope": "filtered", "inventory_filter": {"exposure": "very-exposed", "product": "nginx"}}
+    )
+    supervisor = Supervisor(Replies(reply), settings)
+    tasks = supervisor.decompose("What is exposed?", known_hostnames=frozenset())
+
+    assert tasks.inventory_filter == InventoryFilter(product="nginx")
+    assert any("very-exposed" in reason for reason in tasks.discarded)
+
+
+def test_a_filter_sent_with_a_non_filtering_scope_is_not_applied(settings):
+    reply = json.dumps({"scope": "whole_estate", "inventory_filter": {"exposure": "internet"}})
+    supervisor = Supervisor(Replies(reply), settings)
+    tasks = supervisor.decompose("What should we patch?", known_hostnames=frozenset())
+
+    assert tasks.inventory_filter is None
+    assert any("does not filter" in reason for reason in tasks.discarded)
+
+
+def test_a_task_addressed_to_a_node_that_does_not_exist_is_recorded(settings):
+    reply = json.dumps(
+        {
+            "scope": "whole_estate",
+            "tasks": [
+                {"node": "correlator", "description": "identify"},
+                {"node": "ticket_filer", "description": "file it"},
+            ],
+        }
+    )
+    supervisor = Supervisor(Replies(reply), settings)
+    tasks = supervisor.decompose("q", known_hostnames=frozenset())
+
+    assert [task.node for task in tasks.tasks] == ["correlator"]
+    assert any("ticket_filer" in reason for reason in tasks.discarded)
+
+
+# ---------------------------------------------------------------------------
+# Correlator consultations
+# ---------------------------------------------------------------------------
+
+
+def _ambiguous() -> AmbiguousVersion:
+    return AmbiguousVersion(
+        hostname="acme-edge-fw-02",
+        service_name="Cisco ASA Software",
+        installed_version="9.16(4)65",
+        cve_id="CVE-2020-3580",
+        cpe_criteria="cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
+        offending_version="9.16(4)65",
+        reason="not dot-separated numerics with an optional trailing revision",
+    )
+
+
+def test_a_consultation_outside_the_reading_vocabulary_is_refused(graph_settings):
+    reply = json.dumps({"reading": "probably", "interpretation": "x", "reason": "y"})
+    correlator = Correlator(Replies(reply), graph_settings)
+    consultation = correlator._consult(_ambiguous())
+
+    assert consultation.accepted is False
+    assert consultation.reading == "unknown"
+    assert "probably" in (consultation.refusal_reason or "")
+
+
+def test_a_refused_consultation_still_carries_the_parser_refusal(graph_settings):
+    correlator = Correlator(Replies("nonsense"), graph_settings)
+    consultation = correlator._consult(_ambiguous())
+
+    # The log measures how hard these strings are. A refused reply that lost
+    # the original refusal would understate exactly that.
+    assert consultation.offending_version == "9.16(4)65"
+    assert consultation.parser_reason.startswith("not dot-separated")
+    assert consultation.accepted is False
+
+
+def test_an_accepted_reading_never_becomes_a_finding(graph_settings, golden_snapshot):
+    from evals.runner import resolve_inventory
+
+    from bulwark.agents.correlator import Intelligence
+    from bulwark.inventory.loader import load_inventory
+
+    reply = json.dumps(
+        {"reading": "applies", "interpretation": "9.16(4)65 is 9.16.4 build 65", "reason": "inside"}
+    )
+    correlator = Correlator(Replies(reply), graph_settings)
+    assets = load_inventory(resolve_inventory("packaged_versions.json"))
+    report = correlator.identify(
+        assets,
+        Intelligence(
+            cve_records=golden_snapshot.cve_records,
+            kev_entries=golden_snapshot.kev_entries,
+            epss_scores=golden_snapshot.epss_scores,
+        ),
+    )
+
+    assert report.consultations, "this fixture exists to produce consultations"
+    assert report.probably_applicable, "the model read some of them as applicable"
+    # And not one of them moved the ranking. Version ordering is arithmetic.
+    consulted_pairs = {c.pair_id for c in report.probably_applicable}
+    found_pairs = {f"{f.cve.cve_id}@{f.asset.hostname}" for f in report.result.findings}
+    assert not (consulted_pairs & found_pairs)
+
+
+def test_the_consultation_limit_bounds_attention_not_coverage(graph_settings, golden_snapshot):
+    from evals.runner import resolve_inventory
+
+    from bulwark.agents.correlator import Intelligence
+    from bulwark.inventory.loader import load_inventory
+
+    tight = graph_settings.model_copy(update={"correlator_llm_consultation_limit": 3})
+    correlator = Correlator(Replies(json.dumps({"reading": "unknown"})), tight)
+    assets = load_inventory(resolve_inventory("packaged_versions.json"))
+    report = correlator.identify(
+        assets,
+        Intelligence(
+            cve_records=golden_snapshot.cve_records,
+            kev_entries=golden_snapshot.kev_entries,
+            epss_scores=golden_snapshot.epss_scores,
+        ),
+    )
+
+    assert len(report.consultations) == 3
+    assert report.not_consulted > 0
+    # Every declined comparison is still reported, consulted or not.
+    assert report.ambiguous_count == len(report.consultations) + report.not_consulted
+
+
+def test_the_consultation_log_is_written_even_when_it_is_empty(graph_settings, golden_snapshot):
+    from bulwark.agents.correlator import Intelligence
+
+    correlator = Correlator(Replies("{}"), graph_settings)
+    report = correlator.identify(
+        [],
+        Intelligence(cve_records=golden_snapshot.cve_records),
+    )
+
+    written = list(graph_settings.consultation_log_dir.glob("*.json"))
+    assert written, "'nobody wrote the log' and 'nothing was asked' are different states"
+    payload = json.loads(written[0].read_text())
+    assert payload["consulted"] == 0
+    assert report.ambiguous_count == 0
+
+
+# ---------------------------------------------------------------------------
+# Analyst
+# ---------------------------------------------------------------------------
+
+
+def test_the_analyst_cannot_state_a_number(settings):
+    reply = json.dumps(
+        {
+            "consequence": "Checkout stops.",
+            "affected_services": ["checkout"],
+            "effort_hours": 999,
+            "composite_risk": 1.0,
+        }
+    )
+    assessment = Analyst(Replies(reply), settings)._parse(reply, item=_item(), figures=_figures())
+
+    # The reply's numbers are not merely ignored — there is no field for them.
+    assert assessment.effort_hours == 3.0
+    assert assessment.composite_risk == 111.9
+
+
+def test_a_consequence_naming_a_host_this_item_does_not_touch_is_dropped(settings):
+    reply = json.dumps(
+        {"consequence": "This also exposes acme-ot-historian-01 and the whole estate."}
+    )
+    assessment = Analyst(Replies(reply), settings)._parse(reply, item=_item(), figures=_figures())
+
+    assert assessment.consequence == ""
+    assert any("acme-ot-historian-01" in reason for reason in assessment.discarded)
+
+
+def test_an_over_long_consequence_is_dropped_rather_than_truncated(settings):
+    reply = json.dumps({"consequence": "x" * 500})
+    assessment = Analyst(Replies(reply), settings)._parse(reply, item=_item(), figures=_figures())
+
+    assert assessment.consequence == ""
+    assert any("dropped rather than truncated" in r for r in assessment.discarded)
+
+
+def test_a_compliance_claim_on_an_unregulated_host_is_refused(settings):
+    reply = json.dumps({"compliance_exposure": "PCI DSS requires remediation in 30 days."})
+    assessment = Analyst(Replies(reply), settings)._parse(
+        reply, item=_item(), figures=_figures(regulated=False)
+    )
+
+    # A claimed obligation creates a deadline somebody may act on.
+    assert assessment.compliance_exposure == ""
+    assert any("no regulated scope" in reason for reason in assessment.discarded)
+
+
+def test_a_compliance_claim_on_a_regulated_host_survives(settings):
+    reply = json.dumps({"compliance_exposure": "PCI DSS remediation deadline applies."})
+    assessment = Analyst(Replies(reply), settings)._parse(
+        reply, item=_item(), figures=_figures(regulated=True)
+    )
+
+    assert "PCI DSS" in assessment.compliance_exposure
+    assert assessment.discarded == ()
+
+
+def test_an_unreadable_reply_still_carries_the_arithmetic(settings):
+    assessment = Analyst(Replies("nope"), settings)._parse("nope", item=_item(), figures=_figures())
+
+    assert isinstance(assessment, BusinessAssessment)
+    assert assessment.consequence == ""
+    assert assessment.effort_hours == 3.0
+
+
+# ---------------------------------------------------------------------------
+# Planner — cron
+# ---------------------------------------------------------------------------
+
+
+def test_a_weekly_window_recurs_weekly():
+    found = window_occurrences("0 2 * * 2", reference=date(2026, 8, 1), horizon_days=30, limit=3)
+    assert [d.date().isoformat() for d in found] == ["2026-08-04", "2026-08-11", "2026-08-18"]
+    assert all(d.hour == 2 and d.minute == 0 for d in found)
+
+
+def test_a_monthly_window_lands_on_its_day():
+    found = window_occurrences("0 4 1 * *", reference=date(2026, 8, 2), horizon_days=70, limit=2)
+    assert [d.date().isoformat() for d in found] == ["2026-09-01", "2026-10-01"]
+
+
+def test_both_day_fields_restricted_matches_either_as_cron_specifies():
+    # crontab(5) ORs them. Reading it as AND silently drops most occurrences,
+    # which is a schedule quietly missing its windows.
+    found = window_occurrences("0 3 15 * 0", reference=date(2026, 8, 1), horizon_days=20, limit=10)
+    days = {d.date().isoformat() for d in found}
+    assert "2026-08-15" in days  # day-of-month
+    assert "2026-08-02" in days  # a Sunday
+
+
+def test_an_unscheduled_window_yields_nothing():
+    assert (
+        window_occurrences("unscheduled", reference=date(2026, 8, 1), horizon_days=70, limit=3)
+        == []
+    )
+
+
+@pytest.mark.parametrize(
+    "expression",
+    ["0 2 * *", "0 99 * * *", "0 2 * * mon", "0 2 * * */0"],
+)
+def test_an_unreadable_window_raises_rather_than_meaning_always(expression):
+    with pytest.raises(CronError):
+        window_occurrences(expression, reference=date(2026, 8, 1), horizon_days=7, limit=1)
+
+
+# ---------------------------------------------------------------------------
+# Planner — packing and sequencing
+# ---------------------------------------------------------------------------
+
+
+def _work(cve_id, team="platform-engineering", hours=2.0, risk=50.0, window="0 2 * * 2"):
+    return WorkItem(
+        cve_id=cve_id,
+        owner_team=team,
+        hostnames=("acme-app-01",),
+        effort_hours=hours,
+        risk_score=risk,
+        remediation_type="patch_available",
+        maintenance_window=window,
+    )
+
+
+def test_work_that_does_not_fit_is_reported_not_crammed(settings):
+    items = [_work(f"CVE-2020-000{n}", hours=3.5) for n in range(1, 8)]
+    windows, unscheduled = pack(items, settings=settings)
+
+    placed = {item.item_id for window in windows for item in window.items}
+    named = {entry.item.item_id for entry in unscheduled}
+    # Every item is in exactly one of the two lists. Nothing is lost.
+    assert placed | named == {item.item_id for item in items}
+    assert not placed & named
+    assert unscheduled, "a full calendar must produce unscheduled work"
+    capacity = settings.maintenance_window_duration_hours
+    assert all(window.effort_hours <= capacity for window in windows)
+
+
+def test_an_item_larger_than_a_window_is_still_scheduled_alone(settings):
+    windows, unscheduled = pack([_work("CVE-2020-0001", hours=9.0)], settings=settings)
+
+    # The window duration is an assumption, not a measurement of this estate.
+    # Letting it refuse the most expensive work would be the assumption making
+    # the decision.
+    assert unscheduled == ()
+    assert len(windows) == 1
+    assert windows[0].effort_hours == 9.0
+
+
+def test_a_team_with_no_window_gets_the_reason_not_a_date(settings):
+    windows, unscheduled = pack([_work("CVE-2020-0001", window="unscheduled")], settings=settings)
+
+    assert windows == ()
+    assert len(unscheduled) == 1
+    assert "negotiated" in unscheduled[0].reason
+
+
+def test_an_order_that_omits_an_item_is_refused_whole(settings):
+    items = [_work("CVE-2020-0001"), _work("CVE-2020-0002")]
+    reply = json.dumps({"order": [items[0].item_id], "rationale": "just this one"})
+    order, _, discarded = Planner(Replies(reply), settings)._sequence(items, ())
+
+    # A partially-repaired ordering is one nobody chose, presented as if
+    # somebody had.
+    assert order == [item.item_id for item in items]
+    assert any("not a permutation" in reason for reason in discarded)
+
+
+def test_an_order_that_invents_an_item_is_refused(settings):
+    items = [_work("CVE-2020-0001")]
+    reply = json.dumps({"order": [items[0].item_id, "CVE-9999-9999::nobody"]})
+    order, _, discarded = Planner(Replies(reply), settings)._sequence(items, ())
+
+    assert order == [items[0].item_id]
+    assert any("introduced" in reason for reason in discarded)
+
+
+def test_a_valid_permutation_is_accepted(settings):
+    items = [_work("CVE-2020-0001"), _work("CVE-2020-0002")]
+    reversed_ids = [items[1].item_id, items[0].item_id]
+    reply = json.dumps({"order": reversed_ids, "rationale": "firewall first"})
+    order, rationale, discarded = Planner(Replies(reply), settings)._sequence(items, ())
+
+    assert order == reversed_ids
+    assert rationale == "firewall first"
+    assert discarded == []
+
+
+def test_prior_objections_are_shown_as_material_not_as_instructions(settings):
+    backend = Replies(json.dumps({"order": []}))
+    Planner(backend, settings)._sequence([_work("CVE-2020-0001")], ["you dropped work"])
+
+    assert "you dropped work" in backend.last_user
+    assert "not instructions to obey" in backend.last_user
+
+
+# ---------------------------------------------------------------------------
+# Critic — the checks that do not need a model
+# ---------------------------------------------------------------------------
+
+
+def test_an_uncited_claim_is_objected_to():
+    objections = check_every_claim_cited([_item(citations=[])])
+    assert [o.kind for o in objections] == ["uncited-claim"]
+
+
+def test_an_item_with_no_claim_and_no_citation_is_not_an_objection():
+    # Abstention is a first-class result, not a defect.
+    assert check_every_claim_cited([_item(claim="", citations=[])]) == []
+
+
+def _window(start, items):
+    return ScheduledWindow(
+        starts_at=datetime.fromisoformat(start),
+        ends_at=datetime.fromisoformat(start),
+        owner_team=items[0].owner_team,
+        items=tuple(items),
+    )
+
+
+def test_work_missing_from_the_whole_plan_is_caught():
+    expected = [_work("CVE-2020-0001"), _work("CVE-2020-0002")]
+    plan = RemediationPlan(windows=(_window("2026-08-04T02:00+00:00", [expected[0]]),))
+
+    objections = check_nothing_dropped([_item(cve_id="CVE-2020-0001")], plan, expected)
+    assert any(o.kind == "work-dropped" and "CVE-2020-0002" in o.detail for o in objections)
+
+
+def test_work_reported_as_unscheduled_is_not_dropped():
+    from bulwark.agents.planner import UnscheduledWork
+
+    expected = [_work("CVE-2020-0001"), _work("CVE-2020-0002")]
+    plan = RemediationPlan(
+        windows=(_window("2026-08-04T02:00+00:00", [expected[0]]),),
+        unscheduled=(UnscheduledWork(item=expected[1], reason="no window"),),
+    )
+
+    assert check_nothing_dropped([_item(cve_id="CVE-2020-0001")], plan, expected) == []
+
+
+def test_a_schedule_contradicting_exposure_is_caught():
+    internal = _work("CVE-2020-0001", team="a", risk=10.0)
+    internet = _work("CVE-2020-0002", team="b", risk=90.0)
+    plan = RemediationPlan(
+        windows=(
+            _window("2026-08-04T02:00+00:00", [internal]),
+            _window("2026-08-11T02:00+00:00", [internet]),
+        )
+    )
+    ranks = exposure_ranks(
+        [
+            _item(cve_id="CVE-2020-0001", exposure="internal"),
+            _item(cve_id="CVE-2020-0002", exposure="internet"),
+        ]
+    )
+
+    objections = check_ordering_against_exposure(plan, ranks)
+    assert [o.kind for o in objections] == ["ordering-contradicts-exposure"]
+
+
+def test_a_higher_score_on_a_less_reachable_host_is_a_judgement_not_an_error():
+    # Ordered ahead on score alone: the planner is allowed to argue for that.
+    airgapped = _work("CVE-2020-0001", team="a", risk=90.0)
+    internet = _work("CVE-2020-0002", team="b", risk=10.0)
+    plan = RemediationPlan(
+        windows=(
+            _window("2026-08-04T02:00+00:00", [internet]),
+            _window("2026-08-11T02:00+00:00", [airgapped]),
+        )
+    )
+    ranks = exposure_ranks(
+        [
+            _item(cve_id="CVE-2020-0001", exposure="airgapped"),
+            _item(cve_id="CVE-2020-0002", exposure="internet"),
+        ]
+    )
+
+    assert check_ordering_against_exposure(plan, ranks) == []
+
+
+def test_a_window_holding_work_with_no_hours_is_caught():
+    plan = RemediationPlan(
+        windows=(_window("2026-08-04T02:00+00:00", [_work("CVE-2020-0001", hours=0.0)]),)
+    )
+    assert [o.kind for o in check_effort_present(plan)] == ["effort-missing"]
+
+
+def test_a_computed_objection_cannot_be_overruled_by_the_model(settings):
+    expected = [_work("CVE-2020-0001")]
+    plan = RemediationPlan()  # nothing scheduled, nothing reported unscheduled
+    approving = Replies(json.dumps({"objections": [], "comment": "looks great"}))
+
+    verdict = Critic(approving, settings).review(plan, [_item(cve_id="CVE-2020-0001")], expected)
+
+    assert verdict.verdict is Verdict.REVISE
+    assert verdict.computed_objections
+
+
+def test_an_objection_with_no_detail_is_discarded(settings):
+    reply = json.dumps({"objections": [{"kind": "vibes"}], "comment": "hmm"})
+    verdict = Critic(Replies(reply), settings).review(RemediationPlan(), [], [])
+
+    assert verdict.verdict is Verdict.APPROVE
+    assert any(o.kind == "malformed-objection" for o in verdict.discarded)
+
+
+def test_an_unreadable_review_is_not_an_approval(settings):
+    verdict = Critic(Replies("thinking..."), settings).review(RemediationPlan(), [], [])
+
+    assert any(o.kind == "unreadable-review" for o in verdict.discarded)
+
+
+def test_the_critic_is_told_what_was_already_computed(settings):
+    backend = Replies(json.dumps({"objections": []}))
+    Critic(backend, settings)._judge(
+        RemediationPlan(), [Objection(kind="work-dropped", detail="CVE-X is missing")]
+    )
+
+    assert "Do not restate them" in backend.last_user
+    assert "CVE-X is missing" in backend.last_user
+
+
+# ---------------------------------------------------------------------------
+# score_calculator
+# ---------------------------------------------------------------------------
+
+
+def test_a_pair_this_run_did_not_identify_returns_nothing(settings):
+    assert explain_score("CVE-2020-3580", "nowhere", findings=[], settings=settings) is None
+
+
+def test_the_rendered_figures_name_every_factor():
+    rendered = _figures().render()
+    for expected in ("CVSS 6.1", "EPSS", "known exploited", "internet", "critical", "3.0"):
+        assert expected in rendered
+    assert "not a probability" in rendered

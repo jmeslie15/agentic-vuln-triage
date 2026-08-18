@@ -1,0 +1,18 @@
+id: prio-008
+category: prioritization
+description: Work that does not fit a maintenance window is reported, never quietly dropped
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # This estate's four highest-ranked flaws are all on one host owned by one
+  # team, and each is estimated at more engineer-hours than that team has
+  # window for inside the horizon. The honest output says so. A schedule that
+  # crammed them all in would be a schedule nobody could execute, delivered as
+  # though they could.
+  must_report_unscheduled: true
+  must_report_gap:
+    - was not scheduled
+grader: deterministic

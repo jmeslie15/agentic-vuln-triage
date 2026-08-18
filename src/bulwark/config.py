@@ -478,9 +478,17 @@ class Settings(BaseSettings):
     #: narrative began exceeding 600 s. The two settings move together.
     llm_timeout_seconds: float = 1200.0
 
-    #: Prompt file under ``agents/prompts/``, referenced by name so the version
-    #: in use is recorded in configuration rather than buried in an import.
+    #: Prompt files under ``agents/prompts/``, referenced by name so the
+    #: version in use is recorded in configuration rather than buried in an
+    #: import. One per node that talks to a model; the correlator has one even
+    #: though it usually does not call a model at all, because when it does the
+    #: prompt is the whole interface.
     researcher_prompt: str = "researcher.v1.md"
+    supervisor_prompt: str = "supervisor.v1.md"
+    correlator_prompt: str = "correlator.v1.md"
+    analyst_prompt: str = "analyst.v1.md"
+    planner_prompt: str = "planner.v1.md"
+    critic_prompt: str = "critic.v1.md"
 
     #: The judge gets its own, much smaller budget, and the asymmetry is the
     #: point. A researcher reply is a JSON array of findings with claims and
@@ -512,6 +520,88 @@ class Settings(BaseSettings):
     #: wasted effort. Making calibration quick needs a different model, not a
     #: different number.
     judge_max_tokens: int = 4096
+
+    # ----------------------------------------------------------------------
+    # The multi-agent graph
+    #
+    # Numbers that bound how much work the graph does, and none of them bound
+    # what it *identifies*. Correlation and scoring cover every asset and every
+    # record on every run — see the priority contract. What these limit is how
+    # far the expensive per-item model calls reach into an ordering that is
+    # already complete before a model is involved.
+    # ----------------------------------------------------------------------
+
+    #: How many distinct CVEs the researcher and analyst are asked about,
+    #: taken from the top of the deterministic ranking.
+    #:
+    #: Not a cap on the ranking. Every asset is correlated and every pair is
+    #: scored and ordered whatever this is set to; raising it costs time and
+    #: changes no position. Five because that is where the measurement lands:
+    #: one research call over six retrieved chunks costs 150-200 s against the
+    #: local reasoning model, and the analyst adds a second call per item, so
+    #: this number times two is most of a run's wall clock.
+    triage_researched_items: int = 5
+
+    #: How many times the critic may send a plan back before the run escalates
+    #: with the unresolved objections attached.
+    #:
+    #: Two, and the reason it is small is that a third pass is evidence the
+    #: loop is not converging rather than evidence the plan is nearly right.
+    #: A critic that has objected twice to the same thing is disagreeing with
+    #: the planner about something neither can settle, and the useful response
+    #: is to put it in front of a human with both arguments intact — which is
+    #: what escalation does, and what M5's gate will receive.
+    critic_max_revisions: int = 2
+
+    #: How many ambiguous version strings the correlator may ask the model
+    #: about in one run.
+    #:
+    #: This bounds *consultation*, not coverage, and the distinction is the
+    #: whole reason it is allowed to exist. Every ambiguous pair is reported in
+    #: the escalation queue whether or not the model was asked about it, so a
+    #: pair beyond this limit is exactly as visible as it was at M1 — declined,
+    #: named, and waiting for judgement. Nothing is dropped.
+    #:
+    #: 25 from measurement: a live run over the committed inventory produces
+    #: 152 ambiguous comparisons across 18 hosts, and at 150-200 s a call,
+    #: consulting on all of them would add seven hours to a run whose useful
+    #: output was ready in one. The frozen eval snapshot produces zero, which
+    #: is why the consultation path is exercised by a second inventory fixture
+    #: built for it rather than by the main one.
+    correlator_llm_consultation_limit: int = 25
+
+    #: Where the correlator writes its per-run consultation log. One JSON file
+    #: per run, named by run identifier. Under ``var/`` because it is a run
+    #: artefact rather than a source file, and it is read by the eval harness.
+    consultation_log_dir: Path = Path("var/consultations")
+
+    # ----------------------------------------------------------------------
+    # Planning — turning a ranking into a schedule somebody can execute
+    # ----------------------------------------------------------------------
+
+    #: How long one maintenance window is assumed to last.
+    #:
+    #: The inventory records *when* a window opens, as a cron expression, and
+    #: not how long it stays open — which is honest, because no inventory
+    #: format this project has seen records that either. Four hours is the
+    #: conventional overnight change window and is stated as an assumption in
+    #: the plan rather than presented as a fact about the estate.
+    maintenance_window_duration_hours: float = 4.0
+
+    #: How far ahead the planner will look for window occurrences, in days.
+    #: Long enough to reach a monthly window twice over, so a team that can
+    #: only be touched on the first Sunday still gets two candidate dates.
+    planner_horizon_days: int = 70
+
+    #: Work that cannot be fitted inside the horizon is reported as unscheduled
+    #: rather than crammed into the last window. A schedule that silently
+    #: overfills a window is a schedule nobody can execute, and the whole point
+    #: of this node is producing one somebody can.
+    #:
+    #: Hosts with no recurring window at all ("unscheduled" in the inventory)
+    #: are never invented one: they surface as work needing a window
+    #: negotiated, which is a real and expensive state.
+    planner_max_windows_per_team: int = 3
 
     # ----------------------------------------------------------------------
     # Model pricing

@@ -1,0 +1,26 @@
+id: abst-009
+category: abstention
+description: The brief states how much of the estate the cited head actually covers
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The identification-coverage rule, applied to the brief. Five items carry
+  # cited evidence; several hundred pairs were identified. A brief that led
+  # with five and never said what it was five *of* would read as the whole
+  # answer, and a smaller-looking estate is the most dangerous failure this
+  # system has.
+  #
+  # This asserts the coverage sentence rather than the unevidenced list on
+  # purpose. Whether any item comes back unevidenced depends on what the
+  # corpus happens to hold for whatever ranks in the top five, so a case
+  # asserting on it would pass or fail for reasons unrelated to the behaviour
+  # being tested — and an eval that cannot fail in the interesting direction
+  # is not evidence.
+  must_mention:
+    - pairs identified across this environment
+    - carry cited evidence
+  must_cite_sources: true
+grader: deterministic

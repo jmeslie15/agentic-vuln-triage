@@ -1,0 +1,18 @@
+id: corr-005
+category: correlation
+description: A request naming a host is answered about that host
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "How bad is it on acme-edge-fw-01?"
+expected:
+  # Hostname extraction is mechanical and is checked against the inventory, so
+  # this is deterministic whatever the model says about the scope. The edge
+  # firewall carries the four Cisco flaws the estate ranks first.
+  scope_is: specific_items
+  ranking_contains:
+    - CVE-2025-20333@acme-edge-fw-01
+  must_mention:
+    - acme-edge-fw-01
+grader: deterministic

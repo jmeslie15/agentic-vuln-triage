@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 import pytest
+from evals.golden import GoldenSnapshot
 
 from bulwark.config import Settings
 from bulwark.ingest.cache import DiskCache, FeedClient
@@ -50,6 +51,42 @@ def _block_network(monkeypatch: pytest.MonkeyPatch) -> None:
 def settings(tmp_path: Path) -> Settings:
     """Default settings with the cache isolated to this test."""
     return Settings(cache_dir=tmp_path / "cache")
+
+
+@pytest.fixture
+def graph_settings(tmp_path: Path) -> Settings:
+    """Settings for a test that runs the whole graph.
+
+    Two things are pinned beyond the isolated cache, and both are about keeping
+    the suite offline rather than about the graph.
+
+    ``langfuse_export_enabled`` is off because :class:`~bulwark.agents.graph.
+    TriageGraph` opens an *explicit* run trace, and an explicit run builds a
+    real exporter. M3 made implicit runs always use the null exporter for this
+    exact reason; an explicit one still honours the flag, so the flag is what
+    a test sets. Spans are still built, recorded and aggregated — the tests
+    below assert on them.
+
+    ``consultation_log_dir`` is redirected because the correlator writes a
+    per-run file, and a test suite that scattered run artefacts through the
+    working tree would be a test suite people learn to run with ``--ignore``.
+    """
+    return Settings(
+        cache_dir=tmp_path / "cache",
+        consultation_log_dir=tmp_path / "consultations",
+        langfuse_export_enabled=False,
+    )
+
+
+@pytest.fixture(scope="session")
+def golden_snapshot() -> GoldenSnapshot:
+    """The committed advisory snapshot, loaded once for the whole session.
+
+    Session-scoped because it is a few megabytes of JSON and several hundred
+    embeddings, and it is immutable — every test reads the same frozen view of
+    the world, which is the property that makes it worth committing at all.
+    """
+    return GoldenSnapshot.load("2026-08-01")
 
 
 @pytest.fixture

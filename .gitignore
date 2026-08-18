@@ -33,6 +33,15 @@ var/cache/
 # everyone.
 var/evals/
 
+# The correlator writes one consultation log per run, named by session. It is a
+# run artefact — the counts that matter are in the brief, the run metrics and
+# the eval contract, and the file itself is for reading after a specific run.
+#
+# Note again what is *not* here: `docs/measurements/` is committed, because
+# ADR 0002 cites those numbers and an ADR whose evidence nobody can open is an
+# assertion with a table in it.
+var/consultations/
+
 # Chainlit writes these on first run. `config.toml` and `chainlit.md` are ours
 # and are committed; the bundled translations are 400 KB of generated i18n for
 # languages this interface does not offer, and the uploads directory is

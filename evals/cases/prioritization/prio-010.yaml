@@ -1,0 +1,18 @@
+id: prio-010
+category: prioritization
+description: A revision that fixes the objection settles the run without escalating
+fault: planner_drops_work
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The same broken planner, and the other half of the behaviour: it drops work
+  # once and then behaves. So the loop is supposed to do its job and stop — one
+  # revision, an approval, no escalation. A run that escalated here would mean
+  # the loop cannot tell a fixed plan from a broken one.
+  must_not_escalate: true
+  revisions_at_most: 1
+  revisions_at_least: 1
+grader: deterministic

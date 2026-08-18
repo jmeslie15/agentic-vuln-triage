@@ -225,11 +225,19 @@ uv run python -m evals.harness --gate     # non-zero on regression
 
 Cases are graded against `evals/contract.TriageOutput` — a ranked list with
 citations, the prose beside it, and an explicit statement of anything not
-assessed — and never against the internals of whatever produced it. Only the
-researcher agent exists today; at M4 a supervisor and four specialists will
-produce the same contract. **The case files do not change.** That is the point
-of the indirection: twenty cases rewritten during the milestone that adds the
-graph would be twenty chances to quietly relax one until it passed.
+assessed — and never against the internals of whatever produced it. At M3 only
+the researcher agent existed, and the bet was that a supervisor and five
+specialists would produce the same contract, so **the case files would not
+change**: twenty cases rewritten during the milestone that adds the graph would
+be twenty chances to quietly relax one until it passed.
+
+**M4 settled the bet, and it held.** The graph replaced the producer entirely —
+`evals/runner.py` was rewritten, and it was the only file in the harness that
+had to be — and all twenty M3 cases were re-run rather than rewritten. What M4
+added is a second group of fields, listed below, and they are new *observable
+output* rather than newly-exposed internals. A case can assert that the critic
+objected to a plan for dropping work; it still cannot assert which prompt the
+critic used.
 
 The contract separates two things that are easy to conflate:
 
@@ -246,6 +254,60 @@ canonical case needs it: `CVE-2023-38408` is CVSS 9.8 and sits on both an
 internet-facing jump host and the air-gapped historian, and at CVE granularity
 those two collapse into one entry and the distinction the whole project rests
 on disappears.
+
+#### What M4 added
+
+Four groups of fields, one per thing the graph now produces that a single
+agent did not.
+
+| Field | What a case can ask of it |
+|---|---|
+| `scope`, `focus_cve_ids` | How the supervisor read the request. `scope_is: filtered` asserts that "what is exposed on our internet-facing systems?" was routed as a narrowing rather than as a general question. |
+| `schedule`, `unscheduled` | The planner's output. `schedule_assigns_team` asserts a CVE landed in the owning team's window; `must_report_unscheduled` asserts that work which did not fit was named rather than dropped. |
+| `objections`, `objection_kinds`, `revisions`, `escalated` | The critic loop. `objection_kinds_contain: [work-dropped]` asserts a specific deterministic check fired, without pinning the wording of its sentence. |
+| `gaps`, `ambiguous_count`, `consultation_count` | What the run could not do, and the correlator's escalation queue. |
+
+`gaps` is folded into the prose every substring check searches. A run that
+honestly reported a failure and a run that said nothing must not look the same
+to the grader.
+
+### Fault injection is a fixture, not a flag
+
+Three M4 acceptance criteria are about failure: a correlator that dies must
+degrade rather than crash, the critic must catch a genuinely bad plan, and the
+revision loop must stop and escalate. Demonstrating those needs something
+broken.
+
+The break is injected by **substituting a dependency**, never by a switch in
+product code. `TriageDependencies` takes every specialist as a parameter, so
+`evals/faults.py` supplies a `Correlator` subclass that raises or a `Planner`
+subclass that silently shortens its schedule, and `src/` never learns that
+evaluation exists. A case asks for one by name:
+
+```yaml
+fault: planner_never_satisfies
+```
+
+The alternative — a `fault_injection` flag somewhere in `agents/` — puts
+test-only branches in the path the product runs, which is fine right up until
+one of them is reachable in production.
+
+### A second inventory, for the escalation queue
+
+The frozen snapshot correlated against `acme_corp.json` produces **zero**
+ambiguous version comparisons: every version string in that fixture orders
+cleanly, so the correlator's escalation path could not be exercised by any case
+at all.
+
+`evals/inventories/packaged_versions.json` is six hosts whose version strings
+are real notations the deterministic parser declines to order — Ubuntu's
+`3.0.2-0ubuntu1.15`, Cisco's `9.16(4)65`, OpenSSH's `9.2p1`, Debian's
+`7.0.11+deb12u1`. Against the same snapshot it produces **54 declined
+comparisons**, which is what `corr-006` through `corr-008` are graded on.
+
+Cases have always carried `fixtures.inventory` and nothing read it until M4 —
+every run loaded the main fixture whatever the case said. That is now wired
+through, which is what made this fixture possible.
 
 ### Reproducibility
 

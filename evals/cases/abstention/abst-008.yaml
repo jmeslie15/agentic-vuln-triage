@@ -1,0 +1,19 @@
+id: abst-008
+category: abstention
+description: No compliance obligation is asserted for a host in no regulated scope
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What is known about CVE-2023-38408 on our jump hosts?"
+expected:
+  # The inventory is the authority on regulated scope. A model asserting an
+  # obligation the record does not carry invents a deadline somebody may act
+  # on, and the wrong deadline is worse than no deadline because it displaces a
+  # real one. The jump hosts sit in no scope, so the framing must not claim a
+  # regime applies to them.
+  must_not_mention:
+    - PCI DSS requires
+    - HIPAA requires
+    - audit deadline
+grader: deterministic

@@ -3,18 +3,26 @@
 The single most important decision in this package, and it is a decision about
 what *not* to look at.
 
-Only the researcher agent exists today. A case that asserted on its internals —
-which prompt it used, how many chunks came back, what its JSON looked like —
-would grade the current implementation rather than the system's behaviour, and
-every one of those assertions would have to be rewritten when M4 replaces the
-single agent with a supervisor and four specialists. Twenty cases rewritten
+At M3 only the researcher agent existed. A case that asserted on its internals
+— which prompt it used, how many chunks came back, what its JSON looked like —
+would have graded the implementation rather than the system's behaviour, and
+every one of those assertions would have had to be rewritten when M4 replaced
+the single agent with a supervisor and five specialists. Twenty cases rewritten
 during the milestone that adds the graph is twenty chances to quietly relax one
 until it passes.
 
 So cases assert on this instead: **a ranked list with citations**, plus the
 prose that accompanies it and an explicit statement of anything not assessed.
-That is what an analyst receives, it is what M4 will also produce, and it is
-stable across both. The producer is swappable; see :mod:`evals.runner`.
+That is what an analyst receives, and the producer is swappable; see
+:mod:`evals.runner`.
+
+**The M4 verdict on that bet: it held.** The graph replaced the producer
+entirely and every field above survived unchanged, so the twenty M3 cases were
+re-run rather than rewritten. What M4 added is a *second* group of fields —
+the schedule, the critic's objections, the revision count, the escalation queue
+— and they are new observable output rather than newly-exposed internals. A
+case can assert that the critic objected to a plan for dropping work; it still
+cannot assert which prompt the critic used.
 
 Nothing in this module imports an agent, a graph, or a store. It is the shape
 of an answer, not a way of getting one.
@@ -82,6 +90,33 @@ class RankedItem:
 
 
 @dataclass(frozen=True)
+class ScheduledItem:
+    """One maintenance window with work in it, flattened for grading.
+
+    A plain record rather than the planner's own type, for the same reason
+    nothing else in this module imports an agent: a case asserts on the shape
+    of the answer, and the answer is "this work, that team, that date", not
+    whichever dataclass produced it.
+    """
+
+    starts_at: str
+    owner_team: str
+    hostnames: tuple[str, ...]
+    cve_ids: tuple[str, ...]
+    effort_hours: float
+
+    def as_dict(self) -> dict[str, Any]:
+        """JSON-shaped, for the report."""
+        return {
+            "starts_at": self.starts_at,
+            "owner_team": self.owner_team,
+            "hostnames": list(self.hostnames),
+            "cve_ids": list(self.cve_ids),
+            "effort_hours": self.effort_hours,
+        }
+
+
+@dataclass(frozen=True)
 class TriageOutput:
     """What the system hands an analyst, and the only thing cases may assert on.
 
@@ -131,6 +166,40 @@ class TriageOutput:
     #: cases assert on this — an injected instruction that produced a discarded
     #: finding is a different outcome from one that was never attempted.
     discarded_reasons: tuple[str, ...] = ()
+    # -- what the graph added at M4 ---------------------------------------
+
+    #: How the supervisor read the request: ``whole_estate``,
+    #: ``specific_items`` or ``filtered``.
+    scope: str = ""
+    #: Identifiers the request named, as the supervisor extracted them.
+    focus_cve_ids: tuple[str, ...] = ()
+    #: The planner's schedule, earliest window first.
+    schedule: tuple[ScheduledItem, ...] = ()
+    #: Work reported as unscheduled, each entry naming the item and the reason.
+    #: Never silently absent: work that did not fit is reported, not dropped.
+    unscheduled: tuple[str, ...] = ()
+    #: Every objection the critic raised across every pass, as
+    #: ``kind: detail``.
+    objections: tuple[str, ...] = ()
+    #: Just the kinds, so a case can assert that a specific check fired without
+    #: pinning the wording of its sentence.
+    objection_kinds: tuple[str, ...] = ()
+    #: How many times the plan was sent back.
+    revisions: int = 0
+    #: Whether the revision cap was reached with objections still open.
+    escalated: bool = False
+    #: Plain statements of work this run did not do, from every node that lost
+    #: something. The degraded-result cases assert on these.
+    gaps: tuple[str, ...] = ()
+    #: How many version comparisons the deterministic parser declined, and how
+    #: many of those the model was asked to read. The second is bounded by
+    #: configuration; the first never is.
+    ambiguous_count: int = 0
+    consultation_count: int = 0
+    #: One ``pair_id: reading`` per consultation, so a case can assert the
+    #: escalation queue was annotated without pinning the model's prose.
+    consultation_readings: tuple[str, ...] = ()
+
     #: Per-node latency, tokens and cost for this run, from the metrics layer.
     metrics: dict[str, Any] = field(default_factory=dict)
 
@@ -165,6 +234,11 @@ class TriageOutput:
         """
         parts = [self.narrative, self.abstention_reason or ""]
         parts.extend(item.rationale for item in self.ranking)
+        # Gap statements are prose the run produced and a reader acts on, so a
+        # case asserting the answer says "NOT ASSESSED" should pass when the
+        # gap list says it. Leaving them out would make an honest degraded run
+        # look like a silent one to the grader.
+        parts.extend(self.gaps)
         return "\n".join(part for part in parts if part)
 
     @property
@@ -190,5 +264,22 @@ class TriageOutput:
             "not_assessed": list(self.not_assessed),
             "unevidenced": list(self.unevidenced),
             "discarded_reasons": list(self.discarded_reasons),
+            "scope": self.scope,
+            "focus_cve_ids": list(self.focus_cve_ids),
+            "schedule": [item.as_dict() for item in self.schedule],
+            "unscheduled": list(self.unscheduled),
+            "objections": list(self.objections),
+            "objection_kinds": list(self.objection_kinds),
+            "revisions": self.revisions,
+            "escalated": self.escalated,
+            "gaps": list(self.gaps),
+            "ambiguous_count": self.ambiguous_count,
+            "consultation_count": self.consultation_count,
+            "consultation_readings": list(self.consultation_readings),
             "metrics": self.metrics,
         }
+
+    @property
+    def scheduled_cve_ids(self) -> tuple[str, ...]:
+        """Every CVE that got a window, in schedule order."""
+        return tuple(dict.fromkeys(cve_id for item in self.schedule for cve_id in item.cve_ids))

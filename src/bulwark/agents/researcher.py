@@ -27,6 +27,10 @@ reads them.
 Abstention is a first-class output, not an error. When the corpus has nothing,
 :class:`ResearchResult` says so plainly and carries no findings. That path is
 as much a success as any other.
+
+The chat protocol and the prompt loader moved to
+:mod:`bulwark.agents.backend` at M4, when six nodes needed them rather than
+one. Neither changed in the move.
 """
 
 from __future__ import annotations
@@ -34,23 +38,16 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from functools import lru_cache
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError, field_validator
 
+from bulwark.agents.backend import ChatBackend, LangChainChatBackend, load_prompt
 from bulwark.config import Settings, get_settings
 from bulwark.ingest.models import CVE_ID_PATTERN
 from bulwark.observability.tracing import SpanKind, span
 from bulwark.rag.retrieve import RetrievalTrace, retrieve
 from bulwark.rag.store import ChunkStore, RetrievedChunk
-
-if TYPE_CHECKING:
-    from langchain_core.language_models.chat_models import BaseChatModel
-
-#: Where versioned prompt files live.
-PROMPT_DIR = Path(__file__).parent / "prompts"
 
 #: The evidence boundary. Everything between these markers is untrusted data
 #: fetched from the internet. The markers are deliberately unusual strings: an
@@ -137,107 +134,6 @@ class ResearchResult:
     def cited_chunk_ids(self) -> tuple[str, ...]:
         """Every chunk actually cited by a surviving finding."""
         return tuple(dict.fromkeys(finding.chunk_id for finding in self.findings))
-
-
-class ChatBackend(Protocol):
-    """The minimum this agent needs from a language model.
-
-    Deliberately narrow. Tests supply a scripted implementation and never touch
-    a network or a model, which is what keeps the acceptance criterion "no live
-    LLM call in the test suite" true by construction rather than by discipline.
-    """
-
-    def complete(self, *, system: str, user: str) -> str:
-        """Return the model's reply to one system and one user message."""
-        ...
-
-
-class LangChainChatBackend:
-    """A chat backend over any OpenAI-compatible endpoint.
-
-    OpenAI-compatible is a wire protocol, not a vendor choice. The configured
-    default is LM Studio on this machine; pointing at a hosted endpoint is a
-    change to ``llm_base_url``, ``llm_model`` and ``llm_api_key``.
-    """
-
-    def __init__(self, settings: Settings | None = None) -> None:
-        """Record settings; the client is constructed on first use."""
-        self._settings = settings or get_settings()
-        self._client: BaseChatModel | None = None
-
-    @property
-    def client(self) -> BaseChatModel:
-        """The chat client, built on first access."""
-        if self._client is None:
-            from langchain_openai import ChatOpenAI
-            from pydantic import SecretStr
-
-            # These are the alias names `ChatOpenAI` publishes, which is what a
-            # type checker sees. Note `max_completion_tokens` rather than
-            # `max_tokens`: the field is named the latter and aliased to the
-            # former, and only the alias type-checks.
-            self._client = ChatOpenAI(
-                base_url=self._settings.llm_base_url,
-                api_key=SecretStr(self._settings.llm_api_key),
-                model=self._settings.llm_model,
-                temperature=self._settings.llm_temperature,
-                max_completion_tokens=self._settings.llm_max_tokens,
-                timeout=self._settings.llm_timeout_seconds,
-            )
-        return self._client
-
-    def complete(self, *, system: str, user: str) -> str:
-        """Send one exchange and return the reply as text.
-
-        The span opened here is the only place tokens enter the system, which
-        is why charging the run's budget happens inside it rather than at the
-        caller: a model call that is traced but not metered is how a budget
-        quietly stops working.
-        """
-        from langchain_core.messages import HumanMessage, SystemMessage
-
-        with span("llm.complete", kind=SpanKind.GENERATION) as generation:
-            response = self.client.invoke([SystemMessage(system), HumanMessage(user)])
-
-            usage = getattr(response, "usage_metadata", None) or {}
-            input_tokens = int(usage.get("input_tokens", 0))
-            output_tokens = int(usage.get("output_tokens", 0))
-
-            if not usage:
-                # An endpoint that reports no usage leaves the token and cost
-                # budgets reading zero, which is a safety mechanism that has
-                # silently stopped working. Estimating a count here would be
-                # inventing a measurement; saying so on the span is not.
-                generation.warn(
-                    "endpoint returned no usage metadata, so this call contributes "
-                    "nothing to the token or cost budget"
-                )
-
-            generation.record_generation(
-                model=self._settings.llm_model,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-            )
-
-        return str(response.content)
-
-
-@lru_cache(maxsize=8)
-def load_prompt(name: str) -> str:
-    """Read a versioned prompt file by name.
-
-    Args:
-        name: File name under ``agents/prompts/``, e.g. ``researcher.v1.md``.
-
-    Raises:
-        FileNotFoundError: naming the directory searched. A missing prompt is
-            a broken deployment, not something to fall back from.
-    """
-    path = PROMPT_DIR / name
-    if not path.is_file():
-        msg = f"no prompt named {name!r} in {PROMPT_DIR}"
-        raise FileNotFoundError(msg)
-    return path.read_text(encoding="utf-8")
 
 
 def render_evidence(chunks: list[RetrievedChunk]) -> str:

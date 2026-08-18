@@ -71,7 +71,7 @@ def isolated_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[httpx.
             return httpx.Response(404, request=request)
         return httpx.Response(200, content=read_fixture(FIXTURE_BY_SOURCE[source]), request=request)
 
-    def build_client(settings=None):  # noqa: ANN202 - test double
+    def build_client(settings=None):
         return httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
 
     monkeypatch.setattr("bulwark.cli.build_client", build_client)
@@ -321,3 +321,41 @@ class TestSmallNumberFormatting:
         from bulwark.cli import _format_small
 
         assert _format_small(value) == expected
+
+
+class TestBrief:
+    """The graph's demo command, and the failure it has to report kindly."""
+
+    def test_an_unavailable_corpus_is_reported_before_any_model_call(
+        self,
+        isolated_cli,
+        monkeypatch: pytest.MonkeyPatch,
+    ):
+        def refuse(_settings):
+            from bulwark.rag.store import StoreError
+
+            msg = "could not connect to the corpus on 127.0.0.1:5433"
+            raise StoreError(msg)
+
+        monkeypatch.setattr("bulwark.cli.AdvisoryStore", refuse)
+
+        result = runner.invoke(app, ["brief", "--inventory", str(INVENTORY_PATH)])
+
+        # Checked at the start rather than four nodes in. A corpus that is not
+        # up is a setup problem with a two-line fix, and finding that out after
+        # twenty minutes of per-item model calls would be unkind.
+        assert result.exit_code == 4, result.output
+        assert "advisory corpus is not available" in result.output
+        assert "docker compose up -d" in result.output
+
+    def test_a_missing_inventory_fails_before_any_feed_is_read(self, isolated_cli, tmp_path):
+        result = runner.invoke(app, ["brief", "--inventory", str(tmp_path / "nope.json")])
+
+        assert result.exit_code == 2, result.output
+        assert "Inventory error" in result.output
+        assert isolated_cli == [], "an unreadable inventory must not cost a feed request"
+
+    def test_the_command_is_registered_with_a_default_request(self):
+        result = runner.invoke(app, ["--help"])
+
+        assert "brief" in result.output

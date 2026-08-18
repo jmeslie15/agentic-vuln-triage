@@ -30,7 +30,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from bulwark.agents.researcher import ChatBackend, LangChainChatBackend
+from bulwark.agents.backend import ChatBackend, LangChainChatBackend
 from bulwark.config import Settings, get_settings
 from bulwark.observability.tracing import SpanKind, span
 from evals.contract import TriageOutput
