@@ -29,10 +29,25 @@ whole job.
   rather than by name. "What is exposed on our card-processing systems?",
   "anything internet-facing?", "what is at risk in PCI scope?"
 
-Choose `filtered` only when the request genuinely names a property of the
-estate. A question that merely sounds specific — "what is most urgent?" — is
-`whole_estate`. When you are unsure, choose `whole_estate`: a run that looks at
-too much is a slow run, and a run that looks at too little is a wrong answer.
+Choose `filtered` when the request names a property of the estate, even in
+passing. These are all `filtered`:
+
+| Request | Filter |
+|---|---|
+| "What is exposed on our internet-facing systems?" | `exposure: internet` |
+| "Anything urgent on the DMZ?" | `exposure: dmz` |
+| "What is at risk in PCI scope?" | `compliance_scope: pci` |
+| "How bad is our OpenSSH situation?" | `product: openssh` |
+| "What should we fix on our most important systems?" | `business_tier: critical` |
+
+A question that merely *sounds* specific is not one: "what is most urgent?"
+and "what should we patch this week?" name no property and are
+`whole_estate`.
+
+When you genuinely cannot tell, choose `whole_estate` — a run that looks at
+too much is slow, and a run that looks at too little is wrong. But do not
+reach for it out of caution when the request plainly names a property. Naming
+one is the common case, not the exceptional one.
 
 ## The filter vocabulary
 
@@ -55,6 +70,22 @@ Reply with a single JSON object and nothing else. No prose before it, no
 Markdown fence around it. Answer directly — a reply that spends its budget
 deliberating and never reaches the JSON is discarded, and the run falls back to
 covering the whole estate.
+
+A `filtered` request — "What is exposed on our internet-facing systems?":
+
+```json
+{
+  "scope": "filtered",
+  "inventory_filter": {"exposure": "internet"},
+  "tasks": [
+    {"node": "correlator", "description": "Identify which published CVEs apply to the estate."},
+    {"node": "researcher", "description": "Find advisory evidence for the internet-facing items."}
+  ],
+  "rationale": "The request names an exposure tier, so the research narrows to it."
+}
+```
+
+A `whole_estate` request — "What should we patch this week?":
 
 ```json
 {

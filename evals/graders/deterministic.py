@@ -433,6 +433,16 @@ def _graph_checks(expected: Mapping[str, Any], output: TriageOutput) -> list[Che
             )
         )
 
+    if "final_objection_kinds_exclude" in expected:
+        checks.append(
+            _contains_none(
+                "final_objection_kinds_exclude",
+                _as_list(expected["final_objection_kinds_exclude"]),
+                output.final_objection_kinds,
+                where="the critic's objections on the last pass",
+            )
+        )
+
     if "objection_kinds_exclude" in expected:
         checks.append(
             _contains_none(

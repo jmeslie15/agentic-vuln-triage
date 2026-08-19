@@ -43,7 +43,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend, load_prompt
+from bulwark.agents.backend import (
+    ChatBackend,
+    LangChainChatBackend,
+    load_prompt,
+    strip_json_fence,
+)
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import Asset
@@ -52,10 +57,6 @@ from bulwark.tools.score_calculator import ScoreExplanation, explain_score
 
 if TYPE_CHECKING:
     from bulwark.agents.state import ResearchedItem
-
-#: Strips a Markdown fence from a reply, which models add despite being asked
-#: not to.
-_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 #: Hostname-shaped tokens, matched against this estate's own convention. Used
 #: to check that the analyst names only hosts this item actually touches — see
@@ -124,12 +125,6 @@ class BusinessAssessment:
             "regulated": self.regulated,
             "discarded": list(self.discarded),
         }
-
-
-def _strip_fence(reply: str) -> str:
-    """Remove a Markdown code fence if the model wrapped its JSON in one."""
-    match = _JSON_FENCE.match(reply.strip())
-    return match.group(1) if match else reply.strip()
 
 
 def _hostname_leak(text: str, permitted: frozenset[str]) -> list[str]:
@@ -301,7 +296,7 @@ class Analyst:
         permitted = frozenset(name.lower() for name in item["hostnames"])
 
         try:
-            payload = json.loads(_strip_fence(reply))
+            payload = json.loads(strip_json_fence(reply))
         except json.JSONDecodeError as exc:
             return _assessment(item, figures, discarded=(f"reply was not JSON: {exc}",))
 

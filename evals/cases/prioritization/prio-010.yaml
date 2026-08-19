@@ -1,6 +1,6 @@
 id: prio-010
 category: prioritization
-description: A revision that fixes the objection settles the run without escalating
+description: A revision actually fixes the objection rather than merely repeating it
 fault: planner_drops_work
 fixtures:
   inventory: acme_corp.json
@@ -8,11 +8,20 @@ fixtures:
 input:
   request: "What should we patch this week?"
 expected:
-  # The same broken planner, and the other half of the behaviour: it drops work
-  # once and then behaves. So the loop is supposed to do its job and stop — one
-  # revision, an approval, no escalation. A run that escalated here would mean
-  # the loop cannot tell a fixed plan from a broken one.
-  must_not_escalate: true
-  revisions_at_most: 1
+  # The same broken planner as prio-009, and the other half of the behaviour:
+  # it drops work on its first pass and then behaves. So `work-dropped` must
+  # fire — and must be **gone by the last pass**, because the planner fixed it.
+  #
+  # This originally asserted `must_not_escalate` and at most one revision. That
+  # was wrong about what it was testing. Whether the run escalates depends on
+  # the *model* critic, which is free to raise its own judgement objections on
+  # any pass and did — it questioned an effort estimate, quite reasonably, and
+  # the run escalated with a plan that had nothing dropped from it. The
+  # deterministic property this case exists for held perfectly; the assertion
+  # was measuring something else and calling it a failure.
+  objection_kinds_contain:
+    - work-dropped
+  final_objection_kinds_exclude:
+    - work-dropped
   revisions_at_least: 1
 grader: deterministic

@@ -38,7 +38,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend, load_prompt
+from bulwark.agents.backend import (
+    ChatBackend,
+    LangChainChatBackend,
+    load_prompt,
+    strip_json_fence,
+)
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import BusinessTier, ExposureTier
@@ -71,10 +76,6 @@ _CVE_IN_TEXT = re.compile(r"CVE-\d{4}-\d{4,}", re.IGNORECASE)
 #: lower-case, hyphenated, at least two segments — rather than anything that
 #: could be a word, so that "our web servers" does not become a hostname.
 _HOSTNAME_IN_TEXT = re.compile(r"\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b")
-
-#: Strips a Markdown fence from a reply, which models add despite being asked
-#: not to. Removing a wrapper is not repairing content.
-_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -197,12 +198,6 @@ def named_hostnames(request: str, known: frozenset[str]) -> tuple[str, ...]:
             if match.group(0) in known
         )
     )
-
-
-def _strip_fence(reply: str) -> str:
-    """Remove a Markdown code fence if the model wrapped its JSON in one."""
-    match = _JSON_FENCE.match(reply.strip())
-    return match.group(1) if match else reply.strip()
 
 
 def _validated_filter(raw: object) -> tuple[InventoryFilter | None, list[str]]:
@@ -362,7 +357,7 @@ class Supervisor:
         repair the researcher's parser refuses for the same reason.
         """
         try:
-            payload = json.loads(_strip_fence(reply))
+            payload = json.loads(strip_json_fence(reply))
         except json.JSONDecodeError as exc:
             return TaskList(
                 scope="specific_items" if focus_cves or focus_hosts else "whole_estate",

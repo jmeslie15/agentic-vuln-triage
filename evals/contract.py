@@ -182,8 +182,14 @@ class TriageOutput:
     #: ``kind: detail``.
     objections: tuple[str, ...] = ()
     #: Just the kinds, so a case can assert that a specific check fired without
-    #: pinning the wording of its sentence.
+    #: pinning the wording of its sentence. The union across every pass.
     objection_kinds: tuple[str, ...] = ()
+    #: The kinds still standing on the **last** pass, which is a different
+    #: question and usually the more interesting one. "The critic objected at
+    #: some point" and "the critic was still objecting when the run ended" are
+    #: the difference between a revision that worked and one that did not, and
+    #: a union over every pass cannot tell them apart.
+    final_objection_kinds: tuple[str, ...] = ()
     #: How many times the plan was sent back.
     revisions: int = 0
     #: Whether the revision cap was reached with objections still open.
@@ -270,6 +276,7 @@ class TriageOutput:
             "unscheduled": list(self.unscheduled),
             "objections": list(self.objections),
             "objection_kinds": list(self.objection_kinds),
+            "final_objection_kinds": list(self.final_objection_kinds),
             "revisions": self.revisions,
             "escalated": self.escalated,
             "gaps": list(self.gaps),

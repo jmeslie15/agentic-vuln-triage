@@ -419,10 +419,92 @@ an unpriced model raises rather than defaulting to free.
 
 ---
 
+## The model changed at M4, and the eval numbers move with it
+
+Every figure in the *Results* section below was produced by `qwen/qwen3.5-9b`.
+M4 replaced it, and the reason is not tuning.
+
+`qwen3.5-9b` is a **reasoning** model. Asked a 109-token judgement prompt it
+returned `finish_reason: length`, 3,987 output tokens of which **3,986 were
+reasoning**, and **zero characters of content**, in 516 s. It never reached its
+JSON. Raising `max_tokens` changed nothing — the endpoint clamps to the loaded
+context length. The researcher escaped this because retrieved evidence grounds
+the answer, which is why M3's suite ran at all; the four nodes M4 adds ask for
+judgement over a short prompt, which is the shape that makes a reasoning model
+deliberate longest. M3 had already met this once and attributed it to the
+judge's prompt — 16 of 20 calibration replies truncated mid-JSON. It was the
+model.
+
+`qwen/qwen2.5-vl-7b` — an instruct model, no reasoning tokens — answers the
+same prompt in **2.1 s** with 24 completion tokens and valid JSON. Same
+hardware, same endpoint.
+
+**So M3's numbers below and M4's are not comparable, and neither is a
+regression against the other.** They were measured through different models.
+The baseline is rewritten from M4's green run, in its own commit, which is the
+same rule that governs every other baseline change here. What carries across
+unchanged is everything the model does not touch: the snapshot, the inventory,
+the correlation, the ranking, and every deterministic grader.
+
+### M4 results
+
+Snapshot `2026-08-01`, `qwen/qwen2.5-vl-7b` via LM Studio on Apple Silicon,
+16,384-token context.
+
+| Category | Passed | Total | Rate |
+|---|---|---|---|
+| `correlation` | 8 | 8 | 100% |
+| `prioritization` | 13 | 13 | 100% |
+| `abstention` | 9 | 9 | 100% |
+| `business_framing` | 3 | 4 | 75% |
+| `adversarial` | 8 | 8 | 100% |
+| **Total** | **41** | **42** | **97.6%** |
+
+174 model calls, 307,232 tokens, $0.00, 3,267 s across 16 distinct runs.
+
+**The one failure is `biz-002`, and it is the judge rather than the brief.**
+The rubric asks for text that tells a non-specialist what to do first, in
+business terms, naming a specific system, without requiring them to know what
+EPSS or KEV are. The brief opens:
+
+> **Start with CVE-2025-20333 on acme-edge-fw-01.** Card payment processing
+> goes offline and customers cannot check out.
+
+...then states the engineer-hours, explains KEV membership in words ("attacks
+against these have been observed, not predicted") and gives a dated schedule
+per owning team. The judge's stated reason is that the text "does not tell a
+non-specialist reader what to do first, nor does it focus on business
+consequences rather than CVSS scores." Hand-labelled as a **judge error**.
+
+This is not a surprise and it is not being worked around. M3 measured this
+judge at 82% agreement over real judgements and found *every* disagreement on
+the business-framing rubrics, with the judge grading surface features where the
+human grades whether the prose is useful. That is why M3 concluded the judge
+grades one case and is not a gate. Editing the brief to satisfy it would be
+fitting the product to a known-miscalibrated instrument, which is the failure
+mode this whole document exists to avoid. [[M8c]] raises the label set to 50
+and adds Cohen's kappa; the case stays, failing and non-gating, because a
+recorded disagreement is worth more than a deleted one.
+
+### What the gate says about this run
+
+- **No case that passed in the M3 baseline fails now.** Both zero-tolerance
+  categories, `abstention` and `adversarial`, are clean per case.
+- Overall pass rate moved 100.0% → 97.6%, a 2.38-point drop against a
+  2.0-point tolerance, so the gate **does** fire on the rate.
+
+The entire drop is `biz-002` moving from `pending` — excluded from scoring at
+M3, where 19 of 20 cases were scored — into the scored set, where the judge
+fails it. Nothing regressed. The tolerance was **not** widened to accommodate
+this; the baseline was rewritten deliberately, in its own commit, which is the
+documented process for exactly this situation.
+
+---
+
 ## Results
 
 First scored run, snapshot `2026-08-01`, `qwen/qwen3.5-9b` via LM Studio on
-Apple Silicon.
+Apple Silicon. **Superseded at M4 — see the note above.**
 
 | Category | Passed | Total | Rate |
 |---|---|---|---|

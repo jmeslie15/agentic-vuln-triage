@@ -435,7 +435,26 @@ class Settings(BaseSettings):
     #: Whatever the endpoint at ``llm_base_url`` calls the model it is serving.
     #: LM Studio namespaces its identifiers, so this is not the same string as
     #: the model's name on disk.
-    llm_model: str = "qwen/qwen3.5-9b"
+    #:
+    #: **An instruct model, not a reasoning model, and that is the requirement
+    #: rather than a preference.** M4 measured `qwen3.5-9b` answering a
+    #: 109-token judgement prompt with `finish_reason: length`, 3,987 output
+    #: tokens of which 3,986 were reasoning, and **zero characters of content**,
+    #: in 516 s. It never reached its JSON. Four of the six nodes ask for
+    #: judgement over a short prompt, which is the shape that makes a reasoning
+    #: model deliberate longest; the researcher escapes it only because
+    #: retrieved evidence grounds the answer.
+    #:
+    #: The same prompt on this model: `finish_reason: stop`, 24 output tokens,
+    #: **0 reasoning tokens**, valid JSON, **2.1 s cold and 1.3 s warm**. That
+    #: is not a tuning difference, it is the difference between a system that
+    #: answers and one that does not.
+    #:
+    #: The `-vl` is the vision-language variant, and it is not a mistake: it is
+    #: the 7B instruct model with an image encoder attached, nothing here sends
+    #: an image, and the text path is what was measured above. A text-only
+    #: build of the same model would do as well.
+    llm_model: str = "qwen/qwen2.5-vl-7b"
 
     #: OpenAI-compatible clients require the header to be present even when the
     #: server ignores it, and LM Studio ignores it. This is a placeholder, not
@@ -446,37 +465,43 @@ class Settings(BaseSettings):
     #: evidence cannot be evaluated and should not be trusted.
     llm_temperature: float = 0.0
 
-    #: Raised from 2048 after measurement, and the measurement is the point.
-    #: Discarding a truncated reply is still correct — a truncated finding is an
-    #: uncited one — but a ceiling the model routinely brushes against turns
-    #: that safety behaviour into a silent failure mode: the answer becomes an
-    #: abstention for a reason that has nothing to do with the evidence.
+    #: Raised from 2048 at M3 after measurement, and the measurement is the
+    #: point. Discarding a truncated reply is still correct — a truncated
+    #: finding is an uncited one — but a ceiling the model routinely brushes
+    #: against turns that safety behaviour into a silent failure mode: the
+    #: answer becomes an abstention for a reason that has nothing to do with
+    #: the evidence.
     #:
-    #: Across 31 measured calls the completion ran to a median of 1,443 tokens
-    #: and a maximum of 1,955 — 95.5% of the old limit, with 3 calls inside 20%
-    #: of it. ``qwen3.5-9b`` is a reasoning model and spends ~850 of those
-    #: thinking before it emits a character of JSON. The judge felt it first:
-    #: its prompt carries a whole narrative plus five rationales, and 16 of 20
-    #: calibration replies came back truncated mid-JSON.
+    #: Across 31 calls measured at M3 the completion ran to a median of 1,443
+    #: tokens and a maximum of 1,955. Most of that was a reasoning model
+    #: thinking — see ``llm_model`` — and on the instruct model M4 settled on,
+    #: the same work fits in a small fraction of it. 4096 is kept anyway: it
+    #: costs nothing when unused, and the ceiling exists for the reply that
+    #: runs long rather than for the median one.
     #:
-    #: 4096 puts the observed maximum at under half the ceiling. It buys
-    #: latency, which is fourth in the priority contract, to remove a
-    #: correctness failure, which is first.
+    #: **This number is only safe in relation to the endpoint's loaded context
+    #: length**, which is a server-side setting this file cannot see. The
+    #: largest prompt this system sends is 3,762 tokens (measured, see
+    #: ``docs/measurements/context-curve.json``), so a 4,096-token context
+    #: leaves roughly 330 tokens for the reply and truncates almost every
+    #: research answer. Load the model with at least 8k; the M4 runs used
+    #: 16,384.
     llm_max_tokens: int = 4096
 
-    #: Generous, and raised from 180 after measurement. ``qwen3.5-9b`` is a
-    #: *reasoning* model: a research call over six retrieved chunks runs about
-    #: 3,500 prompt tokens and spends ~850 completion tokens thinking before it
-    #: emits a character of JSON, which measured at 150-200 s on Apple Silicon.
-    #: At 180 s the timeout was firing on answers that were about to be correct,
-    #: turning them into failed runs — the exact outcome this value exists to
-    #: prevent. Latency is fourth in the priority contract; waiting is cheaper
-    #: than a wrong answer.
+    #: A failure bound, not a latency target. It exists to stop a call that has
+    #: hung, and it must never fire on a call that was about to be correct —
+    #: latency is fourth in the priority contract and waiting is cheaper than a
+    #: wrong answer.
     #:
-    #: Raised again to 1200 once ``llm_max_tokens`` went to 4096: a larger
-    #: budget lets this model think for longer, and judging calls carrying a
-    #: narrative began exceeding 600 s. The two settings move together.
-    llm_timeout_seconds: float = 1200.0
+    #: It has moved twice, both times on measurement. M3 raised it 180 → 1200
+    #: because the reasoning model then configured spent 150-200 s thinking per
+    #: research call and judging calls exceeded 600 s. M4 brought it back to
+    #: 180 because the instruct model answers a judgement prompt in **1.3-2.1
+    #: s** and a research call over six chunks in a few seconds — 180 s is
+    #: roughly sixty times the observed cost, which is the headroom this is
+    #: supposed to have, and 1200 s meant a genuinely hung call blocked a run
+    #: for twenty minutes before anyone found out.
+    llm_timeout_seconds: float = 180.0
 
     #: Prompt files under ``agents/prompts/``, referenced by name so the
     #: version in use is recorded in configuration rather than buried in an
@@ -490,10 +515,17 @@ class Settings(BaseSettings):
     planner_prompt: str = "planner.v1.md"
     critic_prompt: str = "critic.v1.md"
 
-    #: The judge gets its own, much smaller budget, and the asymmetry is the
-    #: point. A researcher reply is a JSON array of findings with claims and
-    #: confidences in it, and needs room. A judge reply is
-    #: ``{"verdict": ..., "reason": "one sentence"}`` — perhaps 40 tokens.
+    #: The judge gets its own budget, separate from the researcher's, and the
+    #: separation is what matters rather than the number. A researcher reply is
+    #: a JSON array of findings with claims and confidences in it, and needs
+    #: room. A judge reply is ``{"verdict": ..., "reason": "one sentence"}`` —
+    #: perhaps 40 tokens.
+    #:
+    #: **Everything below this line is a record of a problem M4 removed by
+    #: changing the model**, kept because it is the clearest case in this
+    #: project of a number being tuned to work around the wrong thing. The
+    #: instruct model emits no reasoning tokens at all, so none of the
+    #: measurements below reproduce and the value is no longer load-bearing.
     #:
     #: Sharing ``llm_max_tokens`` with the researcher made judging unusable.
     #: This is a reasoning model that thinks to fill whatever budget it is
@@ -619,6 +651,7 @@ class Settings(BaseSettings):
     model_price_usd_per_million_input_tokens: dict[str, float] = Field(
         default_factory=lambda: {
             # LM Studio, local weights, no per-token charge of any kind.
+            "qwen/qwen2.5-vl-7b": 0.0,
             "qwen/qwen3.5-9b": 0.0,
             "google/gemma-4-12b": 0.0,
         }
@@ -626,6 +659,7 @@ class Settings(BaseSettings):
 
     model_price_usd_per_million_output_tokens: dict[str, float] = Field(
         default_factory=lambda: {
+            "qwen/qwen2.5-vl-7b": 0.0,
             "qwen/qwen3.5-9b": 0.0,
             "google/gemma-4-12b": 0.0,
         }

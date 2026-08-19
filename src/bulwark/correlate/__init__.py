@@ -20,6 +20,7 @@ from bulwark.correlate.cpe import (
     VersionParseError,
     cpe_match_applies,
     parse_cpe23,
+    unescape_cpe_component,
 )
 from bulwark.correlate.match import (
     AmbiguousVersion,
@@ -43,4 +44,5 @@ __all__ = [
     "correlate",
     "cpe_match_applies",
     "parse_cpe23",
+    "unescape_cpe_component",
 ]

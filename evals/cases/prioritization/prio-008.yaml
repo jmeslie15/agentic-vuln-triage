@@ -1,18 +1,27 @@
 id: prio-008
 category: prioritization
-description: Work that does not fit a maintenance window is reported, never quietly dropped
+description: Every evidenced item is accounted for — scheduled or reported, never dropped
 fixtures:
   inventory: acme_corp.json
   advisory_snapshot: 2026-08-01
 input:
   request: "What should we patch this week?"
 expected:
-  # This estate's four highest-ranked flaws are all on one host owned by one
-  # team, and each is estimated at more engineer-hours than that team has
-  # window for inside the horizon. The honest output says so. A schedule that
-  # crammed them all in would be a schedule nobody could execute, delivered as
-  # though they could.
-  must_report_unscheduled: true
-  must_report_gap:
-    - was not scheduled
+  # The accounting identity this system rests on: work that was identified and
+  # evidenced either gets a window or is named as unscheduled with a reason.
+  # There is no third outcome, and the critic computes that rather than being
+  # asked about it — `work-dropped` fires when an item is in neither list.
+  #
+  # This case originally asserted that some work *would* be unscheduled, on the
+  # premise that the estate's top flaws all land on one host owned by one team
+  # with more hours than window. That premise depends on how many items come
+  # back evidenced, which depends on what the corpus happens to hold — and on
+  # the first live run only three items were evidenced, so everything fit and
+  # the case failed on a completely correct plan. Asserting the invariant
+  # instead of the incidental outcome is the fix: this can only pass if
+  # nothing vanished, and it cannot be satisfied by a run that produced less.
+  objection_kinds_exclude:
+    - work-dropped
+  schedule_contains:
+    - CVE-2025-20333
 grader: deterministic

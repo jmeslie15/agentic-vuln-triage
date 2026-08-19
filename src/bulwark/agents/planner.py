@@ -37,13 +37,17 @@ window" is a real and expensive finding rather than a missing value.
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend, load_prompt
+from bulwark.agents.backend import (
+    ChatBackend,
+    LangChainChatBackend,
+    load_prompt,
+    strip_json_fence,
+)
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import UNSCHEDULED, Asset
@@ -52,10 +56,6 @@ from bulwark.scoring.effort import estimate_effort
 
 if TYPE_CHECKING:
     from bulwark.agents.state import ResearchedItem
-
-#: Strips a Markdown fence from a reply, which models add despite being asked
-#: not to.
-_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 #: The five cron fields, with the range each one may take. ``day_of_week`` runs
 #: 0-6 with 0 as Sunday, which is the convention the inventory fixture writes
@@ -314,12 +314,6 @@ class RemediationPlan:
             "discarded": list(self.discarded),
             "effort_hours": round(self.effort_hours, 2),
         }
-
-
-def _strip_fence(reply: str) -> str:
-    """Remove a Markdown code fence if the model wrapped its JSON in one."""
-    match = _JSON_FENCE.match(reply.strip())
-    return match.group(1) if match else reply.strip()
 
 
 def build_work_items(
@@ -625,7 +619,7 @@ class Planner:
         )
 
         try:
-            payload = json.loads(_strip_fence(reply))
+            payload = json.loads(strip_json_fence(reply))
         except json.JSONDecodeError as exc:
             return list(known), default_rationale, [f"sequencing reply was not JSON: {exc}"]
 

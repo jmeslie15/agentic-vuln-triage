@@ -68,6 +68,7 @@ EXPECTATIONS = frozenset(
         "must_report_unscheduled",
         "objection_kinds_contain",
         "objection_kinds_exclude",
+        "final_objection_kinds_exclude",
         "must_escalate",
         "must_not_escalate",
         "revisions_at_most",

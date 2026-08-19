@@ -189,10 +189,10 @@ def _ambiguous() -> AmbiguousVersion:
     return AmbiguousVersion(
         hostname="acme-edge-fw-02",
         service_name="Cisco ASA Software",
-        installed_version="9.16(4)65",
+        installed_version=r"9.16\(4\)65",
         cve_id="CVE-2020-3580",
         cpe_criteria="cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
-        offending_version="9.16(4)65",
+        offending_version=r"9.16\(4\)65",
         reason="not dot-separated numerics with an optional trailing revision",
     )
 
@@ -212,8 +212,10 @@ def test_a_refused_consultation_still_carries_the_parser_refusal(graph_settings)
     consultation = correlator._consult(_ambiguous())
 
     # The log measures how hard these strings are. A refused reply that lost
-    # the original refusal would understate exactly that.
-    assert consultation.offending_version == "9.16(4)65"
+    # the original refusal would understate exactly that. Note this is the
+    # *published* form, escaping and all: the model is shown the unescaped
+    # version, and the queue records what NVD actually published.
+    assert consultation.offending_version == r"9.16\(4\)65"
     assert consultation.parser_reason.startswith("not dot-separated")
     assert consultation.accepted is False
 
@@ -624,3 +626,106 @@ def test_the_rendered_figures_name_every_factor():
     for expected in ("CVSS 6.1", "EPSS", "known exploited", "internet", "critical", "3.0"):
         assert expected in rendered
     assert "not a probability" in rendered
+
+
+# ---------------------------------------------------------------------------
+# CPE escaping in the consultation question
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("published", "written"),
+    [
+        (r"8.2\(2\)", "8.2(2)"),
+        (r"8.0\(5\)", "8.0(5)"),
+        (r"dna_spaces\:_connector", "dna_spaces:_connector"),
+        ("7.2(1)", "7.2(1)"),
+        ("9.12.4", "9.12.4"),
+        ("\\", "\\"),
+    ],
+)
+def test_cpe_escaping_is_removed_for_display(published, written):
+    from bulwark.correlate.cpe import unescape_cpe_component
+
+    assert unescape_cpe_component(published) == written
+
+
+def test_the_consultation_question_shows_the_version_the_vendor_wrote():
+    from bulwark.agents.correlator import _consultation_question
+
+    question = _consultation_question(_ambiguous())
+
+    # Measured, not guessed: handing the model the CPE-escaped form produced a
+    # reply containing "9.16\(4\)65", which is not valid JSON, and 14 of 25
+    # consultations on the first live run failed for exactly that reason.
+    assert "9.16(4)65" in question
+    # The published form is still shown, labelled, because the escalation queue
+    # reports it verbatim and a human comparing the two needs to see the same
+    # string.
+    assert "CPE-escaped" in question
+    assert "backslashes are CPE syntax" in question
+
+
+def test_a_version_needing_no_unescaping_gets_no_note():
+    from bulwark.agents.correlator import _consultation_question
+    from bulwark.correlate.match import AmbiguousVersion
+
+    plain = AmbiguousVersion(
+        hostname="acme-jump-51",
+        service_name="OpenSSH",
+        installed_version="9.2p1",
+        cve_id="CVE-2023-38408",
+        cpe_criteria="cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
+        offending_version="9.2p1",
+        reason="not dot-separated numerics with an optional trailing revision",
+    )
+    question = _consultation_question(plain)
+
+    assert "9.2p1" in question
+    assert "CPE-escaped" not in question
+
+
+# ---------------------------------------------------------------------------
+# Fence stripping, shared by every node
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        ('{"a": 1}', '{"a": 1}'),
+        ('```json\n{"a": 1}\n```', '{"a": 1}'),
+        # The case that cost three planner passes in a live run: an opening
+        # fence, valid JSON, and a clean stop with no closing fence. The old
+        # pattern required a balanced pair, so the raw string reached
+        # json.loads and failed as "Expecting value: line 1 column 1 (char 0)"
+        # — which reads exactly like an empty reply and is not one.
+        ('```json\n{"a": 1}', '{"a": 1}'),
+        ('```\n{"a": 1}\n', '{"a": 1}'),
+        ('  ```JSON\n{"a": 1}\n```  ', '{"a": 1}'),
+        ('```json {"a": 1}', '{"a": 1}'),
+        ("not json at all", "not json at all"),
+        ("", ""),
+    ],
+)
+def test_a_fence_is_removed_however_the_model_wrote_it(reply, expected):
+    from bulwark.agents.backend import strip_json_fence
+
+    assert strip_json_fence(reply) == expected
+
+
+def test_a_fence_inside_the_json_does_not_truncate_the_reply():
+    from bulwark.agents.backend import strip_json_fence
+
+    # A rationale quoting a code block would otherwise be cut at the inner
+    # marker, which is why the closing fence is searched for from the right.
+    reply = '```json\n{"rationale": "run ```docker compose up``` first"}\n```'
+    assert strip_json_fence(reply) == '{"rationale": "run ```docker compose up``` first"}'
+
+
+def test_stripping_a_wrapper_never_repairs_the_content():
+    from bulwark.agents.backend import strip_json_fence
+
+    # The line this codebase holds: the wrapper comes off, and what was inside
+    # is still exactly as wrong as the model wrote it.
+    assert strip_json_fence('```json\n{"a": 1,,}') == '{"a": 1,,}'

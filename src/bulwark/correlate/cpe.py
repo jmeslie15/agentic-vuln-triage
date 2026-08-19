@@ -166,6 +166,37 @@ class MalformedCpeError(ValueError):
     """A CPE string does not have the CPE 2.3 formatted-string shape."""
 
 
+def unescape_cpe_component(value: str) -> str:
+    r"""Remove CPE 2.3's backslash escaping from one component.
+
+    The inverse of :func:`bulwark.inventory.schema.escape_cpe_component`. CPE
+    escapes reserved characters inside a component, so Cisco's ``8.2(2)``
+    arrives from NVD as ``8.2\(2\)`` — the backslashes are syntax, not part of
+    the version anyone typed.
+
+    Used for *presentation to a reader*, never for comparison: nothing here
+    becomes orderable by unescaping it, which was measured at M1 (0 of 42
+    distinct refused bounds). The escalation queue still reports the verbatim
+    published string, as an M1 test asserts. What this is for is showing a
+    human — or a model — the version the vendor actually wrote alongside it.
+    """
+    result: list[str] = []
+    escaped = False
+    for character in value:
+        if escaped:
+            result.append(character)
+            escaped = False
+        elif character == "\\":
+            escaped = True
+        else:
+            result.append(character)
+    if escaped:
+        # A trailing lone backslash is not an escape of anything. Keeping it is
+        # more honest than silently dropping a character the vendor published.
+        result.append("\\")
+    return "".join(result)
+
+
 def split_cpe_components(criteria: str) -> list[str]:
     r"""Split a CPE 2.3 formatted string on its *unescaped* colons.
 

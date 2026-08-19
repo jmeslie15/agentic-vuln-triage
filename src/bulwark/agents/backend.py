@@ -22,6 +22,7 @@ import.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -34,6 +35,49 @@ if TYPE_CHECKING:
 
 #: Where versioned prompt files live.
 PROMPT_DIR = Path(__file__).parent / "prompts"
+
+#: An opening Markdown code fence, with or without a language tag.
+_OPENING_FENCE = re.compile(r"^```[a-zA-Z0-9_+-]*[ \t]*")
+
+
+def strip_json_fence(reply: str) -> str:
+    """Remove a Markdown code fence a model wrapped its JSON in.
+
+    Every node asks for bare JSON and models add a fence anyway, so every node
+    needs this. It lived as a copy-pasted regex in six modules until one of
+    them met the case the regex could not handle, at which point all six were
+    wrong in the same way and only one of them showed it.
+
+    **Removing a wrapper is not repairing content.** The JSON inside is parsed
+    exactly as the model wrote it and is still discarded if it is wrong. That
+    distinction is the line this codebase holds everywhere: a parser that fixes
+    malformed JSON is a parser that will one day fix a malformed citation.
+
+    The case that forced this: a model emitted ```` ```json ```` followed by
+    valid JSON and then stopped cleanly — ``finish_reason: stop``, no closing
+    fence. The previous pattern required a *balanced* pair, so it did not
+    match, the raw string went to ``json.loads``, and the failure surfaced as
+    ``Expecting value: line 1 column 1 (char 0)`` — which reads exactly like an
+    empty reply and is not one. Three planner passes in a live evaluation run
+    were discarded for it before anyone looked at the actual bytes.
+    """
+    text = reply.strip()
+    if not text.startswith("```"):
+        return text
+
+    opening = _OPENING_FENCE.match(text)
+    if opening is None:  # pragma: no cover - startswith already guarantees it
+        return text
+    body = text[opening.end() :]
+
+    # A closing fence if there is one, and there frequently is not. Searching
+    # from the right rather than the left so that a fence *inside* the JSON —
+    # in a rationale quoting a code block, say — does not truncate the reply.
+    closing = body.rfind("```")
+    if closing != -1:
+        body = body[:closing]
+
+    return body.strip()
 
 
 class ChatBackend(Protocol):

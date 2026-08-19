@@ -31,23 +31,23 @@ put both arguments in front of a human. That is what M5's gate receives.
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend, load_prompt
+from bulwark.agents.backend import (
+    ChatBackend,
+    LangChainChatBackend,
+    load_prompt,
+    strip_json_fence,
+)
 from bulwark.agents.planner import RemediationPlan, WorkItem
 from bulwark.config import Settings, get_settings
 from bulwark.observability.tracing import SpanKind, span
 
 if TYPE_CHECKING:
     from bulwark.agents.state import ResearchedItem
-
-#: Strips a Markdown fence from a reply, which models add despite being asked
-#: not to.
-_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 #: How reachable each exposure tier is, most reachable first. Used only for the
 #: ordering check — the multipliers themselves live in configuration, and this
@@ -114,12 +114,6 @@ class CriticVerdict:
             "comment": self.comment,
             "discarded": [objection.as_dict() for objection in self.discarded],
         }
-
-
-def _strip_fence(reply: str) -> str:
-    """Remove a Markdown code fence if the model wrapped its JSON in one."""
-    match = _JSON_FENCE.match(reply.strip())
-    return match.group(1) if match else reply.strip()
 
 
 def check_every_claim_cited(researched: Sequence[ResearchedItem]) -> list[Objection]:
@@ -391,7 +385,7 @@ class Critic:
         )
 
         try:
-            payload = json.loads(_strip_fence(reply))
+            payload = json.loads(strip_json_fence(reply))
         except json.JSONDecodeError as exc:
             return (
                 [],

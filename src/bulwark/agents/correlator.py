@@ -38,22 +38,23 @@ is the input to deciding which version dialect to teach the parser next.
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend, load_prompt
+from bulwark.agents.backend import (
+    ChatBackend,
+    LangChainChatBackend,
+    load_prompt,
+    strip_json_fence,
+)
 from bulwark.config import Settings, get_settings
+from bulwark.correlate.cpe import unescape_cpe_component
 from bulwark.correlate.match import AmbiguousVersion, CorrelationResult, correlate
 from bulwark.ingest.models import CVERecord, EPSSScore, KEVEntry
 from bulwark.inventory.schema import Asset
 from bulwark.observability.tracing import SpanKind, current_run, span
-
-#: Strips a Markdown fence from a reply, which models add despite being asked
-#: not to.
-_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
 
 #: What the model is allowed to conclude about an ambiguous comparison.
 #: ``unknown`` is a first-class answer and the prompt says so — a reading of
@@ -176,27 +177,46 @@ class CorrelationReport:
         }
 
 
-def _strip_fence(reply: str) -> str:
-    """Remove a Markdown code fence if the model wrapped its JSON in one."""
-    match = _JSON_FENCE.match(reply.strip())
-    return match.group(1) if match else reply.strip()
-
-
 def _consultation_question(entry: AmbiguousVersion) -> str:
-    """The question asked about one refused comparison.
+    r"""The question asked about one refused comparison.
 
     Both strings are quoted verbatim and labelled with which is which. Getting
     that backwards is the easiest mistake here: the string the parser choked on
     is frequently the vendor's published bound rather than the installed
     version, and a question that implies otherwise gets a confident answer
     about the wrong thing.
+
+    **CPE escaping is removed before the model sees it, and this was measured
+    rather than assumed.** NVD publishes bounds CPE-escaped, so Cisco's
+    ``8.2(2)`` arrives as ``8.2\(2\)``. Handing that to a model asked to reply
+    in JSON produced a reply containing ``"8.2\(2\)"`` — and ``\(`` is not a
+    valid JSON escape, so the reply failed to parse and the consultation was
+    recorded as refused. On the first live run **14 of 25 consultations failed
+    this way, every one of them for the same reason**.
+
+    The fix is the input, not the parser. Repairing malformed JSON is exactly
+    what this codebase refuses to do everywhere else, and a backslash the
+    vendor never typed is noise the model has no reason to reproduce. The
+    verbatim string is still shown, labelled as the published form, because
+    the escalation queue reports it verbatim and a human comparing the two
+    should see the same thing.
     """
+    installed = unescape_cpe_component(entry.installed_version)
+    offending = unescape_cpe_component(entry.offending_version)
+
+    published_note = (
+        f"\n  (NVD publishes this CPE-escaped, as {entry.offending_version!r}; the "
+        f"backslashes are CPE syntax and not part of the version.)"
+        if offending != entry.offending_version
+        else ""
+    )
+
     return (
         f"Vulnerability: {entry.cve_id}\n"
         f"Host: {entry.hostname}\n"
-        f"Installed software: {entry.service_name}, version string {entry.installed_version!r}\n"
+        f"Installed software: {entry.service_name}, version string {installed!r}\n"
         f"Published applicability statement: {entry.cpe_criteria}\n"
-        f"The version string the parser could not order: {entry.offending_version!r}\n"
+        f"The version string the parser could not order: {offending!r}{published_note}\n"
         f"Why it refused: {entry.reason}"
     )
 
@@ -215,6 +235,10 @@ def _consultation(
     One constructor for both outcomes. A refused reply and an accepted one
     differ in three fields and agree on seven, and writing the seven twice is
     how the log ends up describing the two cases differently.
+
+    The strings recorded here are the *published* ones, escaping and all, even
+    though the model was shown them unescaped. The log is the escalation
+    queue's record and a human working it needs to match what NVD published.
     """
     return LLMConsultation(
         hostname=entry.hostname,
@@ -310,7 +334,7 @@ class Correlator:
             )
 
             try:
-                payload = json.loads(_strip_fence(reply))
+                payload = json.loads(strip_json_fence(reply))
             except json.JSONDecodeError as exc:
                 return refused(f"reply was not JSON: {exc}")
 

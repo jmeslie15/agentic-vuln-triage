@@ -124,9 +124,8 @@ def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutp
     plan = state.get("plan")
     tasks = state.get("tasks")
     consultations = state.get("consultations", [])
-    objections = [
-        objection for review in state.get("reviews", []) for objection in review.objections
-    ]
+    reviews = state.get("reviews", [])
+    objections = [objection for review in reviews for objection in review.objections]
 
     return TriageOutput(
         request=request,
@@ -190,6 +189,9 @@ def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutp
         ),
         objections=tuple(f"{o.kind}: {o.detail}" for o in objections),
         objection_kinds=tuple(dict.fromkeys(o.kind for o in objections)),
+        final_objection_kinds=(
+            tuple(dict.fromkeys(o.kind for o in reviews[-1].objections)) if reviews else ()
+        ),
         revisions=state.get("revisions", 0),
         escalated=state.get("escalated", False),
         gaps=tuple(state.get("gaps", [])),
