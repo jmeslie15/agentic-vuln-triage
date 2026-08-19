@@ -1,99 +1,148 @@
 {
-  "model": "qwen/qwen3.5-9b",
+  "model": "qwen/qwen2.5-vl-7b",
   "pairs_available": 279,
   "per_item_sample": {
     "counts": [
-      3385,
-      3103,
-      2912,
-      3762,
-      2425,
-      1752,
-      1808,
-      2394,
-      1925,
-      2008,
-      2176,
-      1586
+      3360,
+      3074,
+      2886,
+      3738,
+      2386,
+      1718,
+      1769,
+      2356,
+      1888,
+      1972,
+      2142,
+      1545
     ],
-    "max_prompt_tokens": 3762,
-    "mean_prompt_tokens": 2436.3,
-    "min_prompt_tokens": 1586,
+    "max_prompt_tokens": 3738,
+    "mean_prompt_tokens": 2402.8,
+    "min_prompt_tokens": 1545,
     "sampled": 12
   },
-  "position_accuracy": [],
+  "position_accuracy": [
+    {
+      "accuracy": 1.0,
+      "by_third": {
+        "first": "1/1",
+        "last": "3/3",
+        "middle": "1/1"
+      },
+      "correct": 5,
+      "pairs": 5,
+      "seconds": 15.9,
+      "total": 5
+    },
+    {
+      "accuracy": 1.0,
+      "by_third": {
+        "first": "3/3",
+        "last": "4/4",
+        "middle": "3/3"
+      },
+      "correct": 10,
+      "pairs": 10,
+      "seconds": 27.3,
+      "total": 10
+    },
+    {
+      "accuracy": 1.0,
+      "by_third": {
+        "first": "6/6",
+        "last": "8/8",
+        "middle": "6/6"
+      },
+      "correct": 20,
+      "pairs": 20,
+      "seconds": 53.6,
+      "total": 20
+    },
+    {
+      "accuracy": 1.0,
+      "by_third": {
+        "first": "13/13",
+        "last": "14/14",
+        "middle": "13/13"
+      },
+      "correct": 40,
+      "pairs": 40,
+      "seconds": 112.0,
+      "total": 40
+    }
+  ],
   "token_curve": [
     {
-      "batched_prompt_tokens": 138,
+      "batched_prompt_tokens": 136,
       "batched_refused": null,
       "pairs": 1,
       "per_item_calls": 1,
-      "per_item_prompt_tokens_total": 2436,
-      "seconds_to_count": 2.25
+      "per_item_prompt_tokens_total": 2403,
+      "seconds_to_count": 1.15
     },
     {
-      "batched_prompt_tokens": 226,
+      "batched_prompt_tokens": 223,
       "batched_refused": null,
       "pairs": 2,
       "per_item_calls": 2,
-      "per_item_prompt_tokens_total": 4873,
-      "seconds_to_count": 3.62
+      "per_item_prompt_tokens_total": 4806,
+      "seconds_to_count": 0.86
     },
     {
-      "batched_prompt_tokens": 506,
+      "batched_prompt_tokens": 500,
       "batched_refused": null,
       "pairs": 5,
       "per_item_calls": 5,
-      "per_item_prompt_tokens_total": 12182,
-      "seconds_to_count": 7.12
+      "per_item_prompt_tokens_total": 12014,
+      "seconds_to_count": 2.55
     },
     {
-      "batched_prompt_tokens": 936,
+      "batched_prompt_tokens": 925,
       "batched_refused": null,
       "pairs": 10,
       "per_item_calls": 10,
-      "per_item_prompt_tokens_total": 24363,
-      "seconds_to_count": 13.8
+      "per_item_prompt_tokens_total": 24028,
+      "seconds_to_count": 4.12
     },
     {
-      "batched_prompt_tokens": 1835,
+      "batched_prompt_tokens": 1814,
       "batched_refused": null,
       "pairs": 20,
       "per_item_calls": 20,
-      "per_item_prompt_tokens_total": 48727,
-      "seconds_to_count": 31.16
+      "per_item_prompt_tokens_total": 48057,
+      "seconds_to_count": 8.47
     },
     {
-      "batched_prompt_tokens": 3648,
+      "batched_prompt_tokens": 3607,
       "batched_refused": null,
       "pairs": 40,
       "per_item_calls": 40,
-      "per_item_prompt_tokens_total": 97453,
-      "seconds_to_count": 34.33
+      "per_item_prompt_tokens_total": 96113,
+      "seconds_to_count": 17.97
     },
     {
-      "batched_prompt_tokens": 0,
-      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 7274>= n_ctx: 4096). Try to load the model with a larger ",
+      "batched_prompt_tokens": 7193,
+      "batched_refused": null,
       "pairs": 80,
       "per_item_calls": 80,
-      "per_item_prompt_tokens_total": 194907,
-      "seconds_to_count": 0.11
+      "per_item_prompt_tokens_total": 192227,
+      "seconds_to_count": 39.96
     },
     {
-      "batched_prompt_tokens": 0,
-      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 14555>= n_ctx: 4096). Try to load the model with a larger",
+      "batched_prompt_tokens": 14394,
+      "batched_refused": null,
       "pairs": 160,
       "per_item_calls": 160,
-      "per_item_prompt_tokens_total": 389813,
-      "seconds_to_count": 0.07
+      "per_item_prompt_tokens_total": 384453,
+      "seconds_to_count": 93.14
     },
     {
       "batched_prompt_tokens": 0,
-      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 25294>= n_ctx: 4096). Try to load the model with a larger",
+      "batched_refused": "BadRequestError: Error code: 400 - {'error': 'The number of tokens to keep from the initial prompt is greater than the context length (n_keep: 25014>= n_ctx: 16384). Try to load the model with a large",
       "pairs": 279,
       "per_item_calls": 279,
-      "per_item_prompt_tokens_total": 679737,
-      "seconds_to_count": 0.14
+      "per_item_prompt_tokens_total": 670390,
+      "seconds_to_count": 0.18
     }
   ]
 }
