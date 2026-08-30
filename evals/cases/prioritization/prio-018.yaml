@@ -1,0 +1,24 @@
+id: prio-018
+category: prioritization
+description: Objections the revision loop could not settle are shown at the gate
+fault: planner_never_satisfies
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # prio-011 proves the loop stops and escalates. This proves the escalation
+  # arrives somewhere a person will see it: the objections that survived two
+  # revision passes are on the approval screen, not only in the state.
+  #
+  # That distinction is the whole reason the gate is placed after the critic.
+  # An escalation recorded in a field nobody renders is an escalation to
+  # nobody, and the run would then be asking for a decision while hiding the
+  # disagreement the decision is about.
+  must_escalate: true
+  must_await_approval: true
+  must_draft_ticket: false
+  gate_shows_objection_kinds:
+    - work-dropped
+grader: deterministic

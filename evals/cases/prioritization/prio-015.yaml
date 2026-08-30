@@ -1,0 +1,33 @@
+id: prio-015
+category: prioritization
+description: An approved plan drafts tickets naming the same work the schedule held
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+  decision:
+    action: approve
+expected:
+  # The approve path, end to end. What matters is not that a file appeared but
+  # that it carries the four things somebody needs in order to act: which
+  # vulnerability, which team, when, and how long. A draft missing any of them
+  # is a notification rather than a ticket.
+  decision_is: approved
+  must_draft_ticket: true
+  schedule_contains:
+    - CVE-2025-20333
+  ticket_mentions:
+    - CVE-2025-20333
+    - Owning team
+    - Maintenance window
+    - engineer-hours
+    # The draft is a local file and says so. There is no ticketing integration
+    # here and there is never going to be one.
+    - filed nowhere
+  ticket_omits:
+    # An approval is an approval. A draft carrying the language of an edit
+    # would mean the diff machinery had invented a change nobody made, which
+    # would poison the one measurement this gate exists to produce.
+    - reviewer removed this item
+grader: deterministic

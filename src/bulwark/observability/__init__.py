@@ -22,6 +22,7 @@ from bulwark.observability.budget import (
 from bulwark.observability.metrics import NodeMetrics, RunMetrics, aggregate
 from bulwark.observability.tracing import (
     RunTrace,
+    ScoreRecord,
     Span,
     SpanKind,
     SpanRecord,
@@ -39,6 +40,7 @@ __all__ = [
     "RunBudget",
     "RunMetrics",
     "RunTrace",
+    "ScoreRecord",
     "Span",
     "SpanKind",
     "SpanRecord",

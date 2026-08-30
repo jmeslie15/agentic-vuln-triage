@@ -161,11 +161,13 @@ ignore_missing_imports = true
 
 # Chainlit is typed enough to import but declares its decorators and session
 # helpers as untyped, so every `cl.Message(...).send()` trips `strict`. The
-# relaxation is confined to the one module that touches the framework, and it
-# is why `ui/app.py` is kept thin: everything it renders is built in
-# `ui/components.py`, which is checked strictly like the rest of the codebase.
+# relaxation is confined to the two modules that touch the framework, and it is
+# why both are kept thin: everything they render is built in
+# `ui/components.py`, and every decision they collect is validated by
+# `agents/approval.py`, both of which are checked strictly like the rest of the
+# codebase.
 [[tool.mypy.overrides]]
-module = ["bulwark.ui.app"]
+module = ["bulwark.ui.app", "bulwark.ui.approval"]
 disallow_untyped_calls = false
 disallow_untyped_decorators = false
 

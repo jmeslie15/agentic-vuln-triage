@@ -27,11 +27,17 @@ The first run fetches from the three public feeds and takes a few minutes,
 almost all of it spent honouring NVD's rate limit. Every run after that is
 served from disk and touches nothing upstream.
 
-### The researcher (M2)
+### The interface (M2 onwards)
 
 Retrieval-augmented research over a corpus of GitHub Security Advisories and
 Cisco, Red Hat and Microsoft vendor advisories. Every claim carries a citation
 that resolves, or the agent says it has no evidence and declines to answer.
+
+Since M5 the same command runs the whole multi-agent graph rather than the
+researcher alone: a question in, a plan out, and then it stops and asks a
+person to approve, edit or reject it before anything is drafted. Nothing is
+filed anywhere — an approved run writes Markdown to a gitignored `out/`, and
+there is no integration with a real ticketing system.
 
 ```bash
 docker compose up -d

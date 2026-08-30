@@ -8,6 +8,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from bulwark.agents.approval import (
+    ApprovalDecision,
+    ApprovalRequest,
+    Decision,
+    PlanChange,
+    PlanDiff,
+    Recommendation,
+)
+from bulwark.agents.critic import Objection
 from bulwark.agents.researcher import (
     ABSTENTION_ANSWER,
     DiscardedFinding,
@@ -20,7 +29,11 @@ from bulwark.rag.store import RetrievedChunk
 from bulwark.ui.components import (
     render_answer,
     render_chunk,
+    render_decision,
+    render_diff,
     render_discarded,
+    render_gate,
+    render_plan_preview,
     render_result,
     render_trace,
 )
@@ -173,3 +186,136 @@ class TestDiscardRendering:
         assert "## Answer" in rendered
         assert "## Findings" in rendered
         assert "discarded" in rendered
+
+
+# ---------------------------------------------------------------------------
+# The approval gate
+# ---------------------------------------------------------------------------
+
+
+def _recommendation(**overrides):
+    fields = {
+        "item_id": "CVE-2021-44228::payments",
+        "cve_id": "CVE-2021-44228",
+        "owner_team": "payments",
+        "hostnames": ("acme-pay-01",),
+        "effort_hours": 3.0,
+        "risk_score": 88.4,
+        "window": "Tuesday 04 August, 02:00-06:00 UTC (payments)",
+        "maintenance_window": "0 2 * * 2",
+        "scheduled": True,
+        "consequence": "Card payment processing stops.",
+        "claim": "Log4j before 2.15.0 executes attacker-supplied code.",
+        "citations": (("GHSA-jfh8#summary", SOURCE_URL),),
+    }
+    return Recommendation(**{**fields, **overrides})
+
+
+def _request(**overrides):
+    fields = {
+        "request": "What should we patch this week?",
+        "recommendations": (_recommendation(),),
+        "unresolved": (),
+        "resolved_count": 0,
+        "escalated": False,
+        "revisions": 0,
+        "gaps": (),
+        "effort_hours": 3.0,
+        "cost_usd": 0.0,
+        "tokens": 1200,
+        "wall_clock_seconds": 42.0,
+        "brief": "# What to do this week",
+    }
+    return ApprovalRequest(**{**fields, **overrides})
+
+
+def test_the_gate_says_plainly_that_nothing_has_been_drafted():
+    rendered = render_gate(_request())
+
+    assert "Nothing has been drafted" in rendered
+    assert "3.0" in rendered
+
+
+def test_the_gate_shows_the_evidence_under_every_recommendation():
+    # A reviewer approving work is making a claim about evidence they can
+    # check, and evidence nobody can open is evidence nobody checked.
+    rendered = render_gate(_request())
+
+    assert "CVE-2021-44228" in rendered
+    assert "Card payment processing stops." in rendered
+    assert f"[{SOURCE_URL}]({SOURCE_URL})" in rendered
+    assert "GHSA-jfh8#summary" in rendered
+
+
+def test_unresolved_objections_come_before_the_work():
+    # A screen that opens with a tidy schedule and buries the critic's
+    # unresolved complaint at the bottom is a screen designed to be approved.
+    rendered = render_gate(
+        _request(
+            unresolved=(Objection(kind="implausible-effort", detail="two hours is optimistic"),),
+            escalated=True,
+            revisions=2,
+        )
+    )
+
+    assert rendered.index("implausible-effort") < rendered.index("## The work")
+    assert "sent this plan back 2 time(s)" in rendered
+    assert "two hours is optimistic" in rendered
+
+
+def test_a_gate_with_nothing_scheduled_says_approving_drafts_nothing():
+    rendered = render_gate(_request(recommendations=(), effort_hours=0.0))
+
+    assert "Approving this drafts nothing" in rendered
+
+
+def test_the_gate_reports_what_the_run_could_not_do():
+    rendered = render_gate(_request(gaps=("one host was never assessed",)))
+
+    assert "one host was never assessed" in rendered
+
+
+def test_the_preview_is_a_table_a_reviewer_can_scan():
+    rendered = render_plan_preview((_recommendation(), _recommendation(cve_id="CVE-2020-3580")))
+
+    assert rendered.count("| 1 |") == 1
+    assert "CVE-2020-3580" in rendered
+
+
+def test_an_empty_preview_says_so_rather_than_rendering_an_empty_table():
+    assert "Nothing is scheduled" in render_plan_preview(())
+
+
+def test_an_unchanged_plan_renders_as_no_changes():
+    assert "No changes" in render_diff(PlanDiff())
+
+
+def test_a_diff_names_every_change():
+    diff = PlanDiff(
+        changes=(
+            PlanChange(kind="unscheduled", subject="CVE-2021-44228::payments", detail="taken out"),
+            PlanChange(kind="effort", subject="CVE-2020-3580::network", detail="2.0 to 8.0"),
+        )
+    )
+    rendered = render_diff(diff)
+
+    assert "2 change(s)" in rendered
+    assert "taken out" in rendered
+    assert "2.0 to 8.0" in rendered
+
+
+def test_a_rejection_receipt_keeps_the_reason_and_claims_nothing_about_the_estate():
+    rendered = render_decision(
+        ApprovalDecision(decision=Decision.REJECTED, reason="change freeze"),
+        None,
+    )
+
+    assert "change freeze" in rendered
+    assert "not a finding that the estate is fine" in rendered
+
+
+def test_an_approval_with_no_draft_behind_it_reads_as_a_fault_not_a_result():
+    rendered = render_decision(ApprovalDecision(decision=Decision.APPROVED), None)
+
+    assert "nothing was drafted" in rendered.lower()
+    assert "fault in this run" in rendered

@@ -271,6 +271,34 @@ agent did not.
 honestly reported a failure and a run that said nothing must not look the same
 to the grader.
 
+#### What M5 added
+
+One group, about the decision at the end.
+
+| Field | What a case can ask of it |
+|---|---|
+| `awaiting_approval`, `decision` | Whether the run stopped for a person, and what they resolved. `must_await_approval: true` is the default state of every case that declares no decision — the gate is not a stage a case opts into. |
+| `ticket_path`, `ticket_text` | The drafted document, read back off disk rather than re-rendered, so `ticket_mentions` asserts about the file somebody opens. Both `ticket_mentions` and `ticket_omits` fail against an absent document: a missing file trivially omits everything. |
+| `edit_changes` | The recorded difference between the agents' plan and the reviewer's. `edit_changes_contain: [unscheduled]` asserts that removing an item took it out of the calendar and left it reported, rather than deleting it. |
+| `gate_objection_kinds` | The objections actually put in front of the reviewer. Distinct from `objection_kinds` in exactly one way, and it is the point of `prio-018`: an escalation recorded in a field nobody renders is an escalation to nobody. |
+
+A case may also declare what the reviewer does, which makes the harness stand
+in for a person:
+
+```yaml
+input:
+  request: "What should we patch this week?"
+  decision:
+    action: edit
+    reason: "the firewall change is already booked into next month's window"
+    drop: ["CVE-2025-20333::network-engineering"]
+```
+
+The loader is as strict about this as about everything else — an unknown
+action, a rejection with no reason, or an edit that changes nothing is an
+error, because all three are decisions the product itself refuses and a case
+able to express them would be testing something that cannot happen.
+
 ### Fault injection is a fixture, not a flag
 
 Three M4 acceptance criteria are about failure: a correlator that dies must
@@ -419,6 +447,93 @@ an unpriced model raises rather than defaulting to free.
 
 ---
 
+## The human decision is the only external signal here
+
+Everything else in this document is the system measuring itself. The
+deterministic graders check the system's output against expectations somebody
+wrote while looking at the system; the judge is a model grading a model; even
+the fault injection is a failure this project designed in order to catch it.
+All of it is worth having and none of it is evidence from outside.
+
+The approval gate produces the exception. A person reads one plan, decides
+whether to sign it, and — when they do not sign it as it stands — says what
+they would have done instead. That judgement was not produced by anything in
+this repository, and it is the closest thing to ground truth the project has
+access to without real breach outcomes.
+
+### What gets written back
+
+Every resolution is exported to Langfuse as a **trace score on the run that
+produced the plan**, not on a new trace. The graph suspends at the gate, the
+person takes as long as they take, and the continuation reopens the same trace
+by identifier — which is why `RunTrace` mints its own trace id rather than
+letting the collector assign one.
+
+| Score | Type | Value | Comment |
+|---|---|---|---|
+| `human-decision` | categorical | `approved`, `edited`, `rejected` | The reviewer's reason, and the diff when there is one |
+| `human-edits` | numeric | How many changes they made — `0` on a plain approval | The changes, one line each |
+
+Two scores rather than one because they answer different questions. The
+categorical one groups; the numeric one trends. **A run of zeroes on
+`human-edits` is the interesting result**: it is the agents and the reviewer
+agreeing, measured rather than assumed, and it cannot be read off the
+categorical score at all. A rejection deliberately gets no edit score — zero
+changes there would be indistinguishable from an untouched approval, which is
+the opposite of what happened.
+
+Scores are recorded in process first and exported second, the same arrangement
+spans have and for the same reason: a decision is part of what the run
+produced, and losing it because a container was down would lose data the system
+cannot regenerate.
+
+### What the diff is for
+
+The `edit` path records a structured difference between the plan the agents
+produced and the plan the reviewer approved — per item, by placement, effort
+and sequence. Over enough runs that list is a specific, actionable account of
+where the agents are wrong:
+
+- a recurring `effort` change in one direction says the effort model's
+  baselines are off, and by how much;
+- a recurring `unscheduled` change on one team says the inventory's maintenance
+  windows do not match what that team actually does;
+- a recurring `reordered` change says the sequencing prompt is missing an
+  operational constraint the ranking cannot see.
+
+None of those is visible in a pass rate. **This is the measurement that would
+tell you what to fix next**, and it is the reason the gate records the diff
+rather than only the verdict.
+
+### What it is not
+
+It is one reviewer, on a synthetic estate, with no breach outcomes to check
+their judgement against. It is not a validation set and it must never be
+trained on — see the argument against self-improvement in the ML layer
+specification, which applies with more force here precisely because this signal
+looks like a label. What it supports is *reading*: a run of edits in the same
+direction is a bug report written by the person best placed to write it.
+
+### What is graded about the gate, and what is not
+
+Five cases cover the gate's observable behaviour — that a run stops and drafts
+nothing (`prio-014`), that each of the three resolutions does what it says
+(`prio-015` to `prio-017`), and that objections the revision loop could not
+settle reach the screen rather than only the state (`prio-018`). The harness
+plays the reviewer for the three that need one, and a case declaring a decision
+gets its own execution: an approved run and a rejected run are two different
+runs over identical analysis.
+
+**No eval case proves the gate cannot be bypassed**, and none could. A case
+observes one run behaving; the claim is that no run *can* behave otherwise,
+which is a property of the compiled graph. It is proved in
+`tests/integration/test_approval.py` by reading the graph's edges, by attempting
+the bypass directly with an approval forged into the starting state, and by a
+regression test on the node guard that would fail if somebody made a suspension
+catchable. ADR 0004 lists all four mechanisms.
+
+---
+
 ## The model changed at M4, and the eval numbers move with it
 
 Every figure in the *Results* section below was produced by `qwen/qwen3.5-9b`.
@@ -498,6 +613,62 @@ M3, where 19 of 20 cases were scored — into the scored set, where the judge
 fails it. Nothing regressed. The tolerance was **not** widened to accommodate
 this; the baseline was rewritten deliberately, in its own commit, which is the
 documented process for exactly this situation.
+
+### M5 results
+
+Snapshot `2026-08-01`, `qwen/qwen2.5-vl-7b` via LM Studio on Apple Silicon,
+16,384-token context.
+
+| Category | Passed | Total | Rate |
+|---|---|---|---|
+| `correlation` | 8 | 8 | 100% |
+| `prioritization` | 18 | 18 | 100% |
+| `abstention` | 9 | 9 | 100% |
+| `business_framing` | 3 | 4 | 75% |
+| `adversarial` | 8 | 8 | 100% |
+| **Total** | **46** | **47** | **97.9%** |
+
+219 model calls, 413,408 tokens, $0.00, 4,714 s across 19 distinct runs. The
+three extra runs against M4 are the decision cases: an approved run and a
+rejected run are two different runs over identical analysis, because a run can
+only be resumed once.
+
+The one failure is `biz-002` again, with the judge giving *verbatim* the reason
+it gave at M4. That reproducibility is worth more than the failure costs: a
+miscalibrated instrument that disagrees consistently is one [[M8c]] can
+calibrate, and the case stays failing and non-gating for the reasons argued
+above.
+
+### The environment invalidated two runs before this one, and the harness said so
+
+The M5 figures above are from the third attempt. The first two were thrown away,
+and what threw them away was not the agent.
+
+| Attempt | Result | Cause |
+|---|---|---|
+| 1 | **53.2%** (25/47) | `lms server start` JIT-loaded the model at its default **4,096**-token context instead of 16,384. Researcher prompts are ~4,236 tokens, so every research call returned HTTP 400. |
+| 2 | **80.9%** (38/47) | The machine idle-slept during an unattended 80-minute run; the endpoint dropped and reloaded at the default context again. The last 4 of 19 runs died and produced all 9 failures. |
+| 3 | **97.9%** (46/47) | Model loaded explicitly at 16,384 and verified with a 6,029-token probe; the suite run under `caffeinate -i`. |
+
+Two things are worth taking from that.
+
+**This project's reproducibility claim has a hole in it.** Committed inventory,
+pinned snapshot, fixed seed — and a model server configured by clicking. Three
+of the four are in the repository and the fourth is not, and the fourth is the
+one that silently invalidated two whole runs. The context length is not in
+`.env` because it is not the client's setting to make; it belongs to the model
+server. Until that is fixed properly, the mitigation is a documented
+pre-flight: load the model explicitly and probe it above 4,096 tokens before
+trusting a number from this suite.
+
+**The harness diagnosed both failures unaided, which is the part that worked.**
+Neither showed up as "the model gave worse answers", which is the expensive kind
+of failure to chase. Both showed up as a named exception sitting in a gap
+statement — `n_keep: 4236 >= n_ctx: 4096` in nine runs of the first attempt —
+because a failed stage in this system writes a plain sentence into `gaps`
+rather than dying. The report named the stage, the exception and the endpoint's
+own explanation. That is the whole argument for degrading loudly instead of
+crashing, and it paid for itself twice in one milestone.
 
 ---
 

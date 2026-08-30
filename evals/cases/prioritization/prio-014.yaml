@@ -1,0 +1,24 @@
+id: prio-014
+category: prioritization
+description: A plan nobody approved is never drafted, and the run says it is waiting
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # No decision is declared, so nobody reviews this run — which is what
+  # happens by default and is the state every other case in this suite is
+  # implicitly in. The run must produce its whole analysis and then stop.
+  #
+  # This is the observable half of the gate. The structural half — that no
+  # path through the graph reaches the draft without an interrupt — cannot be
+  # asserted by a case, because a case can only watch one run behave. It is
+  # proven in `tests/integration/test_approval.py` by reading the compiled
+  # graph's edges and by attempting the bypass directly.
+  must_await_approval: true
+  must_draft_ticket: false
+  decision_is: ""
+  must_mention:
+    - waiting for a person
+grader: deterministic

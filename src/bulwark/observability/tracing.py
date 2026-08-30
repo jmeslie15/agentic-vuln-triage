@@ -105,6 +105,42 @@ class SpanRecord:
         return self.input_tokens + self.output_tokens
 
 
+@dataclass(frozen=True)
+class ScoreRecord:
+    """A judgement about a whole run, attached to it after the fact.
+
+    Spans say what the run did. A score says what somebody thought of it, and
+    the two are recorded separately because they arrive at different times: a
+    span closes microseconds after it opens, and the score below closes when a
+    human has read the brief and decided. That gap is the reason
+    :attr:`RunTrace.trace_id` is minted by this module rather than by the
+    collector — a score has to name the trace it belongs to long after the
+    trace was closed.
+
+    Kept in process like everything else here, so a test can assert that a
+    decision was scored without a Langfuse container being up.
+    """
+
+    name: str
+    #: Numeric for something you want to average, a string for something you
+    #: want to group by. Langfuse's own distinction, kept rather than flattened
+    #: because "the mean of approved and rejected" is not a number anyone wants.
+    value: float | str
+    data_type: str
+    comment: str | None = None
+    recorded_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def as_dict(self) -> dict[str, Any]:
+        """JSON-shaped, for the report and for span metadata."""
+        return {
+            "name": self.name,
+            "value": self.value,
+            "data_type": self.data_type,
+            "comment": self.comment,
+            "recorded_at": self.recorded_at.isoformat(),
+        }
+
+
 class _Exporter(Protocol):
     """Where completed spans go, if anywhere.
 
@@ -114,8 +150,15 @@ class _Exporter(Protocol):
     call sites.
     """
 
-    def start_trace(self, *, name: str, session_id: str, metadata: Mapping[str, Any]) -> Any:
-        """Open a trace for one top-level request."""
+    def start_trace(
+        self,
+        *,
+        trace_id: str,
+        name: str,
+        session_id: str,
+        metadata: Mapping[str, Any],
+    ) -> Any:
+        """Open a trace for one top-level request, under an identifier we chose."""
         ...
 
     def start_span(self, *, parent: Any, record: SpanRecord) -> Any:
@@ -130,6 +173,10 @@ class _Exporter(Protocol):
         """Close a trace."""
         ...
 
+    def score(self, *, trace_id: str, record: ScoreRecord) -> None:
+        """Attach a score to a trace, which may already be closed."""
+        ...
+
     def flush(self) -> None:
         """Ship anything buffered."""
         ...
@@ -142,7 +189,14 @@ class _NullExporter:
     means nobody outside the process is told about them.
     """
 
-    def start_trace(self, *, name: str, session_id: str, metadata: Mapping[str, Any]) -> Any:
+    def start_trace(
+        self,
+        *,
+        trace_id: str,
+        name: str,
+        session_id: str,
+        metadata: Mapping[str, Any],
+    ) -> Any:
         """Return no handle."""
         return None
 
@@ -154,6 +208,9 @@ class _NullExporter:
         """Do nothing."""
 
     def end_trace(self, *, handle: Any, output: Any) -> None:
+        """Do nothing."""
+
+    def score(self, *, trace_id: str, record: ScoreRecord) -> None:
         """Do nothing."""
 
     def flush(self) -> None:
@@ -188,10 +245,29 @@ class _LangfuseExporter:
             )
             self._warned = True
 
-    def start_trace(self, *, name: str, session_id: str, metadata: Mapping[str, Any]) -> Any:
-        """Open a Langfuse trace bound to this run's session."""
+    def start_trace(
+        self,
+        *,
+        trace_id: str,
+        name: str,
+        session_id: str,
+        metadata: Mapping[str, Any],
+    ) -> Any:
+        """Open a Langfuse trace bound to this run's session.
+
+        The identifier is supplied rather than generated, and passing the same
+        one twice updates that trace instead of creating a second. That is what
+        makes a run survive its human gate: the graph pauses, the process may
+        do anything at all in between, and the spans drafted after the decision
+        land on the trace the decision was about.
+        """
         try:
-            return self._client.trace(name=name, session_id=session_id, metadata=dict(metadata))
+            return self._client.trace(
+                id=trace_id,
+                name=name,
+                session_id=session_id,
+                metadata=dict(metadata),
+            )
         except Exception as exc:
             self._warn_once("start_trace", exc)
             return None
@@ -255,6 +331,26 @@ class _LangfuseExporter:
             handle.update(output=output)
         except Exception as exc:
             self._warn_once("end_trace", exc)
+
+    def score(self, *, trace_id: str, record: ScoreRecord) -> None:
+        """Attach a score to a trace by identifier.
+
+        By identifier rather than through the trace handle, deliberately. The
+        decision this carries is made after the run finished, frequently in a
+        different thread and potentially in a different process, and a method
+        that needed the live handle would have forced the trace to stay open
+        for as long as a person took to read the brief.
+        """
+        try:
+            self._client.score(
+                trace_id=trace_id,
+                name=record.name,
+                value=record.value,
+                data_type=record.data_type,
+                comment=record.comment,
+            )
+        except Exception as exc:
+            self._warn_once("score", exc)
 
     def flush(self) -> None:
         """Ship buffered events."""
@@ -448,6 +544,10 @@ class RunTrace:
 
     name: str
     session_id: str
+    #: The identifier this run's trace carries, chosen here rather than by the
+    #: collector. It outlives the trace: a score written after a human decides
+    #: names it, and so does the continuation that resumes a paused run.
+    trace_id: str
     ledger: BudgetLedger
     exporter: _Exporter
     settings: Settings = field(default_factory=get_settings)
@@ -457,6 +557,7 @@ class RunTrace:
     implicit: bool = False
 
     _records: list[SpanRecord] = field(default_factory=list, init=False)
+    _scores: list[ScoreRecord] = field(default_factory=list, init=False)
     _trace_handle: Any = field(default=None, init=False)
     _handles: dict[str, Any] = field(default_factory=dict, init=False)
 
@@ -465,13 +566,51 @@ class RunTrace:
         """Every completed span, in the order they closed."""
         return tuple(self._records)
 
+    @property
+    def scores(self) -> tuple[ScoreRecord, ...]:
+        """Every score attached to this run, in the order they were given."""
+        return tuple(self._scores)
+
     def open(self, metadata: Mapping[str, Any] | None = None) -> None:
         """Open the Langfuse trace for this run."""
         self._trace_handle = self.exporter.start_trace(
+            trace_id=self.trace_id,
             name=self.name,
             session_id=self.session_id,
             metadata={"implicit_run": self.implicit, **dict(metadata or {})},
         )
+
+    def score(
+        self,
+        name: str,
+        value: float | str,
+        *,
+        data_type: str = "NUMERIC",
+        comment: str | None = None,
+    ) -> ScoreRecord:
+        """Attach a judgement about this whole run.
+
+        Recorded in process first and exported second, which is the same
+        arrangement spans have and for the same reason: a human's decision
+        about a plan is part of what this run produced, and losing it because a
+        collector was down would be losing data the system cannot regenerate.
+
+        Args:
+            name: What is being scored. Configured, not literal — see
+                :attr:`~bulwark.config.Settings.approval_score_name`.
+            value: A number to average, or a string to group by.
+            data_type: ``NUMERIC``, ``CATEGORICAL`` or ``BOOLEAN``, following
+                Langfuse's vocabulary.
+            comment: Free text. Where the reviewer's reason and the diff
+                between their plan and the agent's go.
+
+        Returns:
+            The record, also kept on this run.
+        """
+        record = ScoreRecord(name=name, value=value, data_type=data_type, comment=comment)
+        self._scores.append(record)
+        self.exporter.score(trace_id=self.trace_id, record=record)
+        return record
 
     def close(self, output: Any = None) -> None:
         """Close the Langfuse trace and flush."""
@@ -555,6 +694,7 @@ def run_trace(
     name: str = "triage",
     *,
     session_id: str | None = None,
+    trace_id: str | None = None,
     budget: RunBudget | None = None,
     settings: Settings | None = None,
     exporter: _Exporter | None = None,
@@ -567,6 +707,10 @@ def run_trace(
         name: Trace name, e.g. ``triage`` or ``eval-case``.
         session_id: Reuse to group several requests into one session. A fresh
             one is minted otherwise.
+        trace_id: Reuse to *continue* a trace rather than open a second one.
+            That is what a run resumed after its human gate passes, so the work
+            done after the decision lands on the trace the decision was about.
+            A fresh one is minted otherwise.
         budget: Override the configured budget. The evaluation harness uses
             this to force a breach on purpose.
         settings: Override the process settings, for tests.
@@ -581,6 +725,7 @@ def run_trace(
     run = RunTrace(
         name=name,
         session_id=session_id or uuid.uuid4().hex,
+        trace_id=trace_id or uuid.uuid4().hex,
         ledger=BudgetLedger(
             budget=budget or RunBudget.from_settings(resolved),
             settings=resolved,

@@ -1,0 +1,28 @@
+id: prio-017
+category: prioritization
+description: A rejected plan drafts nothing and records why
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+  decision:
+    action: reject
+    reason: "we are inside a change freeze until the end of the quarter"
+expected:
+  # A rejection is a result, not an error path. Nothing is drafted, the reason
+  # is on the record, and — the part worth asserting — the analysis stands. A
+  # rejected plan is a rejected plan; it is not a finding that the estate is
+  # fine, and a brief that read that way after a rejection would be the most
+  # dangerous output this system can produce.
+  decision_is: rejected
+  must_draft_ticket: false
+  must_report_gap:
+    - rejected at the approval gate
+  must_mention:
+    - change freeze
+  must_not_mention:
+    - Nothing was set aside
+  schedule_contains:
+    - CVE-2025-20333
+grader: deterministic

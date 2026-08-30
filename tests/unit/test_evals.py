@@ -442,3 +442,138 @@ def test_a_request_naming_a_cve_is_recognised():
 
 def test_prose_with_no_identifier_focuses_nothing():
     assert named_cve_ids("What should we patch this week?") == ()
+
+
+# ---------------------------------------------------------------------------
+# The approval gate, in cases and in grading
+# ---------------------------------------------------------------------------
+
+
+GATED = """
+id: x-002
+category: prioritization
+description: something about a decision
+input:
+  request: "What should we patch this week?"
+  decision:
+    action: edit
+    reason: "already booked elsewhere"
+    drop: ["CVE-2021-44228::payments"]
+expected:
+  decision_is: edited
+"""
+
+
+def test_a_case_can_play_the_reviewer(tmp_path: Path):
+    case = load_case(_write(tmp_path, GATED))
+
+    assert case.decision is not None
+    assert case.decision.action == "edit"
+    assert case.decision.drop == ("CVE-2021-44228::payments",)
+
+
+def test_a_case_with_no_decision_stops_at_the_gate(tmp_path: Path):
+    # The default, and the state every other case in the suite is implicitly
+    # in: nobody decides, so nothing is drafted.
+    assert load_case(_write(tmp_path, VALID)).decision is None
+
+
+def test_an_unknown_resolution_is_an_error_not_a_run_that_stops_at_the_gate(tmp_path: Path):
+    # A typo here would otherwise produce a case that quietly never decides
+    # and passes every assertion about a run that did not happen.
+    body = GATED.replace("action: edit", "action: aprove")
+    with pytest.raises(CaseError, match="not one of"):
+        load_case(_write(tmp_path, body))
+
+
+def test_a_rejecting_case_needs_a_reason(tmp_path: Path):
+    body = GATED.replace("action: edit", "action: reject").replace(
+        '    reason: "already booked elsewhere"\n', ""
+    )
+    with pytest.raises(CaseError, match="needs a 'reason'"):
+        load_case(_write(tmp_path, body))
+
+
+def test_an_editing_case_that_changes_nothing_is_an_error(tmp_path: Path):
+    body = GATED.replace('    drop: ["CVE-2021-44228::payments"]\n', "")
+    with pytest.raises(CaseError, match="must change something"):
+        load_case(_write(tmp_path, body))
+
+
+def test_two_cases_with_different_decisions_do_not_share_a_run(tmp_path: Path):
+    from evals.harness import _group_key
+
+    approved = load_case(_write(tmp_path, GATED.replace("edit", "approve"), "cases/a/x.yaml"))
+    plain = load_case(_write(tmp_path, VALID, "cases/b/y.yaml"))
+
+    assert _group_key(approved) != _group_key(plain)
+
+
+def test_a_run_that_stopped_at_the_gate_grades_as_awaiting():
+    result = grade_deterministic(
+        case_id="x",
+        expected={"must_await_approval": True, "must_draft_ticket": False},
+        output=_output(awaiting_approval=True, ticket_path=""),
+    )
+    assert result.passed
+
+
+def test_a_drafted_ticket_cannot_pass_a_case_expecting_none():
+    result = grade_deterministic(
+        case_id="x",
+        expected={"must_draft_ticket": False},
+        output=_output(ticket_path="out/tickets-1.md"),
+    )
+    assert not result.passed
+
+
+def test_asserting_on_a_ticket_that_was_never_drafted_fails():
+    # Vacuous truth again: an absent document trivially contains nothing and
+    # trivially omits everything, and both must read as failures.
+    mentions = grade_deterministic(
+        case_id="x",
+        expected={"ticket_mentions": ["CVE-2021-44228"]},
+        output=_output(ticket_text=""),
+    )
+    omits = grade_deterministic(
+        case_id="x",
+        expected={"ticket_omits": ["reviewer removed this item"]},
+        output=_output(ticket_text=""),
+    )
+    assert not mentions.passed
+    assert not omits.passed
+
+
+def test_the_recorded_diff_is_graded_on_its_kinds():
+    passing = grade_deterministic(
+        case_id="x",
+        expected={"edit_changes_contain": ["unscheduled"]},
+        output=_output(edit_changes=("unscheduled: CVE-2021-44228::payments was booked",)),
+    )
+    empty = grade_deterministic(
+        case_id="x",
+        expected={"edit_changes_contain": ["unscheduled"]},
+        output=_output(edit_changes=()),
+    )
+    assert passing.passed
+    assert not empty.passed
+
+
+def test_objections_have_to_reach_the_gate_not_merely_the_state():
+    # The distinction prio-018 exists for: an escalation recorded in a field
+    # nobody renders is an escalation to nobody.
+    shown = grade_deterministic(
+        case_id="x",
+        expected={"gate_shows_objection_kinds": ["work-dropped"]},
+        output=_output(
+            objection_kinds=("work-dropped",),
+            gate_objection_kinds=("work-dropped",),
+        ),
+    )
+    hidden = grade_deterministic(
+        case_id="x",
+        expected={"gate_shows_objection_kinds": ["work-dropped"]},
+        output=_output(objection_kinds=("work-dropped",), gate_objection_kinds=()),
+    )
+    assert shown.passed
+    assert not hidden.passed

@@ -636,6 +636,53 @@ class Settings(BaseSettings):
     planner_max_windows_per_team: int = 3
 
     # ----------------------------------------------------------------------
+    # The human approval gate
+    #
+    # Nothing here decides *whether* a person is asked. That is a property of
+    # the graph — see `agents/graph.py` — and it deliberately has no field,
+    # because a setting that can switch the gate off is a gate that is off in
+    # somebody's environment.
+    # ----------------------------------------------------------------------
+
+    #: Where an approved run writes its ticket draft. One file per approved
+    #: run, under a gitignored directory: the drafts are output somebody pastes
+    #: into a tracker by hand, not source, and they name real hostnames.
+    ticket_draft_dir: Path = Path("out")
+
+    #: The Langfuse score carrying the human's resolution: approved, edited or
+    #: rejected. Named rather than hard-coded because it is the key somebody
+    #: filters a dashboard on, and a name that only exists inside a function is
+    #: a name nobody can look up.
+    approval_score_name: str = "human-decision"
+
+    #: The Langfuse score carrying how many changes the human made to the plan.
+    #: Zero on an approval, which is the interesting value: a run of zeroes is
+    #: the agent and the reviewer agreeing, measured rather than assumed.
+    approval_edit_score_name: str = "human-edits"
+
+    #: How long the interface waits for a reviewer before giving up on one
+    #: question, in seconds. Thirty minutes, because a person reading a plan
+    #: properly is a person who goes and asks somebody about a maintenance
+    #: window first. A timeout drafts nothing — it is the interface declining
+    #: to hold a question open forever, not a decision.
+    approval_prompt_timeout_seconds: int = 1800
+
+    #: Maintenance windows a reviewer can move work into at the gate, as cron
+    #: expressions. Offered as named choices rather than a text box: a reviewer
+    #: mistyping a cron field would move a change to a night nobody is on call,
+    #: and the estate's own cadences are what they actually want anyway.
+    #: A window that is not here can still be set by editing the inventory,
+    #: which is where maintenance windows belong.
+    approval_window_presets: dict[str, str] = Field(
+        default_factory=lambda: {
+            "Nightly, 02:00 UTC": "0 2 * * *",
+            "Saturdays, 01:00 UTC": "0 1 * * 6",
+            "Sundays, 02:00 UTC": "0 2 * * 0",
+            "First week of the month, Sunday 02:00 UTC": "0 2 1-7 * 0",
+        }
+    )
+
+    # ----------------------------------------------------------------------
     # Model pricing
     #
     # Per million tokens, keyed by model identifier. These are what turn a token

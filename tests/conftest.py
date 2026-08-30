@@ -67,13 +67,17 @@ def graph_settings(tmp_path: Path) -> Settings:
     a test sets. Spans are still built, recorded and aggregated — the tests
     below assert on them.
 
-    ``consultation_log_dir`` is redirected because the correlator writes a
-    per-run file, and a test suite that scattered run artefacts through the
-    working tree would be a test suite people learn to run with ``--ignore``.
+    ``consultation_log_dir`` and ``ticket_draft_dir`` are redirected because
+    the correlator writes a per-run file and an approved run writes a ticket
+    draft, and a test suite that scattered run artefacts through the working
+    tree would be a test suite people learn to run with ``--ignore``. The
+    ticket directory matters twice over: a test that approved a plan into the
+    real ``out/`` would leave a document naming real hosts behind every run.
     """
     return Settings(
         cache_dir=tmp_path / "cache",
         consultation_log_dir=tmp_path / "consultations",
+        ticket_draft_dir=tmp_path / "out",
         langfuse_export_enabled=False,
     )
 

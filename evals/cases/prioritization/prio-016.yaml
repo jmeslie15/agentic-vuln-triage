@@ -1,0 +1,36 @@
+id: prio-016
+category: prioritization
+description: An edited plan drafts the edit, and the work the reviewer removed is still reported
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+  decision:
+    action: edit
+    reason: "the firewall change is already booked into next month's window"
+    drop:
+      - CVE-2025-20333::network-engineering
+expected:
+  # The most important case in this file, and it asserts two things at once.
+  #
+  # The draft must reflect the *edit* rather than the original — that is the
+  # milestone's acceptance criterion, and the assertions below can only hold
+  # if it does: an unedited draft would show that item booked into a window
+  # and would carry none of the reviewer's language.
+  #
+  # And the item the reviewer removed must still appear, reported as work owed
+  # with their reason on it, because the identification-coverage rule does not
+  # stop applying when the person shrinking the schedule is a human. Work that
+  # vanishes because somebody removed it is the same failure as work that
+  # vanishes because a model forgot it: the estate looks smaller than it is.
+  decision_is: edited
+  must_draft_ticket: true
+  edit_changes_contain:
+    - unscheduled
+  ticket_mentions:
+    - CVE-2025-20333
+    - reviewer removed this item
+    - already booked into next month
+    - none yet
+grader: deterministic

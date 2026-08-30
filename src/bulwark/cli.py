@@ -14,6 +14,12 @@ answer to "what should we do about it" — cited evidence, business consequence,
 a schedule, and an adversarial review of that schedule. It needs the advisory
 corpus and a model endpoint, and it says so plainly when either is missing.
 
+``brief`` stops at the approval gate and cannot go past it. The graph suspends
+before anything is drafted, and resolving that suspension is a person choosing
+approve, edit or reject — which happens in the Chainlit interface, where the
+plan can actually be edited. A flag here that approved a plan without a person
+would be the gate with a command-line hole in it, so there is not one.
+
 The output of both is designed so that a reader can disagree with it. Every row
 shows the factors that produced its position, not just the number they
 produced, and both commands end by stating what the run was working from and
@@ -37,6 +43,7 @@ from rich.table import Table
 
 from bulwark.agents.correlator import Intelligence
 from bulwark.agents.graph import TriageDependencies, TriageGraph
+from bulwark.agents.state import TriageState
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding, CorrelationResult, correlate
 from bulwark.ingest import epss, kev, nvd
@@ -85,7 +92,7 @@ def _distinct_product_cpes(assets: list[Asset]) -> list[str]:
     )
 
 
-def _gather_intelligence(
+def gather_intelligence(
     assets: list[Asset],
     *,
     client: FeedClient,
@@ -386,7 +393,7 @@ def triage(
     with build_client(settings) as http_client:
         client = FeedClient(client=http_client, cache=cache, settings=settings)
         try:
-            cve_records, kev_entries, epss_scores = _gather_intelligence(
+            cve_records, kev_entries, epss_scores = gather_intelligence(
                 assets, client=client, settings=settings, refresh=refresh
             )
         except FeedError as exc:
@@ -418,6 +425,46 @@ def triage(
     )
 
 
+def _unresolved(state: TriageState) -> list[dict[str, Any]]:
+    """The objections still standing at the gate, JSON-shaped."""
+    request = state.get("approval_request")
+    if request is None:
+        return []
+    return [objection.as_dict() for objection in request.unresolved]
+
+
+def _print_gate(state: TriageState) -> None:
+    """Report what is waiting at the approval gate, and that nothing was filed.
+
+    Printed rather than acted on. A command that could approve its own plan
+    would make the gate a formality, and the one thing this milestone is about
+    is that it is not one.
+    """
+    request = state.get("approval_request")
+    if not state.get("awaiting_approval") or request is None:
+        console.print(
+            "[bold yellow]This run never reached the approval gate[/bold yellow]  "
+            "so there was nothing to approve and nothing was drafted. The gaps above "
+            "say why."
+        )
+        console.print()
+        return
+
+    console.print(
+        f"[bold]Waiting for a person[/bold]  {len(request.scheduled)} scheduled item(s), "
+        f"{request.effort_hours:.1f} engineer-hours, "
+        f"{len(request.unresolved)} unresolved objection(s). "
+        f"[bold]Nothing has been drafted.[/bold]"
+    )
+    for objection in request.unresolved:
+        console.print(f"  [yellow]•[/yellow] {objection.kind} — {objection.detail}")
+    console.print(
+        "[dim]Approve, edit or reject it in the interface: "
+        "uv run chainlit run src/bulwark/ui/app.py[/dim]"
+    )
+    console.print()
+
+
 @app.command()
 def brief(
     request: Annotated[
@@ -443,10 +490,14 @@ def brief(
 ) -> None:
     """Run the multi-agent graph and print the stakeholder brief.
 
-    The demo this milestone owes: one request in, the full pipeline end to end,
-    a brief out, every node traced. Unlike ``triage`` this needs the advisory
-    corpus running and a model endpoint reachable, because the whole point of
-    it is that every claim is cited and every claim needs a corpus to cite.
+    One request in, the full pipeline, a brief out, every node traced — and
+    then a stop. Unlike ``triage`` this needs the advisory corpus running and a
+    model endpoint reachable, because the whole point of it is that every claim
+    is cited and every claim needs a corpus to cite.
+
+    Nothing is drafted here. The run comes back suspended at the approval gate,
+    and this command reports what is waiting there; deciding is a person's job
+    and the interface that lets them do it is ``chainlit run``.
     """
     settings = get_settings()
 
@@ -460,7 +511,7 @@ def brief(
     with build_client(settings) as http_client:
         client = FeedClient(client=http_client, cache=cache, settings=settings)
         try:
-            cve_records, kev_entries, epss_scores = _gather_intelligence(
+            cve_records, kev_entries, epss_scores = gather_intelligence(
                 assets, client=client, settings=settings, refresh=refresh
             )
         except FeedError as exc:
@@ -510,6 +561,8 @@ def brief(
                     "gaps": list(state.get("gaps", [])),
                     "revisions": state.get("revisions", 0),
                     "escalated": state.get("escalated", False),
+                    "awaiting_approval": state.get("awaiting_approval", False),
+                    "unresolved_objections": _unresolved(state),
                     "metrics": metrics.as_dict(),
                 },
                 indent=2,
@@ -521,6 +574,8 @@ def brief(
     console.print()
     console.print(Markdown(state.get("brief", "")))
     console.print()
+
+    _print_gate(state)
 
     correlation = state.get("correlation")
     if correlation is not None and correlation.ambiguous_count:

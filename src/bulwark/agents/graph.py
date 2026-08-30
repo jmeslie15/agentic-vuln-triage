@@ -5,12 +5,17 @@
                                                                           │
                                                                           ▼
                               brief ◀── approve ──────────────────────  critic
-                                ▲                                         │
+                                │                                         │
                                 │                             revise, up to 2 ┐
-                                └── escalate, cap reached ◀────────────────────┘
-                                                                          │
-                                                                          ▼
-                                                                       planner
+                                │       escalate, cap reached ◀────────────────┘
+                                ▼                                         │
+                       ╔════════════════╗                                 ▼
+                       ║  HUMAN GATE    ║                              planner
+                       ║  (interrupt)   ║
+                       ╚═══╤════════╤═══╝
+             approve/edit  │        │  reject
+                           ▼        ▼
+                   ticket draft    END
 ```
 
 **Why the three specialists are a chain and not a fan-out.** The reference
@@ -38,6 +43,24 @@ is incremented in the critic node itself rather than in the router, so there is
 no path that loops without counting — a router that both decides and counts is a
 router one refactor away from an infinite loop.
 
+**The gate is a structural property, not an instruction.** The graph reaches
+the ticket-draft node from exactly one place — the approval node — and that
+node's first act is :func:`~langgraph.types.interrupt`, which suspends the run
+and returns control to whoever called it. There is no configuration that skips
+it, no argument that pre-approves, and no state a caller can hand in that
+satisfies it: a run started with an approval already in its state stops at the
+gate exactly like every other, because the interrupt fires on entering the node
+rather than on failing a check. Delete the interface and the graph still stops.
+
+That property survives one non-obvious hazard, and :func:`_guarded` is where.
+Every node here is wrapped so that a failure becomes a gap statement rather
+than a dead run — and LangGraph signals a suspension by *raising*. A wrapper
+that caught it would convert "wait for a person" into "that stage had a
+problem, carry on", which is the gate quietly disappearing while every test
+about failure handling still passes. So the bubbling exceptions are re-raised
+before the general handler, and there is a regression test that would fail if
+somebody removed that line.
+
 **Nothing here samples.** The correlator sees every asset and every record, and
 the ranking is complete before the first model call about any item. What the
 supervisor's routing narrows is which pairs get the expensive per-item
@@ -46,14 +69,29 @@ attention; the full ordering travels to the brief either way.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.errors import GraphBubbleUp
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 
 from bulwark.agents.analyst import Analyst, BusinessAssessment
+from bulwark.agents.approval import (
+    ApprovalDecision,
+    ApprovalRequest,
+    Decision,
+    PlanDiff,
+    build_approval_request,
+    diff_plans,
+    edited_plan,
+    score_decision,
+)
 from bulwark.agents.backend import ChatBackend, LangChainChatBackend
 from bulwark.agents.correlator import Correlator, Intelligence
 from bulwark.agents.critic import Critic, Verdict
@@ -70,6 +108,7 @@ from bulwark.observability.metrics import RunMetrics, aggregate
 from bulwark.observability.tracing import SpanKind, current_run, run_trace, span
 from bulwark.rag.store import ChunkStore
 from bulwark.scoring.risk import RiskBreakdown, rank
+from bulwark.tools.ticket_draft import UnapprovedDraftError, write_draft
 
 if TYPE_CHECKING:
     from langgraph.graph.state import CompiledStateGraph
@@ -84,6 +123,8 @@ ANALYST = "analyst"
 PLANNER = "planner"
 CRITIC = "critic"
 BRIEF = "brief"
+GATE = "approval_gate"
+TICKET = "ticket_draft"
 
 
 @dataclass(frozen=True)
@@ -177,9 +218,19 @@ def _guarded(
     ``BudgetExceeded`` is re-raised. A breach is not a degraded stage — it is
     the run being stopped on purpose, and it carries its own account of what
     was never assessed.
+
+    ``GraphBubbleUp`` is re-raised, and this line is load-bearing. It is the
+    base class of the exception LangGraph raises to *suspend* a run at an
+    interrupt, and suspension is how the approval gate works. Catching it here
+    would turn "stop and wait for a person" into a gap statement and let the
+    run continue past the gate — the one failure this milestone exists to make
+    impossible, arriving through the error handler rather than through the
+    graph. There is a test that fails if this clause is removed.
     """
     try:
         return work()
+    except GraphBubbleUp:
+        raise
     except BudgetExceeded:
         raise
     except Exception as exc:
@@ -221,6 +272,8 @@ class TriageGraph:
         graph.add_node(PLANNER, self._planner)
         graph.add_node(CRITIC, self._critic)
         graph.add_node(BRIEF, self._brief)
+        graph.add_node(GATE, self._gate)
+        graph.add_node(TICKET, self._ticket_draft)
 
         graph.add_edge(START, SUPERVISOR)
         graph.add_edge(SUPERVISOR, CORRELATOR)
@@ -229,13 +282,32 @@ class TriageGraph:
         graph.add_edge(ANALYST, PLANNER)
         graph.add_edge(PLANNER, CRITIC)
 
-        # The only branch in the graph: back to the planner while revisions
-        # remain, onward to the brief otherwise. M5 replaces BRIEF's outgoing
-        # edge with the human gate; nothing above this line changes then.
+        # Back to the planner while revisions remain, onward to the brief
+        # otherwise. Nothing about this branch changed when the gate arrived.
         graph.add_conditional_edges(CRITIC, _after_critic, {PLANNER: PLANNER, BRIEF: BRIEF})
-        graph.add_edge(BRIEF, END)
 
-        return graph.compile()
+        # The gate. The brief is assembled *before* it, deliberately: the thing
+        # a reviewer is being asked to approve is the finished answer, evidence
+        # and gaps included, and a gate placed earlier would ask them to sign
+        # something they had not been shown.
+        #
+        # `TICKET` has exactly one incoming edge and it starts here. That is
+        # the structural claim this milestone makes, and it is asserted by a
+        # test that reads the compiled graph's edges rather than trusting the
+        # three lines below to still say what they say today.
+        graph.add_edge(BRIEF, GATE)
+        graph.add_conditional_edges(GATE, _after_gate, {TICKET: TICKET, END: END})
+        graph.add_edge(TICKET, END)
+
+        # A checkpointer is what makes the interrupt real rather than a fancy
+        # exception: the state at the moment of suspension is written down, so
+        # the run can be picked up later by whoever the person turns out to be.
+        # In memory, because a Bulwark run is answered by the process that
+        # started it and a durable store would be a database nobody asked for.
+        # The cost of that choice is stated plainly in ADR 0004: a run whose
+        # process exits before the decision cannot be resumed, and the honest
+        # consequence is that nothing was drafted.
+        return graph.compile(checkpointer=InMemorySaver())
 
     # -- nodes -------------------------------------------------------------
 
@@ -447,12 +519,148 @@ class TriageGraph:
         return _guarded(CRITIC, work, on_failure={"escalated": True})
 
     def _brief(self, state: TriageState) -> dict[str, Any]:
-        """Assemble the stakeholder brief. The graph terminates here at M4."""
+        """Assemble the stakeholder brief. What the reviewer is shown at the gate."""
 
         def work() -> dict[str, Any]:
             return {"brief": self.deps.supervisor.assemble(state)}
 
         return _guarded(BRIEF, work)
+
+    def _gate(self, state: TriageState) -> dict[str, Any]:
+        """Stop, and put the whole answer in front of a person.
+
+        The node is short because the interesting part is where it sits, not
+        what it does. It assembles what the reviewer needs, suspends the run,
+        and — whenever the run is picked up again — turns the payload it was
+        resumed with into a decision, applying an edit through the same
+        deterministic packer the planner used.
+
+        It runs twice per decided run: once up to the suspension, and once from
+        the top when the run resumes. Everything above the interrupt is
+        therefore required to be free of side effects, and is: assembling a
+        request out of state is a pure function of that state.
+        """
+
+        def work() -> dict[str, Any]:
+            run = current_run()
+            request = build_approval_request(
+                state,
+                spend=run.ledger.snapshot() if run is not None else None,
+            )
+
+            # Annotated and closed before the interrupt rather than around it.
+            # A span held open across a suspension would be marked failed by
+            # the exception that suspends the run, and every gate in the trace
+            # history would read as an error.
+            with span("node.approval_gate", kind=SpanKind.NODE) as node:
+                node.annotate(
+                    items=len(request.recommendations),
+                    scheduled=len(request.scheduled),
+                    unresolved=len(request.unresolved),
+                    escalated=request.escalated,
+                    effort_hours=request.effort_hours,
+                )
+
+            resolution = ApprovalDecision.from_payload(interrupt(request.as_payload()))
+
+            with span("node.approval_gate.resolved", kind=SpanKind.NODE) as resolved:
+                resolved.annotate(decision=str(resolution.decision), reason=resolution.reason)
+                update = self._resolve(state, resolution, request)
+                diff = update.get("edit_diff")
+                resolved.annotate(changes=0 if diff is None else len(diff.changes))
+                if resolution.decision is Decision.REJECTED:
+                    resolved.warn(f"rejected: {resolution.reason}")
+                return update
+
+        # A gate that failed leaves no approval behind it, and `_after_gate`
+        # reads a missing approval as a refusal. That is the safe direction:
+        # the cost of an unreadable decision is a run that drafted nothing and
+        # says why, and the cost of the other direction is a ticket nobody
+        # agreed to.
+        return _guarded(GATE, work, on_failure={"approval": None, "approved_plan": None})
+
+    def _resolve(
+        self,
+        state: TriageState,
+        resolution: ApprovalDecision,
+        request: ApprovalRequest,
+    ) -> dict[str, Any]:
+        """Turn one human resolution into the state the rest of the run reads.
+
+        The request is written into the state here as well as handed out
+        through the interrupt. It is what the person was looking at when they
+        decided, and a finished run that no longer says what was put in front
+        of the reviewer has lost the more interesting half of the record.
+        """
+        update: dict[str, Any] = {
+            "approval": resolution,
+            "awaiting_approval": False,
+            "approval_request": request,
+        }
+
+        if resolution.decision is Decision.REJECTED:
+            update["gaps"] = [
+                f"The plan was rejected at the approval gate and nothing was drafted. "
+                f"The reviewer's reason: “{resolution.reason}”. Everything this "
+                f"run identified and assessed still stands — a rejected plan is a rejected "
+                f"*plan*, and not a finding that the estate is fine."
+            ]
+            return update
+
+        plan = state.get("plan")
+        if plan is None:
+            update["approved_plan"] = None
+            update["gaps"] = [
+                "The approval gate was resolved for a run that produced no plan, so there "
+                "is nothing to draft."
+            ]
+            return update
+
+        if resolution.decision is Decision.EDITED and resolution.edit is not None:
+            # The same function the interface previews with, so the schedule
+            # the reviewer was looking at when they pressed the button is the
+            # schedule this commits.
+            edited = edited_plan(state, resolution.edit, settings=self.deps.settings)
+            update["approved_plan"] = edited
+            update["edit_diff"] = diff_plans(plan, edited)
+            return update
+
+        update["approved_plan"] = plan
+        update["edit_diff"] = PlanDiff()
+        return update
+
+    def _ticket_draft(self, state: TriageState) -> dict[str, Any]:
+        """Write the approved work out as tickets, to a local file and nowhere else."""
+
+        def work() -> dict[str, Any]:
+            resolution = state.get("approval")
+            plan = state.get("approved_plan")
+            if resolution is None or plan is None:
+                # Unreachable through the graph — the router refuses this state
+                # — and checked anyway. The property being defended is the one
+                # the milestone is about, and one mechanism guarding it is one
+                # refactor away from none.
+                msg = (
+                    "the ticket-draft node was reached with no approved plan behind it. "
+                    "Nothing is drafted without a human resolution."
+                )
+                raise UnapprovedDraftError(msg)
+
+            diff = state.get("edit_diff")
+            draft = write_draft(
+                plan,
+                request=state.get("request", ""),
+                decision=resolution,
+                settings=self.deps.settings,
+                researched=state.get("researched", []),
+                assessments=state.get("assessments", []),
+                changes=() if diff is None else tuple(c.detail for c in diff.changes),
+                gaps=state.get("gaps", []),
+                run_id=state.get("run_id", ""),
+            )
+            return {"ticket_draft": draft}
+
+        return _guarded(TICKET, work)
 
     # -- driving it --------------------------------------------------------
 
@@ -463,7 +671,14 @@ class TriageGraph:
         budget: RunBudget | None = None,
         trace_name: str = "triage",
     ) -> tuple[TriageState, RunMetrics]:
-        """Answer one request end to end.
+        """Answer one request, up to the point where a person has to decide.
+
+        **This method does not finish the run, and cannot.** It returns when
+        the graph suspends at the approval gate, with ``awaiting_approval`` set
+        and ``approval_request`` carrying everything the reviewer needs. Pass
+        that state and their decision to :meth:`resume` to go further. There is
+        no argument here that skips the gate, because a caller that could skip
+        it is the gate not existing.
 
         Args:
             request: The analyst's question, verbatim.
@@ -473,24 +688,164 @@ class TriageGraph:
                 real one in the trace history.
 
         Returns:
-            The final state and this run's metrics. A budget breach does not
-            raise out of here: the partial state comes back with a gap
+            The state at the gate and this run's metrics. A budget breach does
+            not raise out of here: the partial state comes back with a gap
             statement naming everything that was never assessed, because a run
-            that returns nothing has thrown away work it already paid for.
+            that returns nothing has thrown away work it already paid for. A
+            breached run never reaches the gate and never drafts anything.
         """
-        with run_trace(trace_name, settings=self.deps.settings, budget=budget) as trace:
-            start = initial_state(request)
+        session_id = uuid.uuid4().hex
+        run_id = uuid.uuid4().hex
+        thread_id = uuid.uuid4().hex
+
+        with run_trace(
+            trace_name,
+            settings=self.deps.settings,
+            budget=budget,
+            session_id=session_id,
+            trace_id=run_id,
+        ) as trace:
+            start = initial_state(
+                request,
+                run_id=run_id,
+                session_id=session_id,
+                thread_id=thread_id,
+            )
             try:
-                final: TriageState = self._compiled.invoke(start)  # type: ignore[assignment]
+                raw = self._compiled.invoke(start, config=_thread(thread_id))
             except BudgetExceeded as breach:
                 partial = breach.partial if isinstance(breach.partial, dict) else {}
-                final = {**start, **partial}
+                final: TriageState = {**start, **partial}
                 final["gaps"] = [*final.get("gaps", []), breach.gap_statement]
                 final["not_assessed"] = list(breach.not_assessed)
                 final["brief"] = self.deps.supervisor.assemble(final)
+            else:
+                final = _settle(raw, start)
 
             final["state_version"] = STATE_VERSION
             return final, aggregate(trace.records)
+
+    def resume(
+        self,
+        state: TriageState,
+        decision: ApprovalDecision,
+        *,
+        budget: RunBudget | None = None,
+        trace_name: str = "triage-decision",
+    ) -> tuple[TriageState, RunMetrics]:
+        """Carry a suspended run past its gate with a human resolution.
+
+        Args:
+            state: The state :meth:`run` returned. Its ``thread_id`` is what
+                identifies the suspended run to the checkpointer, which is why
+                the caller hands the state back rather than an opaque handle.
+            decision: What the person decided. An approval or an edit drafts
+                tickets; a rejection does not.
+            budget: Override the budget for the continuation. Nothing here
+                calls a model, so the default is generous by a wide margin.
+            trace_name: The continuation reopens the *same* trace by
+                identifier and updates its name, so this is what a decided run
+                is called in the trace history. That rename is the marker: a
+                trace still called ``triage`` is one nobody has answered.
+
+        Returns:
+            The finished state and the continuation's metrics. The brief is
+            re-assembled so that the artefact records what was decided, and the
+            decision is written to the run's trace as scores.
+
+        Raises:
+            ValueError: The state names no suspended run, or names one this
+                graph object never started. The checkpointer is in memory, so
+                a run can only be resumed by the object that started it — a
+                second process is a different graph with an empty checkpointer,
+                and pretending otherwise would resume a run that does not
+                exist.
+        """
+        thread_id = state.get("thread_id", "")
+        if not thread_id:
+            msg = (
+                "this state carries no thread identifier, so there is no suspended run "
+                "to resume. Only a state returned by `run` can be resumed."
+            )
+            raise ValueError(msg)
+
+        config = _thread(thread_id)
+        if not self._compiled.get_state(config).next:
+            msg = (
+                f"no run is suspended on thread {thread_id}. Either it was already "
+                f"decided, or it was started by a different graph object — the "
+                f"checkpointer lives in this process and does not outlive it."
+            )
+            raise ValueError(msg)
+
+        with run_trace(
+            trace_name,
+            settings=self.deps.settings,
+            budget=budget,
+            session_id=state.get("session_id") or uuid.uuid4().hex,
+            trace_id=state.get("run_id") or uuid.uuid4().hex,
+        ) as trace:
+            raw = self._compiled.invoke(Command(resume=decision.as_payload()), config=config)
+            final = _settle(raw, state)
+            final["state_version"] = STATE_VERSION
+            # Re-assembled after the decision, not before, so the brief on
+            # record says what was decided. Deterministic and model-free — see
+            # `Supervisor.assemble` — so this costs nothing and cannot drift.
+            final["brief"] = self.deps.supervisor.assemble(final)
+
+            resolution = final.get("approval")
+            if resolution is not None:
+                score_decision(
+                    trace,
+                    resolution,
+                    final.get("edit_diff"),
+                    settings=self.deps.settings,
+                )
+            return final, aggregate(trace.records)
+
+
+def _thread(thread_id: str) -> RunnableConfig:
+    """The config that names one checkpointed run."""
+    return {"configurable": {"thread_id": thread_id}}
+
+
+def _settle(raw: dict[str, Any], previous: TriageState) -> TriageState:
+    """Read what came back from an invocation, suspended or finished.
+
+    LangGraph reports a suspension by putting an ``__interrupt__`` key beside
+    the state rather than by raising, so the two cases differ by one key. It is
+    lifted out into ``awaiting_approval`` and a typed
+    :class:`~bulwark.agents.approval.ApprovalRequest` here, once, so that
+    nothing downstream has to know the framework's spelling — and so that a
+    caller cannot mistake a suspended run for a finished one, which is the
+    mistake that would end with an unapproved plan being treated as a result.
+    """
+    interrupts = raw.get("__interrupt__") or ()
+    final: TriageState = {**previous, **{k: v for k, v in raw.items() if k != "__interrupt__"}}  # type: ignore[typeddict-item]
+
+    if interrupts:
+        final["awaiting_approval"] = True
+        final["approval_request"] = ApprovalRequest.from_payload(interrupts[0].value)
+    else:
+        final["awaiting_approval"] = False
+    return final
+
+
+def _after_gate(state: TriageState) -> str:
+    """To the draft on an approval or an edit, and nowhere on anything else.
+
+    Reads the decision and never writes one, the same discipline
+    :func:`_after_critic` follows. Every path that is not an explicit human yes
+    — a rejection, a decision that could not be read, a gate that failed —
+    lands on the same branch, because there is only one way to draft a ticket
+    and everything else is not it.
+    """
+    resolution = state.get("approval")
+    if resolution is None or not resolution.decision.drafts:
+        return END
+    if state.get("approved_plan") is None:
+        return END
+    return TICKET
 
 
 def _after_critic(state: TriageState) -> str:

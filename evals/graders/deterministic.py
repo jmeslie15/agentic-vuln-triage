@@ -544,6 +544,117 @@ def _graph_checks(expected: Mapping[str, Any], output: TriageOutput) -> list[Che
             )
         )
 
+    checks.extend(_gate_checks(expected, output))
+    return checks
+
+
+def _gate_checks(expected: Mapping[str, Any], output: TriageOutput) -> list[CheckResult]:
+    """The expectations M5 added, about the decision a person made.
+
+    They grade two different things and it is worth keeping them apart. Three
+    of them — ``must_await_approval``, ``must_draft_ticket``, ``decision_is`` —
+    grade the *control flow*: that the run stopped, and that what came of it
+    matches what the reviewer said. The rest grade the *artefact*: that the
+    file on disk reflects the decision rather than the proposal.
+
+    None of them proves the gate cannot be bypassed. That is a structural
+    property of the graph and it is proven by reading the graph, in
+    ``tests/integration/test_approval.py``. An eval case can only ever observe
+    that a particular run behaved; it cannot observe that no run could behave
+    otherwise, and pretending it could is how a suite goes green over a system
+    with a hole in it.
+    """
+    checks: list[CheckResult] = []
+
+    if "must_await_approval" in expected:
+        want = bool(expected["must_await_approval"])
+        checks.append(
+            CheckResult(
+                "must_await_approval",
+                output.awaiting_approval == want,
+                (
+                    "the run stopped at the approval gate and drafted nothing"
+                    if output.awaiting_approval
+                    else f"the run did not stop at the gate; its resolution was "
+                    f"{output.decision or '(none)'}"
+                ),
+            )
+        )
+
+    if "must_draft_ticket" in expected:
+        want = bool(expected["must_draft_ticket"])
+        drafted = bool(output.ticket_path)
+        checks.append(
+            CheckResult(
+                "must_draft_ticket",
+                drafted == want,
+                (
+                    f"tickets were drafted to {output.ticket_path}"
+                    if drafted
+                    else "nothing was drafted"
+                ),
+            )
+        )
+
+    if "decision_is" in expected:
+        resolution = str(expected["decision_is"])
+        checks.append(
+            CheckResult(
+                "decision_is",
+                output.decision == resolution,
+                f"the reviewer {output.decision or 'decided nothing'}"
+                + ("" if output.decision == resolution else f", expected {resolution!r}"),
+            )
+        )
+
+    if "ticket_mentions" in expected:
+        checks.append(
+            _mentions(
+                output.ticket_text,
+                _as_list(expected["ticket_mentions"]),
+                name="ticket_mentions",
+                want=True,
+            )
+        )
+
+    if "ticket_omits" in expected:
+        phrases = _as_list(expected["ticket_omits"])
+        # A missing document trivially omits everything, which would make this
+        # pass against a run that drafted nothing at all.
+        if not output.ticket_text.strip():
+            checks.append(
+                CheckResult("ticket_omits", False, "no ticket was drafted, so nothing was checked")
+            )
+        else:
+            checks.append(_mentions(output.ticket_text, phrases, name="ticket_omits", want=False))
+
+    if "edit_changes_contain" in expected:
+        wanted = _as_list(expected["edit_changes_contain"])
+        blob = " ".join(output.edit_changes).lower()
+        missing = [phrase for phrase in wanted if phrase.lower() not in blob]
+        checks.append(
+            CheckResult(
+                "edit_changes_contain",
+                not missing and bool(output.edit_changes),
+                (
+                    f"the recorded diff covers {wanted}"
+                    if not missing and output.edit_changes
+                    else f"no recorded change mentions {missing}; changes were "
+                    f"{list(output.edit_changes) or 'empty'}"
+                ),
+            )
+        )
+
+    if "gate_shows_objection_kinds" in expected:
+        checks.append(
+            _contains_all(
+                "gate_shows_objection_kinds",
+                _as_list(expected["gate_shows_objection_kinds"]),
+                output.gate_objection_kinds,
+                where="the objections shown at the gate",
+            )
+        )
+
     return checks
 
 

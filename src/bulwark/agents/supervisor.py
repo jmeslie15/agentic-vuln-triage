@@ -560,6 +560,8 @@ def _render_brief(state: TriageState) -> str:
         if latest.objections:
             lines.append("")
 
+    lines.extend(_decision_section(state))
+
     lines.append("## What this run could not do")
     lines.append("")
     # De-duplicated for the reader, not in the state. The planner runs again on
@@ -575,6 +577,74 @@ def _render_brief(state: TriageState) -> str:
             lines.append(f"- {gap}")
 
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _decision_section(state: TriageState) -> list[str]:
+    """What the human did with this plan, or that they have not yet.
+
+    Always present, and that is the point. A brief with no decision section
+    would read identically whether a person had approved the work or whether
+    the run had simply stopped, and those are the two states this whole
+    milestone exists to keep apart.
+    """
+    from bulwark.agents.approval import Decision
+
+    resolution = state.get("approval")
+    lines = ["## The decision", ""]
+
+    if resolution is None:
+        lines.extend(
+            [
+                "Nothing has been drafted. This plan is waiting for a person to approve, "
+                "edit or reject it, and the graph cannot reach the ticket-draft stage until "
+                "one of those happens. An unapproved plan is a proposal, not work.",
+                "",
+            ]
+        )
+        return lines
+
+    if resolution.decision is Decision.REJECTED:
+        lines.extend(
+            [
+                f"A reviewer rejected this plan and nothing was drafted. Their reason: "
+                f"{resolution.reason}",
+                "",
+            ]
+        )
+        return lines
+
+    diff = state.get("edit_diff")
+    changes = () if diff is None else diff.changes
+    if resolution.decision is Decision.EDITED and changes:
+        lines.append(
+            f"A reviewer approved this plan with {len(changes)} change(s). What they "
+            f"changed is recorded here because the difference between what the agents "
+            f"proposed and what a person was willing to sign is the most useful thing "
+            f"this system produces about itself."
+        )
+        lines.append("")
+        lines.extend(f"- **{change.kind}** — {change.detail}" for change in changes)
+        lines.append("")
+    else:
+        lines.extend(
+            ["A reviewer approved this plan unchanged, and it was drafted as it stands.", ""]
+        )
+
+    if resolution.reason:
+        lines.extend([f"Their note: {resolution.reason}", ""])
+
+    draft = state.get("ticket_draft")
+    if draft is not None:
+        lines.extend(
+            [
+                f"{len(draft.tickets)} ticket(s) were written to `{draft.path}`. They were "
+                f"written to a local file and filed nowhere: pasting them into a tracker is "
+                f"a human step, on purpose.",
+                "",
+            ]
+        )
+
+    return lines
 
 
 def _pairs(state: TriageState) -> list[tuple[str, ResearchedItem]]:

@@ -33,6 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from bulwark.agents.approval import ApprovalDecision, Decision, PlanEdit
 from bulwark.agents.backend import ChatBackend, LangChainChatBackend
 from bulwark.agents.correlator import Intelligence
 from bulwark.agents.graph import TriageDependencies, TriageGraph
@@ -41,6 +42,7 @@ from bulwark.config import Settings, get_settings
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
 from bulwark.observability.budget import RunBudget
 from bulwark.observability.metrics import RunMetrics
+from evals.cases import CaseDecision
 from evals.contract import Citation, RankedItem, ScheduledItem, TriageOutput
 from evals.faults import Fault, apply_fault
 from evals.golden import GoldenSnapshot
@@ -78,6 +80,10 @@ class TriageRunner:
     settings: Settings = field(default_factory=get_settings)
     inventory_path: Path = INVENTORY_PATH
     fault: Fault | None = None
+    #: What the harness does at the approval gate, standing in for a person.
+    #: ``None`` — the default — means nobody decides, the run stops at the gate
+    #: and nothing is drafted, which is what happens when nobody is watching.
+    decision: CaseDecision | None = None
 
     def run(self, request: str, *, budget: RunBudget | None = None) -> TriageOutput:
         """Answer one request, returning the observable contract.
@@ -105,8 +111,42 @@ class TriageRunner:
             ),
             self.fault,
         )
-        state, metrics = TriageGraph(deps).run(request, budget=budget, trace_name="eval-case")
+        graph = TriageGraph(deps)
+        state, metrics = graph.run(request, budget=budget, trace_name="eval-case")
+
+        if self.decision is not None and state.get("awaiting_approval"):
+            # The metrics reported are the *first* run's, deliberately. Every
+            # model call in this system happens before the gate; the
+            # continuation adds a handful of spans and no tokens, and folding
+            # them in would move the cost figures a case is compared against
+            # for a reason that has nothing to do with the analysis.
+            state, _ = graph.resume(state, to_approval(self.decision), trace_name="eval-decision")
+
         return flatten(request, state, metrics)
+
+
+def to_approval(spec: CaseDecision) -> ApprovalDecision:
+    """Turn a case's declared decision into the one the graph is resumed with.
+
+    Nothing is loosened on the way through: the same
+    :class:`~bulwark.agents.approval.ApprovalDecision` the interface builds,
+    validated by the same ``__post_init__``. A case that expresses an
+    impossible decision fails here rather than producing a run that could not
+    have happened.
+    """
+    if spec.action == "approve":
+        return ApprovalDecision(decision=Decision.APPROVED)
+    if spec.action == "reject":
+        return ApprovalDecision(decision=Decision.REJECTED, reason=spec.reason)
+    return ApprovalDecision(
+        decision=Decision.EDITED,
+        reason=spec.reason,
+        edit=PlanEdit(
+            dropped=spec.drop,
+            effort_hours=dict(spec.effort_hours),
+            note=spec.reason,
+        ),
+    )
 
 
 def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutput:
@@ -126,6 +166,10 @@ def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutp
     consultations = state.get("consultations", [])
     reviews = state.get("reviews", [])
     objections = [objection for review in reviews for objection in review.objections]
+    resolution = state.get("approval")
+    gate = state.get("approval_request")
+    diff = state.get("edit_diff")
+    draft = state.get("ticket_draft")
 
     return TriageOutput(
         request=request,
@@ -201,8 +245,34 @@ def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutp
             f"{entry.pair_id}: {entry.reading if entry.accepted else 'refused'}"
             for entry in consultations
         ),
+        awaiting_approval=bool(state.get("awaiting_approval", False)),
+        decision="" if resolution is None else str(resolution.decision),
+        decision_reason="" if resolution is None else resolution.reason,
+        edit_changes=(() if diff is None else tuple(f"{c.kind}: {c.detail}" for c in diff.changes)),
+        ticket_path="" if draft is None else str(draft.path),
+        # Read back off disk rather than re-rendered. A case asserting that the
+        # draft names the work is asserting about the file somebody opens, and
+        # rendering it a second time here would assert about a function.
+        ticket_text=_ticket_text(state),
+        gate_objection_kinds=(
+            () if gate is None else tuple(dict.fromkeys(o.kind for o in gate.unresolved))
+        ),
         metrics=metrics.as_dict(),
     )
+
+
+def _ticket_text(state: TriageState) -> str:
+    """The drafted document, or an empty string when nothing was drafted."""
+    draft = state.get("ticket_draft")
+    if draft is None:
+        return ""
+    try:
+        return draft.path.read_text(encoding="utf-8")
+    except OSError:
+        # A draft whose file cannot be read is a real failure and the case
+        # asserting on its contents must fail. Returning empty does exactly
+        # that — every ticket expectation refuses an empty document.
+        return ""
 
 
 def _rationale(item: ResearchedItem, state: TriageState) -> str:

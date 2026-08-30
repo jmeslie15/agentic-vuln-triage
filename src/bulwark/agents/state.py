@@ -12,6 +12,13 @@ lost half its work looks like a run that found nothing.
 So :data:`STATE_VERSION` goes in now, at 1, while there is nothing to migrate
 and the discipline is free.
 
+**M5 added eight keys and did not bump it**, which is the rule below working
+rather than being ignored: every one of them is new and optional, so a state
+written before the human gate existed reads correctly under this code — it has
+no decision on it, which is exactly what a run that never reached a gate should
+look like. The bump is owed when a key is removed, renamed, or changes meaning,
+and none of those happened.
+
 **The migration expectation.** Bump :data:`STATE_VERSION` whenever a key is
 removed, renamed, or changes meaning — adding an optional key does not need it,
 because old states read correctly with the new code. Loading a state whose
@@ -45,12 +52,14 @@ from typing import Annotated, TypedDict
 # Safe because the dependency runs one way: each specialist imports this module
 # only under ``TYPE_CHECKING``, so nothing here can close a cycle.
 from bulwark.agents.analyst import BusinessAssessment
+from bulwark.agents.approval import ApprovalDecision, ApprovalRequest, PlanDiff
 from bulwark.agents.correlator import CorrelationReport, LLMConsultation
 from bulwark.agents.critic import CriticVerdict
 from bulwark.agents.planner import RemediationPlan
 from bulwark.agents.supervisor import TaskList
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.scoring.risk import RiskBreakdown
+from bulwark.tools.ticket_draft import TicketDraft
 
 #: The state schema this code writes and understands. See the module docstring
 #: for when to bump it.
@@ -120,6 +129,23 @@ class TriageState(TypedDict, total=False):
     #: Schema version of this state. See :data:`STATE_VERSION`.
     state_version: int
 
+    # -- how to find this run again ---------------------------------------
+    #
+    # A run that stops for a human is a run that has to be picked up again
+    # later, possibly from another thread, and these three are how. They are in
+    # the state rather than in an object the caller has to hold onto, because
+    # the caller that resumes the run is the interface, and an interface that
+    # had to keep a handle alive across a person's coffee break would lose runs
+    # for the most ordinary of reasons.
+
+    #: The trace this run writes to. The human's decision is scored against it
+    #: after the fact, so it has to outlive the trace being closed.
+    run_id: str
+    #: Groups this run's traces — the one before the gate and the one after.
+    session_id: str
+    #: The checkpoint thread the graph is suspended on.
+    thread_id: str
+
     # -- what was asked ---------------------------------------------------
 
     #: The analyst's request, verbatim. Never rewritten: a supervisor that
@@ -167,22 +193,67 @@ class TriageState(TypedDict, total=False):
     #: much of the estate the deterministic parser covers.
     consultations: Annotated[list[LLMConsultation], operator.add]
 
+    # -- the human gate ---------------------------------------------------
+
+    #: Set while the run is suspended at the approval gate. A run carrying this
+    #: has produced its whole analysis and drafted nothing: the ticket node is
+    #: on the far side of an interrupt and cannot be reached by waiting.
+    awaiting_approval: bool
+    #: What the reviewer is being asked to decide about, assembled from
+    #: everything above it. Kept on the state as well as handed out through the
+    #: interrupt, so that a run picked up later can re-render its own gate.
+    approval_request: ApprovalRequest | None
+    #: The resolution a person gave. ``None`` until they give one, and nothing
+    #: downstream treats ``None`` as anything other than "no".
+    approval: ApprovalDecision | None
+    #: The plan that was actually approved. Identical to :attr:`plan` on an
+    #: approval and different on an edit — kept separately rather than
+    #: overwriting, because the agents' proposal is evidence about the agents
+    #: and losing it would lose the only external measurement of them there is.
+    approved_plan: RemediationPlan | None
+    #: What the reviewer changed. Empty on an approval, absent on a rejection.
+    edit_diff: PlanDiff | None
+
     # -- the output -------------------------------------------------------
 
     #: The assembled stakeholder brief. The supervisor writes it last.
     brief: str
+    #: The tickets written to a local file after approval, and the path they
+    #: went to. ``None`` on every run that was not approved, which is most of
+    #: the interesting ones.
+    ticket_draft: TicketDraft | None
 
 
-def initial_state(request: str) -> TriageState:
+def initial_state(
+    request: str,
+    *,
+    run_id: str = "",
+    session_id: str = "",
+    thread_id: str = "",
+) -> TriageState:
     """The state the graph starts from, with every key present.
 
     Every collection starts empty rather than absent, which is what lets the
     rest of the graph read state without guarding each access. The reducers on
     the accumulating keys need a list to add to, so ``None`` would break them
     anyway.
+
+    Args:
+        request: The analyst's question, verbatim.
+        run_id: The trace this run writes to.
+        session_id: The session grouping this run's traces.
+        thread_id: The checkpoint thread the graph runs on.
+
+    The three identifiers default to empty rather than being minted here.
+    :meth:`~bulwark.agents.graph.TriageGraph.run` supplies them because it is
+    the thing that opens the trace and the checkpoint thread, and a state that
+    minted its own would carry an identifier naming nothing.
     """
     return TriageState(
         state_version=STATE_VERSION,
+        run_id=run_id,
+        session_id=session_id,
+        thread_id=thread_id,
         request=request,
         tasks=None,
         correlation=None,
@@ -196,7 +267,13 @@ def initial_state(request: str) -> TriageState:
         gaps=[],
         not_assessed=[],
         consultations=[],
+        awaiting_approval=False,
+        approval_request=None,
+        approval=None,
+        approved_plan=None,
+        edit_diff=None,
         brief="",
+        ticket_draft=None,
     )
 
 

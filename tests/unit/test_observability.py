@@ -9,6 +9,11 @@ tracing ever becomes conditional on Langfuse being reachable, these tests stop
 seeing spans and fail — which is the alarm the evaluation harness needs, since
 it reports per-node latency and tokens on machines that have never run Langfuse.
 
+**A score outlives its trace.** A human decision arrives long after the run
+that produced it closed, so the trace identifier is minted here rather than by
+the collector and a score can name it afterwards. ``test_a_score_*`` covers
+that; the decision it carries is built in ``test_approval.py``.
+
 **A breach is loud and carries its gap.** The milestone's acceptance criterion
 is that forcing a low budget produces a ``BudgetExceeded`` with a partial result
 and an explicit statement of what was not assessed. ``test_forced_low_budget_*``
@@ -567,3 +572,63 @@ def test_an_implicit_run_never_builds_a_real_exporter(monkeypatch):
         get_settings.cache_clear()
 
     assert seen == ["_NullExporter"]
+
+
+# ---------------------------------------------------------------------------
+# Trace identity, and scores that arrive later
+# ---------------------------------------------------------------------------
+
+
+def test_a_run_names_its_own_trace(settings):
+    with run_trace("triage", settings=settings, exporter=_NullExporter()) as run:
+        assert run.trace_id
+        assert run.session_id
+        assert run.trace_id != run.session_id
+
+
+def test_a_continuation_reuses_the_identifier_it_is_given(settings):
+    # This is what makes a run survive its human gate: the graph pauses, the
+    # process does anything at all in between, and the work done after the
+    # decision lands on the trace the decision was about.
+    with run_trace("triage", settings=settings, exporter=_NullExporter()) as first:
+        identifier, session = first.trace_id, first.session_id
+
+    with run_trace(
+        "triage-decision",
+        settings=settings,
+        exporter=_NullExporter(),
+        trace_id=identifier,
+        session_id=session,
+    ) as second:
+        assert second.trace_id == identifier
+        assert second.session_id == session
+
+
+def test_a_score_is_recorded_in_process_whatever_the_collector_does(settings):
+    # Same argument as spans: a judgement about a run is part of what the run
+    # produced, and losing it because a container was down would lose data the
+    # system cannot regenerate.
+    with run_trace("triage", settings=settings, exporter=_NullExporter()) as run:
+        run.score("human-decision", "approved", data_type="CATEGORICAL", comment="looks right")
+        run.score("human-edits", 0.0)
+
+    assert [score.name for score in run.scores] == ["human-decision", "human-edits"]
+    assert run.scores[0].value == "approved"
+    assert run.scores[0].data_type == "CATEGORICAL"
+    assert run.scores[1].data_type == "NUMERIC"
+    assert run.scores[0].comment == "looks right"
+
+
+def test_a_score_reaches_the_exporter_with_the_trace_it_belongs_to(settings):
+    class Recording(_NullExporter):
+        def __init__(self) -> None:
+            self.scored = []
+
+        def score(self, *, trace_id, record):
+            self.scored.append((trace_id, record.name, record.value))
+
+    exporter = Recording()
+    with run_trace("triage", settings=settings, exporter=exporter) as run:
+        run.score("human-decision", "rejected", data_type="CATEGORICAL")
+
+    assert exporter.scored == [(run.trace_id, "human-decision", "rejected")]

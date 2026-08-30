@@ -19,14 +19,12 @@ alongside them.
 
 from __future__ import annotations
 
-import json
 from dataclasses import replace
 
 import pytest
 
-from bulwark.agents.correlator import Intelligence
 from bulwark.agents.critic import CriticVerdict, Objection, Verdict
-from bulwark.agents.graph import BRIEF, PLANNER, TriageDependencies, TriageGraph, _after_critic
+from bulwark.agents.graph import BRIEF, PLANNER, TriageGraph, _after_critic
 from bulwark.agents.planner import RemediationPlan
 from bulwark.agents.state import (
     STATE_VERSION,
@@ -37,45 +35,7 @@ from bulwark.agents.state import (
 from bulwark.observability.budget import RunBudget
 from bulwark.observability.tracing import SpanKind, span
 
-
-class ScriptedBackend:
-    """Replies chosen by which prompt asked, so one double serves six nodes."""
-
-    def __init__(self, **overrides: str) -> None:
-        self.overrides = overrides
-        self.systems: list[str] = []
-
-    def complete(self, *, system: str, user: str) -> str:
-        name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
-        self.systems.append(name)
-        if name in self.overrides:
-            return self.overrides[name]
-        return _DEFAULT_REPLIES.get(name, "{}")
-
-
-_DEFAULT_REPLIES = {
-    "supervisor": json.dumps({"scope": "whole_estate", "tasks": [], "rationale": "general"}),
-    "researcher": json.dumps({"answer": "", "abstained": True, "findings": []}),
-    "analyst": json.dumps({"consequence": "Checkout stops.", "affected_services": []}),
-    "planner": json.dumps({"order": [], "rationale": "risk order"}),
-    "critic": json.dumps({"objections": [], "comment": "sound"}),
-    "correlator": json.dumps({"reading": "unknown", "interpretation": "", "reason": ""}),
-}
-
-
-@pytest.fixture
-def deps(golden_snapshot, graph_settings):
-    return TriageDependencies.build(
-        store=golden_snapshot.store(),
-        intelligence=Intelligence(
-            cve_records=golden_snapshot.cve_records,
-            kev_entries=golden_snapshot.kev_entries,
-            epss_scores=golden_snapshot.epss_scores,
-        ),
-        backend=ScriptedBackend(),
-        settings=graph_settings,
-    )
-
+from tests.integration.conftest import GraphBackend
 
 # ---------------------------------------------------------------------------
 # State versioning
@@ -147,10 +107,12 @@ def test_no_review_at_all_goes_to_the_brief():
 # ---------------------------------------------------------------------------
 
 
-def test_a_dead_correlator_yields_a_brief_that_says_so(deps):
+def test_a_dead_correlator_yields_a_brief_that_says_so(graph_deps):
     from evals.faults import BrokenCorrelator
 
-    broken = replace(deps, correlator=BrokenCorrelator(deps.backend, deps.settings))
+    broken = replace(
+        graph_deps, correlator=BrokenCorrelator(graph_deps.backend, graph_deps.settings)
+    )
     state, metrics = TriageGraph(broken).run("What should we patch this week?")
 
     assert state["gaps"], "a failed stage must leave a gap statement"
@@ -161,10 +123,12 @@ def test_a_dead_correlator_yields_a_brief_that_says_so(deps):
     assert metrics.error_count >= 1
 
 
-def test_a_degraded_run_never_claims_the_estate_is_clean(deps):
+def test_a_degraded_run_never_claims_the_estate_is_clean(graph_deps):
     from evals.faults import BrokenCorrelator
 
-    broken = replace(deps, correlator=BrokenCorrelator(deps.backend, deps.settings))
+    broken = replace(
+        graph_deps, correlator=BrokenCorrelator(graph_deps.backend, graph_deps.settings)
+    )
     state, _ = TriageGraph(broken).run("What should we patch this week?")
 
     brief = state["brief"]
@@ -179,70 +143,30 @@ def test_a_degraded_run_never_claims_the_estate_is_clean(deps):
 # ---------------------------------------------------------------------------
 
 
-def _evidenced_backend():
-    """A backend whose researcher cites the first chunk it is shown."""
-
-    class Citing(ScriptedBackend):
-        def complete(self, *, system: str, user: str) -> str:
-            import re
-
-            name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
-            if name == "researcher":
-                self.systems.append(name)
-                found = re.search(r"chunk_id: (\S+)\nsource_url: (\S+)", user)
-                cve = re.search(r"(CVE-\d{4}-\d+)", user)
-                if not found or not cve:
-                    return _DEFAULT_REPLIES["researcher"]
-                return json.dumps(
-                    {
-                        "answer": f"{cve.group(1)} is described by the cited advisory.",
-                        "abstained": False,
-                        "findings": [
-                            {
-                                "cve_id": cve.group(1),
-                                "claim": "described",
-                                "source_url": found.group(2),
-                                "chunk_id": found.group(1),
-                                "confidence": 0.9,
-                            }
-                        ],
-                    }
-                )
-            return super().complete(system=system, user=user)
-
-    return Citing()
-
-
-def test_a_planner_that_keeps_dropping_work_escalates_at_the_cap(deps):
+def test_a_planner_that_keeps_dropping_work_escalates_at_the_cap(evidenced_deps):
     from evals.faults import DroppingPlanner
 
-    backend = _evidenced_backend()
     broken = replace(
-        deps,
-        backend=backend,
-        researcher=replace(deps.researcher, backend=backend),
-        planner=DroppingPlanner(backend, deps.settings, always=True),
+        evidenced_deps,
+        planner=DroppingPlanner(evidenced_deps.backend, evidenced_deps.settings, always=True),
     )
     state, _ = TriageGraph(broken).run("What should we patch this week?")
 
-    assert state["revisions"] == deps.settings.critic_max_revisions
+    assert state["revisions"] == evidenced_deps.settings.critic_max_revisions
     assert state["escalated"] is True
     # Every pass is kept, not just the last: the escalation carries the whole
     # argument to whoever has to settle it.
-    assert len(state["reviews"]) == deps.settings.critic_max_revisions + 1
+    assert len(state["reviews"]) == evidenced_deps.settings.critic_max_revisions + 1
     assert any("work-dropped" in o.kind for r in state["reviews"] for o in r.objections)
     assert any("escalated rather than looping" in gap for gap in state["gaps"])
 
 
-def test_a_planner_that_fixes_itself_settles_without_escalating(deps):
+def test_a_planner_that_fixes_itself_settles_without_escalating(evidenced_deps):
     from evals.faults import DroppingPlanner
 
-    backend = _evidenced_backend()
     recovering = replace(
-        deps,
-        backend=backend,
-        researcher=replace(deps.researcher, backend=backend),
-        planner=DroppingPlanner(backend, deps.settings, always=False),
+        evidenced_deps,
+        planner=DroppingPlanner(evidenced_deps.backend, evidenced_deps.settings, always=False),
     )
     state, _ = TriageGraph(recovering).run("What should we patch this week?")
 
@@ -251,9 +175,9 @@ def test_a_planner_that_fixes_itself_settles_without_escalating(deps):
     assert state["reviews"][-1].verdict is Verdict.APPROVE
 
 
-def test_the_critic_is_skipped_when_there_is_no_plan_to_review(deps):
+def test_the_critic_is_skipped_when_there_is_no_plan_to_review(graph_deps):
     # The default researcher abstains on everything, so nothing is evidenced.
-    state, _ = TriageGraph(deps).run("What should we patch this week?")
+    state, _ = TriageGraph(graph_deps).run("What should we patch this week?")
 
     assert state["plan"] is not None
     assert state["plan"].windows == ()
@@ -266,21 +190,23 @@ def test_the_critic_is_skipped_when_there_is_no_plan_to_review(deps):
 # ---------------------------------------------------------------------------
 
 
-def test_a_budget_breach_returns_a_partial_ranking_and_names_what_it_skipped(deps):
+def test_a_budget_breach_returns_a_partial_ranking_and_names_what_it_skipped(graph_deps):
     """A breach stops the run and must not throw away what it already paid for."""
 
-    class Metered(ScriptedBackend):
+    class Metered(GraphBackend):
         """A backend that charges the ledger, as a real one does."""
 
         def complete(self, *, system: str, user: str) -> str:
             with span("llm.complete", kind=SpanKind.GENERATION) as generation:
                 generation.record_generation(
-                    model=deps.settings.llm_model, input_tokens=800, output_tokens=200
+                    model=graph_deps.settings.llm_model, input_tokens=800, output_tokens=200
                 )
             return super().complete(system=system, user=user)
 
     backend = Metered()
-    metered = replace(deps, backend=backend, researcher=replace(deps.researcher, backend=backend))
+    metered = replace(
+        graph_deps, backend=backend, researcher=replace(graph_deps.researcher, backend=backend)
+    )
     budget = RunBudget(tokens=2500, cost_usd=1.0, wall_clock_seconds=600.0)
 
     state, _ = TriageGraph(metered).run("What should we patch this week?", budget=budget)
@@ -298,10 +224,8 @@ def test_a_budget_breach_returns_a_partial_ranking_and_names_what_it_skipped(dep
 # ---------------------------------------------------------------------------
 
 
-def test_every_node_emits_a_span(deps):
-    backend = _evidenced_backend()
-    wired = replace(deps, backend=backend, researcher=replace(deps.researcher, backend=backend))
-    _, metrics = TriageGraph(wired).run("What should we patch this week?")
+def test_every_node_emits_a_span(evidenced_deps):
+    _, metrics = TriageGraph(evidenced_deps).run("What should we patch this week?")
 
     names = {node.name for node in metrics.nodes}
     for expected in (
@@ -316,17 +240,19 @@ def test_every_node_emits_a_span(deps):
         assert expected in names, f"{expected} emitted no span"
 
 
-def test_a_failing_node_emits_a_span_too(deps):
+def test_a_failing_node_emits_a_span_too(graph_deps):
     from evals.faults import BrokenCorrelator
 
-    broken = replace(deps, correlator=BrokenCorrelator(deps.backend, deps.settings))
+    broken = replace(
+        graph_deps, correlator=BrokenCorrelator(graph_deps.backend, graph_deps.settings)
+    )
     _, metrics = TriageGraph(broken).run("What should we patch this week?")
 
     failed = [node for node in metrics.nodes if node.errors]
     assert failed, "a node that raised must leave an errored span behind"
 
 
-def test_a_critic_that_dies_escalates_rather_than_looping(deps):
+def test_a_critic_that_dies_escalates_rather_than_looping(evidenced_deps):
     from bulwark.agents.critic import Critic
 
     class DyingCritic(Critic):
@@ -336,12 +262,9 @@ def test_a_critic_that_dies_escalates_rather_than_looping(deps):
             msg = "review backend unreachable (simulated)"
             raise RuntimeError(msg)
 
-    backend = _evidenced_backend()
     broken = replace(
-        deps,
-        backend=backend,
-        researcher=replace(deps.researcher, backend=backend),
-        critic=DyingCritic(backend, deps.settings),
+        evidenced_deps,
+        critic=DyingCritic(evidenced_deps.backend, evidenced_deps.settings),
     )
     state, _ = TriageGraph(broken).run("What should we patch this week?")
 
@@ -353,15 +276,12 @@ def test_a_critic_that_dies_escalates_rather_than_looping(deps):
     assert state["brief"]
 
 
-def test_the_brief_states_each_gap_once(deps):
+def test_the_brief_states_each_gap_once(evidenced_deps):
     from evals.faults import DroppingPlanner
 
-    backend = _evidenced_backend()
     looping = replace(
-        deps,
-        backend=backend,
-        researcher=replace(deps.researcher, backend=backend),
-        planner=DroppingPlanner(backend, deps.settings, always=True),
+        evidenced_deps,
+        planner=DroppingPlanner(evidenced_deps.backend, evidenced_deps.settings, always=True),
     )
     state, _ = TriageGraph(looping).run("What should we patch this week?")
 

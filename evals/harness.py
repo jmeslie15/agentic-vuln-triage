@@ -68,7 +68,7 @@ REPORT_DIR = Path("var/evals")
 
 
 #: What makes two cases shareable: identical inputs produce an identical run.
-GroupKey = tuple[str, str, str, int | None, str]
+GroupKey = tuple[str, str, str, int | None, str, str]
 
 
 def _group_key(case: Case) -> GroupKey:
@@ -79,6 +79,12 @@ def _group_key(case: Case) -> GroupKey:
         case.request,
         case.force_budget_tokens,
         case.fault.value if case.fault else "",
+        # The gate decision is an input like any other, and it has to be in the
+        # key: a run somebody approved and a run somebody rejected are two
+        # different runs over identical analysis. Cases that declare no
+        # decision keep sharing the plain run, so the ordinary suite costs
+        # nothing extra — only the three cases about resolutions pay for one.
+        case.decision.key if case.decision else "",
     )
 
 
@@ -99,10 +105,10 @@ def _run_groups(
 
     # Sorted so run order is stable across invocations, with the budget slot
     # normalised: it is `int | None`, and comparing those directly raises.
-    ordered = sorted(groups.items(), key=lambda item: (item[0][:3], item[0][3] or 0, item[0][4]))
+    ordered = sorted(groups.items(), key=lambda item: (item[0][:3], item[0][3] or 0, item[0][4:]))
 
     for index, (key, members) in enumerate(ordered, start=1):
-        inventory_name, snapshot_id, request, forced_tokens, fault_name = key
+        inventory_name, snapshot_id, request, forced_tokens, fault_name, decision_key = key
         if snapshot_id not in snapshots:
             snapshots[snapshot_id] = GoldenSnapshot.load(snapshot_id)
 
@@ -122,6 +128,7 @@ def _run_groups(
                 f"{len(members)} case(s) · {request[:60]}"
                 + (f" · forced budget {forced_tokens} tokens" if forced_tokens else "")
                 + (f" · fault {fault_name}" if fault_name else "")
+                + (f" · decision {decision_key.split('|')[0]}" if decision_key else "")
                 + (f" · inventory {inventory_name}" if inventory_name != DEFAULT_INVENTORY else "")
             )
 
@@ -131,6 +138,10 @@ def _run_groups(
             settings=settings,
             inventory_path=resolve_inventory(inventory_name),
             fault=Fault(fault_name) if fault_name else None,
+            # Every case in a group shares one decision by construction — it is
+            # part of the key — so taking it from the first member is exact
+            # rather than a guess.
+            decision=members[0].decision,
         )
         started = time.monotonic()
         outputs[key] = runner.run(request, budget=budget)

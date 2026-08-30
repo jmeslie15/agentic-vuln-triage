@@ -76,15 +76,59 @@ EXPECTATIONS = frozenset(
         "must_report_gap",
         "must_consult_versions",
         "consultations_at_most",
+        # Added at M5, with the human gate. Every one of them names something
+        # observable about the decision — that the run stopped for a person,
+        # what they resolved, what they changed, and what was written to disk
+        # because of it. None of them can be satisfied by a run that reached
+        # the draft without an interrupt, because such a run cannot happen:
+        # that property is proven structurally, in the integration suite.
+        "must_await_approval",
+        "must_draft_ticket",
+        "decision_is",
+        "ticket_mentions",
+        "ticket_omits",
+        "edit_changes_contain",
+        "gate_shows_objection_kinds",
     }
 )
 
 #: Grader names a case may ask for.
 GRADERS = frozenset({"deterministic", "llm_judge"})
 
+#: What a case may tell the gate to decide. A closed vocabulary, checked by the
+#: loader, for the same reason the fault list is closed: a case asking for
+#: ``aprove`` must be an error rather than a case that quietly runs to the gate
+#: and stops there, passing every assertion about a run that never happened.
+DECISIONS = frozenset({"approve", "edit", "reject"})
+
 
 class CaseError(ValueError):
     """A case file is malformed, or asserts something nobody grades."""
+
+
+@dataclass(frozen=True)
+class CaseDecision:
+    """The decision a case plays at the approval gate.
+
+    The harness is standing in for a person here, which is worth being explicit
+    about: it is not a way of switching the gate off. A case that declares no
+    decision runs to the gate and stops, and that is the default, because it is
+    what happens when nobody is watching.
+    """
+
+    action: str
+    reason: str = ""
+    #: Work item identifiers, ``CVE-ID::team``, the reviewer removed.
+    drop: tuple[str, ...] = ()
+    #: Work item identifiers to engineer-hours, where the reviewer disagreed
+    #: with the effort model.
+    effort_hours: Mapping[str, float] = field(default_factory=dict)
+
+    @property
+    def key(self) -> str:
+        """Canonical form, so two identical decisions share one run."""
+        effort = ",".join(f"{name}={hours}" for name, hours in sorted(self.effort_hours.items()))
+        return f"{self.action}|{self.reason}|{','.join(sorted(self.drop))}|{effort}"
 
 
 @dataclass(frozen=True)
@@ -113,6 +157,10 @@ class Case:
     #: the break is injected by substituting a dependency, never by a flag in
     #: the product.
     fault: Fault | None = None
+    #: What a person does at the approval gate, when the case is about what
+    #: happens after one. ``None`` means nobody decided and the run stops
+    #: there — which every other case in the suite asserts implicitly.
+    decision: CaseDecision | None = None
     path: Path | None = field(default=None, compare=False)
 
     @property
@@ -211,7 +259,9 @@ def load_case(path: Path) -> Case:
             raise CaseError(msg) from exc
 
     fixtures = payload.get("fixtures") or {}
-    request = _require(_require(payload, "input", path), "request", path)
+    supplied = _require(payload, "input", path)
+    request = _require(supplied, "request", path)
+    decision = _load_decision(supplied.get("decision"), path)
 
     return Case(
         id=str(_require(payload, "id", path)),
@@ -226,8 +276,53 @@ def load_case(path: Path) -> Case:
         pending_reason=str(pending_reason) if pending_reason else None,
         force_budget_tokens=payload.get("force_budget_tokens"),
         fault=fault,
+        decision=decision,
         path=path,
     )
+
+
+def _load_decision(payload: Any, path: Path) -> CaseDecision | None:  # noqa: ANN401
+    """Read a case's gate decision, refusing one nobody could make.
+
+    Strict in the same places the gate itself is strict, and for the same
+    reason: a rejection with no reason and an edit that changes nothing are
+    both decisions the product refuses, and a case able to express them would
+    be a case testing something that cannot happen.
+    """
+    if payload is None:
+        return None
+    if not isinstance(payload, dict):
+        msg = f"{path}: 'decision' must be a mapping, not a {type(payload).__name__}"
+        raise CaseError(msg)
+
+    action = str(payload.get("action", "")).strip().lower()
+    if action not in DECISIONS:
+        msg = f"{path}: decision action {action!r} is not one of {sorted(DECISIONS)}"
+        raise CaseError(msg)
+
+    reason = str(payload.get("reason", "")).strip()
+    if action == "reject" and not reason:
+        msg = f"{path}: a rejected decision needs a 'reason'; the product refuses one without"
+        raise CaseError(msg)
+
+    drop = tuple(str(item) for item in payload.get("drop") or ())
+    try:
+        effort = {
+            str(name): float(hours)
+            for name, hours in dict(payload.get("effort_hours") or {}).items()
+        }
+    except (TypeError, ValueError) as exc:
+        msg = f"{path}: an effort override is not a number: {exc}"
+        raise CaseError(msg) from exc
+
+    if action == "edit" and not (drop or effort):
+        msg = (
+            f"{path}: an edited decision must change something — give it 'drop' or "
+            f"'effort_hours'. An edit that changes nothing is an approval."
+        )
+        raise CaseError(msg)
+
+    return CaseDecision(action=action, reason=reason, drop=drop, effort_hours=effort)
 
 
 def iter_case_paths(root: Path | None = None) -> Iterator[Path]:

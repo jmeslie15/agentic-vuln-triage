@@ -16,6 +16,15 @@ prose that accompanies it and an explicit statement of anything not assessed.
 That is what an analyst receives, and the producer is swappable; see
 :mod:`evals.runner`.
 
+**M5 is the second time it held.** The gate added a decision, a diff and a
+drafted file, and every existing field survived untouched again — a case still
+asserts that the ranking is cited and the schedule holds, and now it can also
+assert that nothing was drafted until a person said so. What it still cannot
+assert is *how* the gate is implemented, which is the property this module
+exists to protect: the acceptance criterion "there is no path from critic to
+ticket draft that does not pass an interrupt" is proven by a test that reads
+the graph, not by an eval case that would have to know what a graph is.
+
 **The M4 verdict on that bet: it held.** The graph replaced the producer
 entirely and every field above survived unchanged, so the twenty M3 cases were
 re-run rather than rewritten. What M4 added is a *second* group of fields —
@@ -206,6 +215,31 @@ class TriageOutput:
     #: escalation queue was annotated without pinning the model's prose.
     consultation_readings: tuple[str, ...] = ()
 
+    # -- what the human gate added at M5 -----------------------------------
+
+    #: Whether the run stopped for a person and drafted nothing. True on every
+    #: case that does not declare a decision, which is most of them: the gate
+    #: is not an optional stage a case opts into.
+    awaiting_approval: bool = False
+    #: The resolution a person gave, when the case declared one. Empty means
+    #: nobody was asked, which is a different outcome from an approval and has
+    #: to read differently.
+    decision: str = ""
+    decision_reason: str = ""
+    #: What the reviewer changed, as ``kind: detail``. Empty on an approval.
+    edit_changes: tuple[str, ...] = ()
+    #: Where the tickets were written, empty when none were.
+    ticket_path: str = ""
+    #: The drafted document itself. Read back off disk rather than rendered
+    #: again, so a case asserting on it is asserting on the artefact somebody
+    #: would actually open.
+    ticket_text: str = ""
+    #: Objection kinds the gate put in front of the reviewer — the ones still
+    #: standing when the critic stopped. Distinct from
+    #: :attr:`final_objection_kinds` only in what it proves: that they were
+    #: *shown*, not merely recorded.
+    gate_objection_kinds: tuple[str, ...] = ()
+
     #: Per-node latency, tokens and cost for this run, from the metrics layer.
     metrics: dict[str, Any] = field(default_factory=dict)
 
@@ -283,6 +317,12 @@ class TriageOutput:
             "ambiguous_count": self.ambiguous_count,
             "consultation_count": self.consultation_count,
             "consultation_readings": list(self.consultation_readings),
+            "awaiting_approval": self.awaiting_approval,
+            "decision": self.decision,
+            "decision_reason": self.decision_reason,
+            "edit_changes": list(self.edit_changes),
+            "ticket_path": self.ticket_path,
+            "gate_objection_kinds": list(self.gate_objection_kinds),
             "metrics": self.metrics,
         }
 

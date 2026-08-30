@@ -18,6 +18,8 @@ one, so running the suite never touches a corpus somebody was using.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -274,3 +276,104 @@ def seeded_store(
     """A corpus holding the sample chunks."""
     store.upsert_chunks(corpus, embedder.embed_documents([chunk.text for chunk in corpus]))
     return store
+
+
+# ---------------------------------------------------------------------------
+# Driving the whole graph
+# ---------------------------------------------------------------------------
+#
+# Shared by `test_graph.py` and `test_approval.py`, which need the same six
+# nodes answered by one double. It lives here rather than in either file
+# because a second copy would drift, and a drifting test double is a suite
+# where two files disagree about what the model said.
+
+
+DEFAULT_REPLIES = {
+    "supervisor": json.dumps({"scope": "whole_estate", "tasks": [], "rationale": "general"}),
+    "researcher": json.dumps({"answer": "", "abstained": True, "findings": []}),
+    "analyst": json.dumps({"consequence": "Checkout stops.", "affected_services": []}),
+    "planner": json.dumps({"order": [], "rationale": "risk order"}),
+    "critic": json.dumps({"objections": [], "comment": "sound"}),
+    "correlator": json.dumps({"reading": "unknown", "interpretation": "", "reason": ""}),
+}
+
+
+class GraphBackend:
+    """Replies chosen by which prompt asked, so one double serves six nodes."""
+
+    def __init__(self, **overrides: str) -> None:
+        self.overrides = overrides
+        self.systems: list[str] = []
+
+    def complete(self, *, system: str, user: str) -> str:
+        name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
+        self.systems.append(name)
+        if name in self.overrides:
+            return self.overrides[name]
+        return DEFAULT_REPLIES.get(name, "{}")
+
+
+class CitingBackend(GraphBackend):
+    """A backend whose researcher cites the first chunk it is shown.
+
+    The difference between a run with a plan in it and a run with nothing to
+    plan. Every test about the gate needs the first, because approving an empty
+    schedule proves nothing about approval.
+    """
+
+    def complete(self, *, system: str, user: str) -> str:
+        name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
+        if name != "researcher":
+            return super().complete(system=system, user=user)
+
+        self.systems.append(name)
+        found = re.search(r"chunk_id: (\S+)\nsource_url: (\S+)", user)
+        cve = re.search(r"(CVE-\d{4}-\d+)", user)
+        if not found or not cve:
+            return DEFAULT_REPLIES["researcher"]
+        return json.dumps(
+            {
+                "answer": f"{cve.group(1)} is described by the cited advisory.",
+                "abstained": False,
+                "findings": [
+                    {
+                        "cve_id": cve.group(1),
+                        "claim": "described",
+                        "source_url": found.group(2),
+                        "chunk_id": found.group(1),
+                        "confidence": 0.9,
+                    }
+                ],
+            }
+        )
+
+
+@pytest.fixture
+def graph_deps(golden_snapshot, graph_settings):
+    """Dependencies for a whole-graph run, with every specialist scripted."""
+    from bulwark.agents.correlator import Intelligence
+    from bulwark.agents.graph import TriageDependencies
+
+    return TriageDependencies.build(
+        store=golden_snapshot.store(),
+        intelligence=Intelligence(
+            cve_records=golden_snapshot.cve_records,
+            kev_entries=golden_snapshot.kev_entries,
+            epss_scores=golden_snapshot.epss_scores,
+        ),
+        backend=GraphBackend(),
+        settings=graph_settings,
+    )
+
+
+@pytest.fixture
+def evidenced_deps(graph_deps):
+    """The same graph, with a researcher that finds evidence to plan around."""
+    from dataclasses import replace
+
+    backend = CitingBackend()
+    return replace(
+        graph_deps,
+        backend=backend,
+        researcher=replace(graph_deps.researcher, backend=backend),
+    )
