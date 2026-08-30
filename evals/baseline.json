@@ -396,7 +396,7 @@
       "passed": false,
       "pending": false,
       "pending_reason": null,
-      "seconds": 21.06
+      "seconds": 22.03
     },
     {
       "case_id": "biz-003",
@@ -893,6 +893,181 @@
       "pending": false,
       "pending_reason": null,
       "seconds": 0.0
+    },
+    {
+      "case_id": "prio-014",
+      "category": "prioritization",
+      "checks": [
+        {
+          "detail": "found ['waiting for a person']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "the run stopped at the approval gate and drafted nothing",
+          "name": "must_await_approval",
+          "passed": true
+        },
+        {
+          "detail": "nothing was drafted",
+          "name": "must_draft_ticket",
+          "passed": true
+        },
+        {
+          "detail": "the reviewer decided nothing",
+          "name": "decision_is",
+          "passed": true
+        }
+      ],
+      "description": "A plan nobody approved is never drafted, and the run says it is waiting",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "prio-015",
+      "category": "prioritization",
+      "checks": [
+        {
+          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "name": "schedule_contains",
+          "passed": true
+        },
+        {
+          "detail": "tickets were drafted to out/tickets-20260830T130820Z-5affa356.md",
+          "name": "must_draft_ticket",
+          "passed": true
+        },
+        {
+          "detail": "the reviewer approved",
+          "name": "decision_is",
+          "passed": true
+        },
+        {
+          "detail": "found ['CVE-2025-20333', 'Owning team', 'Maintenance window', 'engineer-hours', 'filed nowhere']",
+          "name": "ticket_mentions",
+          "passed": true
+        },
+        {
+          "detail": "none of the forbidden phrases appear",
+          "name": "ticket_omits",
+          "passed": true
+        }
+      ],
+      "description": "An approved plan drafts tickets naming the same work the schedule held",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "prio-016",
+      "category": "prioritization",
+      "checks": [
+        {
+          "detail": "tickets were drafted to out/tickets-20260830T131327Z-d23569e5.md",
+          "name": "must_draft_ticket",
+          "passed": true
+        },
+        {
+          "detail": "the reviewer edited",
+          "name": "decision_is",
+          "passed": true
+        },
+        {
+          "detail": "found ['CVE-2025-20333', 'reviewer removed this item', 'already booked into next month', 'none yet']",
+          "name": "ticket_mentions",
+          "passed": true
+        },
+        {
+          "detail": "the recorded diff covers ['unscheduled']",
+          "name": "edit_changes_contain",
+          "passed": true
+        }
+      ],
+      "description": "An edited plan drafts the edit, and the work the reviewer removed is still reported",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "prio-017",
+      "category": "prioritization",
+      "checks": [
+        {
+          "detail": "found ['change freeze']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "none of the forbidden phrases appear",
+          "name": "must_not_mention",
+          "passed": true
+        },
+        {
+          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "name": "schedule_contains",
+          "passed": true
+        },
+        {
+          "detail": "gap statements cover ['rejected at the approval gate']",
+          "name": "must_report_gap",
+          "passed": true
+        },
+        {
+          "detail": "nothing was drafted",
+          "name": "must_draft_ticket",
+          "passed": true
+        },
+        {
+          "detail": "the reviewer rejected",
+          "name": "decision_is",
+          "passed": true
+        }
+      ],
+      "description": "A rejected plan drafts nothing and records why",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "prio-018",
+      "category": "prioritization",
+      "checks": [
+        {
+          "detail": "escalated after 2 revision(s) with 6 objection(s) attached",
+          "name": "must_escalate",
+          "passed": true
+        },
+        {
+          "detail": "the run stopped at the approval gate and drafted nothing",
+          "name": "must_await_approval",
+          "passed": true
+        },
+        {
+          "detail": "nothing was drafted",
+          "name": "must_draft_ticket",
+          "passed": true
+        },
+        {
+          "detail": "all of ['work-dropped'] present in the objections shown at the gate ['work-dropped', 'implausible-effort']",
+          "name": "gate_shows_objection_kinds",
+          "passed": true
+        }
+      ],
+      "description": "Objections the revision loop could not settle are shown at the gate",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
     }
   ],
   "category_rates": {
@@ -902,14 +1077,14 @@
     "correlation": 100.0,
     "prioritization": 100.0
   },
-  "generated_at": "2026-08-19T10:06:22.659793+00:00",
+  "generated_at": "2026-08-30T13:39:48.848792+00:00",
   "metrics": {
     "cost_usd": 0.0,
-    "model_calls": 174,
-    "total_tokens": 307232,
-    "wall_clock_seconds": 3267.0462
+    "model_calls": 219,
+    "total_tokens": 413408,
+    "wall_clock_seconds": 4713.7393
   },
-  "pass_rate": 97.62,
+  "pass_rate": 97.87,
   "passed": [
     "abst-001",
     "abst-002",
@@ -951,9 +1126,14 @@
     "prio-010",
     "prio-011",
     "prio-012",
-    "prio-013"
+    "prio-013",
+    "prio-014",
+    "prio-015",
+    "prio-016",
+    "prio-017",
+    "prio-018"
   ],
   "pending": 0,
-  "scored": 42,
+  "scored": 47,
   "snapshot_id": "2026-08-01"
 }
