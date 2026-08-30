@@ -26,6 +26,7 @@ from bulwark.agents.approval import (
     Decision,
     PlanEdit,
 )
+from bulwark.agents.backend import EndpointError, EndpointFault
 from bulwark.agents.graph import (
     BRIEF,
     GATE,
@@ -141,6 +142,55 @@ def test_a_budget_breach_is_still_re_raised_by_the_guard():
 
     with pytest.raises(BudgetExceeded):
         _guarded("approval_gate", breach)
+
+
+def test_a_broken_endpoint_is_re_raised_rather_than_written_into_a_gap():
+    # The distinction M5 had to learn twice: a node that failed because a feed
+    # was corrupt produced a thinner answer, and a node that failed because the
+    # endpoint is misconfigured produced none — and every node after it will
+    # fail identically. Degrading here turns one wrong setting into a full run
+    # of empty results that reads as an agent which got worse.
+    def refused() -> dict[str, object]:
+        raise EndpointError(
+            fault=EndpointFault.CONTEXT_TOO_SMALL,
+            detail="n_keep: 4236 >= n_ctx: 4096",
+            remedy="load it larger",
+            base_url="http://localhost:1234/v1",
+            model="test-model",
+        )
+
+    with pytest.raises(EndpointError):
+        _guarded("researcher", refused)
+
+
+def test_a_broken_endpoint_stops_the_run_instead_of_producing_an_empty_brief(graph_deps):
+    class Refusing:
+        """A backend whose endpoint cannot carry this system's prompts."""
+
+        def complete(self, *, system: str, user: str) -> str:
+            raise EndpointError(
+                fault=EndpointFault.CONTEXT_TOO_SMALL,
+                detail="n_keep: 4236 >= n_ctx: 4096",
+                remedy="load it larger",
+                base_url="http://localhost:1234/v1",
+                model="test-model",
+            )
+
+    backend = Refusing()
+    broken = replace(
+        graph_deps,
+        backend=backend,
+        supervisor=replace(graph_deps.supervisor, backend=backend),
+    )
+
+    # It leaves the graph rather than arriving as a brief. A brief assembled
+    # over nothing is the failure this project treats as most dangerous: an
+    # empty estate that reads as a clean one.
+    with pytest.raises(EndpointError) as caught:
+        TriageGraph(broken).run(REQUEST)
+
+    assert caught.value.fault is EndpointFault.CONTEXT_TOO_SMALL
+    assert "load it larger" in str(caught.value)
 
 
 def test_the_router_refuses_every_state_that_is_not_an_explicit_yes():

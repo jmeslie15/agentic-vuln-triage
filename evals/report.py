@@ -90,6 +90,12 @@ class Report:
     snapshot_id: str
     generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metrics: dict[str, Any] = field(default_factory=dict)
+    #: The model endpoint these numbers were produced against — which model, at
+    #: which address, with how much context. Recorded because it is the one
+    #: input to a reproducible run that does not live in this repository, and
+    #: because two runs were once compared against a baseline measured under a
+    #: different one without anything in either file saying so.
+    environment: dict[str, Any] = field(default_factory=dict)
 
     # -- rates ------------------------------------------------------------
 
@@ -127,6 +133,7 @@ class Report:
         """The JSON report, which is also the baseline format."""
         return {
             "snapshot_id": self.snapshot_id,
+            "environment": self.environment,
             "generated_at": self.generated_at.isoformat(),
             "pass_rate": round(self.pass_rate, 2),
             "scored": len(self.scored),
@@ -222,12 +229,23 @@ class GateResult:
 
     passed: bool
     reasons: tuple[str, ...]
+    #: Things worth saying that are not grounds for failing. The environment
+    #: mismatch below is the only one today, and it is a note rather than a
+    #: reason on purpose: the gate's failure conditions are specified in the
+    #: evaluation strategy, and quietly adding a fourth would be this code
+    #: changing a documented contract on its own authority.
+    notes: tuple[str, ...] = ()
 
     def render(self) -> str:
         """A message for the console."""
-        if self.passed:
-            return "Regression gate passed."
-        return "Regression gate FAILED:\n" + "\n".join(f"  - {reason}" for reason in self.reasons)
+        headline = (
+            "Regression gate passed."
+            if self.passed
+            else "Regression gate FAILED:\n" + "\n".join(f"  - {reason}" for reason in self.reasons)
+        )
+        if not self.notes:
+            return headline
+        return headline + "\n" + "\n".join(f"  note: {note}" for note in self.notes)
 
 
 def load_baseline(path: Path) -> dict[str, Any] | None:
@@ -252,6 +270,7 @@ def check_gate(report: Report, baseline: dict[str, Any] | None) -> GateResult:
         return GateResult(True, ("no baseline committed yet; nothing to compare against",))
 
     reasons: list[str] = []
+    notes = _environment_notes(report, baseline)
 
     previous_rate = float(baseline.get("pass_rate", 0.0))
     drop = previous_rate - report.pass_rate
@@ -284,4 +303,38 @@ def check_gate(report: Report, baseline: dict[str, Any] | None) -> GateResult:
                 f"deleting a failing case is not a way to pass the gate"
             )
 
-    return GateResult(not reasons, tuple(reasons))
+    return GateResult(not reasons, tuple(reasons), tuple(notes))
+
+
+def _environment_notes(report: Report, baseline: dict[str, Any]) -> list[str]:
+    """Say so when this run and the baseline were measured on different rigs.
+
+    Not a failure. A model change or a context change is frequently the
+    deliberate subject of the run — M4 swapped the model on purpose — and a
+    gate that refused those would be a gate people route around. What it must
+    not do is let the comparison look like-for-like when it is not, which is
+    what happened when a suite served by a 4,096-token context was scored
+    against a baseline measured at 16,384 and the 44-point drop read as a code
+    regression.
+    """
+    was = baseline.get("environment") or {}
+    now = report.environment or {}
+    if not was or not now:
+        # A baseline predating this field cannot be compared on it. Saying so
+        # once is better than either silence or a warning that looks like a
+        # fault in the run.
+        return (
+            []
+            if was == now
+            else ["one of this run and the baseline predates environment recording"]
+        )
+
+    notes: list[str] = []
+    for field_name, label in (("model", "model"), ("context_length", "context length")):
+        before, after = was.get(field_name), now.get(field_name)
+        if before != after:
+            notes.append(
+                f"{label} differs from the baseline ({before} → {after}); "
+                f"these numbers are not a like-for-like comparison"
+            )
+    return notes

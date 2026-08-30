@@ -92,7 +92,7 @@ from bulwark.agents.approval import (
     edited_plan,
     score_decision,
 )
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend
+from bulwark.agents.backend import ChatBackend, EndpointError, LangChainChatBackend
 from bulwark.agents.correlator import Correlator, Intelligence
 from bulwark.agents.critic import Critic, Verdict
 from bulwark.agents.planner import Planner, build_work_items
@@ -219,6 +219,15 @@ def _guarded(
     the run being stopped on purpose, and it carries its own account of what
     was never assessed.
 
+    ``EndpointError`` is re-raised for a related but distinct reason. A node
+    that failed because a *feed* was corrupt produced a thinner answer, and a
+    gap statement is the honest way to say so. A node that failed because the
+    model endpoint is misconfigured produced no answer at all, and every node
+    after it will fail the same way — so degrading turns one broken setting
+    into a full run of empty results that reads as an agent which got worse.
+    That is not a hypothetical: it happened twice at M5 and cost two evaluation
+    runs. See :class:`~bulwark.agents.backend.EndpointError`.
+
     ``GraphBubbleUp`` is re-raised, and this line is load-bearing. It is the
     base class of the exception LangGraph raises to *suspend* a run at an
     interrupt, and suspension is how the approval gate works. Catching it here
@@ -232,6 +241,8 @@ def _guarded(
     except GraphBubbleUp:
         raise
     except BudgetExceeded:
+        raise
+    except EndpointError:
         raise
     except Exception as exc:
         tracked = current_run()

@@ -577,3 +577,77 @@ def test_objections_have_to_reach_the_gate_not_merely_the_state():
     )
     assert shown.passed
     assert not hidden.passed
+
+
+# ---------------------------------------------------------------------------
+# The environment a report was measured on
+# ---------------------------------------------------------------------------
+
+
+def _report(**overrides):
+    """A minimal report, for the gate's environment comparison."""
+    from evals.report import Report
+
+    defaults = {
+        "outcomes": (),
+        "snapshot_id": "2026-08-01",
+        "environment": {"model": "qwen/qwen2.5-vl-7b", "context_length": 16384},
+    }
+    return Report(**{**defaults, "outcomes": (), **overrides})
+
+
+def test_a_report_records_the_endpoint_it_was_measured_on():
+    # The one input to a reproducible run that does not live in this
+    # repository. A report that cannot say what context it was measured at is
+    # a report whose numbers cannot be compared with another machine's.
+    payload = _report().as_dict()
+    assert payload["environment"]["context_length"] == 16384
+    assert payload["environment"]["model"] == "qwen/qwen2.5-vl-7b"
+
+
+def test_the_gate_says_so_when_the_context_differs_from_the_baseline():
+    from evals.report import check_gate
+
+    # Precisely the comparison that read as a 44-point code regression: a suite
+    # served at 4,096 tokens scored against a baseline measured at 16,384.
+    result = check_gate(
+        _report(environment={"model": "qwen/qwen2.5-vl-7b", "context_length": 4096}),
+        {
+            "pass_rate": 0.0,
+            "passed": [],
+            "environment": {"model": "qwen/qwen2.5-vl-7b", "context_length": 16384},
+        },
+    )
+
+    assert any("context length differs" in note for note in result.notes)
+    assert any("not a like-for-like comparison" in note for note in result.notes)
+
+
+def test_a_differing_environment_is_a_note_and_never_a_failure():
+    from evals.report import check_gate
+
+    # The gate's failure conditions are specified in the evaluation strategy.
+    # A model swap is frequently the deliberate subject of a run — M4 changed
+    # the model on purpose — and a gate that failed those is one people route
+    # around.
+    result = check_gate(
+        _report(environment={"model": "some/other-model", "context_length": 16384}),
+        {
+            "pass_rate": 0.0,
+            "passed": [],
+            "environment": {"model": "qwen/qwen2.5-vl-7b", "context_length": 16384},
+        },
+    )
+
+    assert result.passed
+    assert any("model differs" in note for note in result.notes)
+    assert "note:" in result.render()
+
+
+def test_a_baseline_predating_environment_recording_says_so_once():
+    from evals.report import check_gate
+
+    result = check_gate(_report(), {"pass_rate": 0.0, "passed": []})
+
+    assert result.passed
+    assert any("predates environment recording" in note for note in result.notes)

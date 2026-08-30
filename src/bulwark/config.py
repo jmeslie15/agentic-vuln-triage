@@ -503,6 +503,21 @@ class Settings(BaseSettings):
     #: for twenty minutes before anyone found out.
     llm_timeout_seconds: float = 180.0
 
+    #: How large a prompt the pre-flight check sends before a run is allowed to
+    #: start, in approximate tokens.
+    #:
+    #: 5,000 because the largest prompt this system produces is a researcher
+    #: call over six retrieved chunks, measured at ~4,300 tokens, and the check
+    #: is worthless if it passes on a server that would refuse a real one. The
+    #: floor the endpoint must clear is this plus `llm_max_tokens`, derived
+    #: rather than configured so the two cannot drift apart.
+    #:
+    #: This is not a limit on anything. It is the size of one probe, sent once,
+    #: to establish that an eighty-minute run is worth starting — see
+    #: `bulwark.agents.backend.check_endpoint` and the two evaluation runs in
+    #: `docs/evaluation.md` that were invalidated for want of it.
+    llm_preflight_prompt_tokens: int = 5000
+
     #: Prompt files under ``agents/prompts/``, referenced by name so the
     #: version in use is recorded in configuration rather than buried in an
     #: import. One per node that talks to a model; the correlator has one even

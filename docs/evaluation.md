@@ -657,9 +657,45 @@ pinned snapshot, fixed seed — and a model server configured by clicking. Three
 of the four are in the repository and the fourth is not, and the fourth is the
 one that silently invalidated two whole runs. The context length is not in
 `.env` because it is not the client's setting to make; it belongs to the model
-server. Until that is fixed properly, the mitigation is a documented
-pre-flight: load the model explicitly and probe it above 4,096 tokens before
-trusting a number from this suite.
+server.
+
+That hole is now guarded rather than merely documented, in three places.
+
+**The suite refuses to start against an endpoint that cannot carry its
+prompts.** `check_endpoint` sends one deliberately large prompt — 5,000 tokens,
+comfortably above the ~4,300-token researcher call that failed — and refuses
+the run if it comes back rejected. Provider-neutral by construction: it tests
+whether the endpoint accepts what this system sends rather than trusting a
+configuration field. Against the 4,096-token server that caused all this, the
+harness now stops in **3.4 seconds** with the exact remediation, where before
+it spent 80 minutes producing 53%.
+
+**An endpoint fault stops the run instead of degrading into a gap.** The graph
+turns a node that raises into a plain sentence in `gaps` and carries on, which
+is right for a corrupt feed and wrong for a broken endpoint: the first produced
+a thinner answer and the second produced none, and every node after it will
+fail identically. `EndpointError` is now re-raised by the node guard alongside
+`BudgetExceeded`, the CLI stops with it, and the harness abandons the suite
+**without writing a report** — because a number produced against a broken
+endpoint is worse than no number. The line between the two categories is
+stated in `agents/backend.py` and is worth repeating here:
+
+> A failure that will recur identically on the next call is an environment
+> failure. A failure that might not is an analysis failure.
+
+A refused connection, a rejected key, a missing model and a context window too
+small are the first kind. A timeout is the second, and is deliberately left to
+degrade — M3 raised `llm_timeout_seconds` rather than treating one as fatal,
+and abandoning a suite over a single slow answer would undo that.
+
+**Every report records the endpoint it was measured on** — model, address and
+context length, the last read from the server where it publishes one. The gate
+compares it against the baseline's and says so when they differ, as a *note*
+rather than a failure: a model change is frequently the deliberate subject of a
+run, and a gate that failed those is a gate people route around. What it can no
+longer do is let a 4,096-token run and a 16,384-token baseline look like a
+like-for-like comparison, which is exactly what made a broken environment read
+as a 44-point code regression.
 
 **The harness diagnosed both failures unaided, which is the part that worked.**
 Neither showed up as "the model gave worse answers", which is the expensive kind

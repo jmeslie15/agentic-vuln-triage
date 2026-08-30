@@ -41,6 +41,7 @@ from rich.console import Console
 from rich.markdown import Markdown
 from rich.table import Table
 
+from bulwark.agents.backend import EndpointError
 from bulwark.agents.correlator import Intelligence
 from bulwark.agents.graph import TriageDependencies, TriageGraph
 from bulwark.agents.state import TriageState
@@ -550,7 +551,17 @@ def brief(
             f"records against {settings.llm_model}. Per-item calls are slow by design — "
             f"see docs/adr/0002-per-cve-calls-vs-batched-context.md.[/dim]"
         )
-        state, metrics = graph.run(request)
+        try:
+            state, metrics = graph.run(request)
+        except EndpointError as exc:
+            # Not a degraded run. Nothing downstream of a broken endpoint
+            # produced an answer, and printing a brief assembled from nothing
+            # would be the failure this project treats as most dangerous: an
+            # empty estate that reads as a clean one.
+            error_console.print(
+                f"[bold red]The model endpoint could not serve this run[/bold red]\n{exc}"
+            )
+            raise typer.Exit(code=5) from exc
 
     if output_json:
         console.print_json(

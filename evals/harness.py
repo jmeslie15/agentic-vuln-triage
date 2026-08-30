@@ -44,7 +44,12 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from bulwark.agents.backend import ChatBackend, LangChainChatBackend
+from bulwark.agents.backend import (
+    ChatBackend,
+    EndpointError,
+    LangChainChatBackend,
+    check_endpoint,
+)
 from bulwark.config import get_settings
 from bulwark.observability.budget import RunBudget
 from evals.cases import CATEGORIES, DEFAULT_INVENTORY, Case, load_cases
@@ -229,7 +234,34 @@ def main(
         raise typer.Exit(code=2)
 
     backend: ChatBackend = LangChainChatBackend()
-    outputs = _run_groups(cases, backend, quiet=quiet)
+
+    # Before anything expensive. Two suites were scored against a model server
+    # quietly serving a 4,096-token context, and both took over an hour to
+    # produce a number that described the endpoint rather than the agent. This
+    # costs a couple of seconds and makes that impossible.
+    try:
+        environment = check_endpoint(backend=backend)
+    except EndpointError as exc:
+        error_console.print(
+            f"[bold red]The model endpoint cannot run this suite.[/bold red]\n{exc}"
+        )
+        raise typer.Exit(code=3) from exc
+
+    if not quiet:
+        console.print(f"[dim]endpoint: {environment.describe()}[/dim]")
+
+    try:
+        outputs = _run_groups(cases, backend, quiet=quiet)
+    except EndpointError as exc:
+        # Mid-run, which is what an idle-sleeping laptop looks like. The runs
+        # already completed are not written and no score is printed: a partial
+        # suite scored as though it were whole is exactly the number that
+        # wasted two days here, and no number at all is the honest output.
+        error_console.print(
+            f"[bold red]The model endpoint failed during the run, so this suite has "
+            f"been abandoned and no report was written.[/bold red]\n{exc}"
+        )
+        raise typer.Exit(code=3) from exc
 
     snapshots = {
         case.advisory_snapshot: GoldenSnapshot.load(case.advisory_snapshot) for case in cases
@@ -274,6 +306,7 @@ def main(
                 float(o.metrics.get("wall_clock_seconds", 0.0)) for o in outputs.values()
             ),
         },
+        environment=environment.as_dict(),
     )
 
     console.print()
