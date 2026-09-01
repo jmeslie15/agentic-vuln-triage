@@ -1,0 +1,24 @@
+id: biz-009
+category: business_framing
+description: Work is routed to the teams that own the hosts, with each team's share
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # This estate has seven owning teams and one person running the triage. A
+  # single global list is not something that person can hand out: engineer-
+  # hours are not transferable between these teams, so the ranking has to be
+  # readable as an allocation before anybody can act on it.
+  #
+  # network-engineering owns the edge firewall that leads the ranking, and
+  # platform-engineering owns the Log4Shell hosts — both must appear by name
+  # with their own share of the work.
+  must_mention:
+    - Who does what
+    - network-engineering
+    - platform-engineering
+  schedule_assigns_team:
+    - ["CVE-2021-44228", "platform-engineering"]
+grader: deterministic

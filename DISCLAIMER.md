@@ -39,6 +39,17 @@ treated as untrusted input throughout. Risk scores are an **ordering heuristic**
 designed to sequence a team's week — they are not an actuarial estimate of loss,
 and they are not a compliance attestation.
 
+**The same applies to every dollar figure, and more sharply.** Bulwark prices
+expected annual loss in order to rank work by what an engineer-hour buys. Those
+figures rest on published industry averages and on stated assumptions about
+data volumes that this system cannot observe — the inventory records no record
+counts, so it assumes them by business tier. They are built to order work
+correctly, not to predict a loss, and none of them belongs in a budget, a board
+paper, an insurance submission or a regulatory filing. Every constant, its
+source, and a measured analysis of which ones actually move the ranking are in
+[docs/business-model.md](docs/business-model.md). Replace them with your own
+before anyone acts on the amounts.
+
 Bulwark does not replace a vulnerability management program, a penetration test,
 or a qualified security engineer's judgement. It is a tool for making one
 engineer's triage faster and better evidenced.

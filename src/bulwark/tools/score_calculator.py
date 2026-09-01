@@ -37,6 +37,7 @@ from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import Asset
 from bulwark.observability.tracing import SpanKind, span
 from bulwark.scoring.effort import EffortEstimate, estimate_effort
+from bulwark.scoring.financial import LossEstimate, estimate_loss
 from bulwark.scoring.risk import RiskBreakdown, assess
 
 if TYPE_CHECKING:
@@ -92,6 +93,25 @@ class ScoreExplanation(BaseModel):
     coordination_hours: float
     effort_hours: float
 
+    #: The money model. Every one of these is computed by
+    #: :mod:`bulwark.scoring.financial` and arrives here already totalled. The
+    #: analyst has no field in its reply where a dollar figure could go, so
+    #: the only route by which a number reaches a stakeholder is this one.
+    downtime_hours: float
+    revenue_dependency_usd_per_hour: float | None
+    downtime_cost_usd: float
+    data_exposure_cost_usd: float
+    impact_usd: float
+    expected_annual_loss_usd: float
+    loss_reduction_fraction: float
+    loss_removed_usd: float
+    risk_reduction_per_engineer_hour: float
+
+    @property
+    def revenue_attributed(self) -> bool:
+        """Whether anybody has costed an hour of this host being down."""
+        return self.revenue_dependency_usd_per_hour is not None
+
     def render(self) -> str:
         """Render for a model to read, as labelled figures rather than a table.
 
@@ -101,6 +121,14 @@ class ScoreExplanation(BaseModel):
         """
         exploited = "yes — CISA has observed exploitation" if self.in_kev else "not observed"
         regulated = "yes" if self.regulated else "no"
+        revenue = (
+            f"carries ${self.revenue_dependency_usd_per_hour:,.0f} of revenue per hour"
+            if self.revenue_dependency_usd_per_hour is not None
+            # Not "costs nothing". Nobody has looked, and a brief that says the
+            # first when it means the second is making a claim on behalf of a
+            # person who never made it.
+            else "has no revenue figure attributed to it by anyone"
+        )
         return (
             f"{self.cve_id} on {self.hostname}\n"
             f"  published severity: CVSS {self.cvss_base_score:.1f} "
@@ -117,8 +145,29 @@ class ScoreExplanation(BaseModel):
             f"{self.slowest_maintenance_cadence}\n"
             f"  effort: {self.effort_hours:.1f} engineer-hours "
             f"({self.base_hours:.1f} base + {self.rollout_hours:.1f} rollout + "
-            f"{self.coordination_hours:.1f} coordination)"
+            f"{self.coordination_hours:.1f} coordination)\n"
+            f"  if exploited: about {self.downtime_hours:.1f} hours of outage, "
+            f"and this host {revenue}\n"
+            f"  estimated exposure: {self._money(self.downtime_cost_usd)} of downtime "
+            f"+ {self._money(self.data_exposure_cost_usd)} of record disclosure "
+            f"= {self._money(self.impact_usd)} if it happens\n"
+            f"  expected annual loss: {self._money(self.expected_annual_loss_usd)} — an "
+            f"ordering estimate, not an actuarial one\n"
+            f"  fixing it removes: {self._money(self.loss_removed_usd)} "
+            f"({self.loss_reduction_fraction:.0%} of the expected loss), which is "
+            f"{self._money(self.risk_reduction_per_engineer_hour)} per engineer-hour"
         )
+
+    @staticmethod
+    def _money(amount: float) -> str:
+        """Render dollars the way a person writes them, not the way a float prints.
+
+        Rounded to whole dollars deliberately. A figure built on an assumed
+        record count and an industry-average breach cost has no business
+        displaying cents, and a spuriously precise number invites a reader to
+        trust it more than the model deserves.
+        """
+        return f"${amount:,.0f}"
 
 
 class ScoreCalculatorArgs(BaseModel):
@@ -203,12 +252,15 @@ def explain_score(
         # software look untouchable.
         affected = _assets_for(cve_id, findings)
         effort = estimate_effort(match.cve, affected, resolved)
+        loss = estimate_loss(match, effort, resolved)
 
-        explanation = _explain(risk, effort)
+        explanation = _explain(risk, effort, loss)
         tool.annotate(
             composite_risk=round(explanation.composite_risk, 4),
             effort_hours=explanation.effort_hours,
             remediation_type=explanation.remediation_type,
+            expected_annual_loss_usd=round(explanation.expected_annual_loss_usd, 2),
+            risk_reduction_per_engineer_hour=round(explanation.risk_reduction_per_engineer_hour, 2),
         )
         return explanation
 
@@ -222,8 +274,12 @@ def _assets_for(cve_id: str, findings: Sequence[CorrelatedFinding]) -> list[Asse
     return [seen[hostname] for hostname in sorted(seen)]
 
 
-def _explain(risk: RiskBreakdown, effort: EffortEstimate) -> ScoreExplanation:
-    """Flatten the two computed structures into one readable record."""
+def _explain(
+    risk: RiskBreakdown,
+    effort: EffortEstimate,
+    loss: LossEstimate,
+) -> ScoreExplanation:
+    """Flatten the three computed structures into one readable record."""
     return ScoreExplanation(
         cve_id=risk.cve_id,
         hostname=risk.hostname,
@@ -246,6 +302,15 @@ def _explain(risk: RiskBreakdown, effort: EffortEstimate) -> ScoreExplanation:
         rollout_hours=effort.rollout_hours,
         coordination_hours=effort.coordination_hours,
         effort_hours=effort.total_hours,
+        downtime_hours=loss.downtime_hours,
+        revenue_dependency_usd_per_hour=loss.revenue_dependency_usd_per_hour,
+        downtime_cost_usd=loss.downtime_cost_usd,
+        data_exposure_cost_usd=loss.data_exposure_cost_usd,
+        impact_usd=loss.impact_usd,
+        expected_annual_loss_usd=loss.expected_annual_loss_usd,
+        loss_reduction_fraction=loss.loss_reduction_fraction,
+        loss_removed_usd=loss.loss_removed_usd,
+        risk_reduction_per_engineer_hour=loss.risk_reduction_per_engineer_hour,
     )
 
 

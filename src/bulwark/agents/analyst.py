@@ -29,10 +29,14 @@ researched item rather than re-retrieving.
 a batched reply cannot be attributed, so a wrong sentence about the fourth item
 is indistinguishable from a wrong sentence about the ninth.
 
-The dollar model — expected annual loss, risk reduction per engineer-hour — is
-M6. This node produces the qualitative half and leaves that seam clean: the
-figures it quotes all come from the tool, so M6 adds fields to the tool's
-return value rather than changing anything here.
+**The dollar model arrives the same way every other number does.** Expected
+annual loss and risk reduction per engineer-hour are computed by
+:mod:`bulwark.scoring.financial`, reach this node through the score calculator,
+and are copied into :class:`BusinessAssessment` from the tool's return value.
+The seam M4 left for this held: the money model added fields to what the tool
+returns and added nothing to what the model may write. There is still nowhere
+in a reply to put a dollar figure, which is why no dollar figure in the brief
+can have come from a model.
 """
 
 from __future__ import annotations
@@ -62,6 +66,21 @@ if TYPE_CHECKING:
 #: to check that the analyst names only hosts this item actually touches — see
 #: :func:`_hostname_leak`.
 _HOSTNAME_IN_TEXT = re.compile(r"\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b")
+
+#: Money — and scaled quantities generally — written into prose. Matches a
+#: currency symbol, an amount carrying a magnitude word, or the word "dollar"
+#: at all: "$4.2M", "costs 340,000 dollars", "USD 12k", "2 million records".
+#:
+#: The last of those is caught deliberately rather than by accident. A record
+#: count is as much a computed figure as a dollar amount — it comes from the
+#: tier assumption in ``config.py`` — so a model stating one is inventing a
+#: number for exactly the same reason and with exactly the same consequence.
+#: See :func:`_money_leak`.
+_MONEY_IN_TEXT = re.compile(
+    r"(?:[$£€]\s?\d|\b\d[\d,.]*\s?(?:k|m|bn|million|billion|thousand)\b"
+    r"|\b\d[\d,.]*\s?(?:dollars|usd|gbp|eur)\b|\busd\s?\d|\bdollars?\b)",
+    re.IGNORECASE,
+)
 
 #: How long a consequence sentence may be before it stops being one. A
 #: stakeholder reads the first line of each item and no more; a paragraph here
@@ -102,6 +121,26 @@ class BusinessAssessment:
     in_kev: bool = False
     regulated: bool = False
 
+    #: The money model, copied from the tool. Not one of these is writable by
+    #: the model, and the reply format has no field that feeds any of them.
+    expected_annual_loss_usd: float = 0.0
+    loss_removed_usd: float = 0.0
+    risk_reduction_per_engineer_hour: float = 0.0
+    downtime_hours: float = 0.0
+    downtime_cost_usd: float = 0.0
+    data_exposure_cost_usd: float = 0.0
+    revenue_dependency_usd_per_hour: float | None = None
+
+    @property
+    def revenue_attributed(self) -> bool:
+        """Whether anybody has costed an hour of this host being down.
+
+        The brief needs to tell "this host earns nothing" apart from "nobody
+        has said what this host earns". They produce the same dollar figure
+        and license completely different decisions.
+        """
+        return self.revenue_dependency_usd_per_hour is not None
+
     #: Fields the validation layer refused, with the reason. Kept for the same
     #: reason the researcher keeps its discards: how often a model has to be
     #: refused is a measurement about the agent.
@@ -123,6 +162,14 @@ class BusinessAssessment:
             "business_tier": self.business_tier,
             "in_kev": self.in_kev,
             "regulated": self.regulated,
+            "expected_annual_loss_usd": round(self.expected_annual_loss_usd, 2),
+            "loss_removed_usd": round(self.loss_removed_usd, 2),
+            "risk_reduction_per_engineer_hour": round(self.risk_reduction_per_engineer_hour, 2),
+            "downtime_hours": self.downtime_hours,
+            "downtime_cost_usd": round(self.downtime_cost_usd, 2),
+            "data_exposure_cost_usd": round(self.data_exposure_cost_usd, 2),
+            "revenue_dependency_usd_per_hour": self.revenue_dependency_usd_per_hour,
+            "revenue_attributed": self.revenue_attributed,
             "discarded": list(self.discarded),
         }
 
@@ -146,6 +193,24 @@ def _hostname_leak(text: str, permitted: frozenset[str]) -> list[str]:
     )
 
 
+def _money_leak(text: str) -> bool:
+    """Whether the text states a sum of money or a scaled quantity.
+
+    The analyst is handed computed dollar figures and asked to explain what
+    they mean in words. It is not asked to restate them, and a figure it
+    writes out is a figure nobody checked — the model has no arithmetic and no
+    way to tell a quoted $1.8M from a remembered one.
+
+    So money in the prose is refused rather than compared against the computed
+    value. Comparing would accept a correctly-copied figure and thereby make
+    the guarantee depend on the model getting it right, which is the thing
+    this whole layer refuses to depend on. The brief renders the computed
+    figures itself, from the fields above, where their provenance is a call in
+    a trace rather than a claim in a sentence.
+    """
+    return bool(_MONEY_IN_TEXT.search(text))
+
+
 def _render_item(item: ResearchedItem, figures: ScoreExplanation, asset: Asset | None) -> str:
     """Assemble the analyst's user turn.
 
@@ -162,6 +227,17 @@ def _render_item(item: ResearchedItem, figures: ScoreExplanation, asset: Asset |
     owner = asset.owner_team if asset else "unrecorded"
     window = asset.maintenance_window if asset else "unrecorded"
 
+    costed = (
+        "This host has a revenue figure attributed to it, and the computed exposure above uses it."
+        if asset and asset.revenue_dependency_usd_per_hour is not None
+        # The distinction the brief has to preserve. "Nobody costed it" is not
+        # "it costs nothing", and an analyst told only the dollar figure would
+        # have no way to tell which one it was looking at.
+        else "Nobody has attributed a revenue figure to this host, so the computed "
+        "downtime exposure above is a floor rather than an estimate. Do not write "
+        "as though this host does not matter."
+    )
+
     return (
         f"Vulnerability: {item['cve_id']}\n"
         f"Identified on: {', '.join(item['hostnames'])}\n\n"
@@ -174,7 +250,8 @@ def _render_item(item: ResearchedItem, figures: ScoreExplanation, asset: Asset |
         f"  owning team: {owner}\n"
         f"  maintenance window: {window}\n"
         f"  compliance scopes: {scopes}\n"
-        f"  revenue dependency: {revenue}\n"
+        f"  revenue dependency: {revenue}\n\n"
+        f"{costed}\n"
     )
 
 
@@ -208,6 +285,13 @@ def _assessment(
         business_tier=figures.business_tier,
         in_kev=figures.in_kev,
         regulated=figures.regulated,
+        expected_annual_loss_usd=figures.expected_annual_loss_usd,
+        loss_removed_usd=figures.loss_removed_usd,
+        risk_reduction_per_engineer_hour=figures.risk_reduction_per_engineer_hour,
+        downtime_hours=figures.downtime_hours,
+        downtime_cost_usd=figures.downtime_cost_usd,
+        data_exposure_cost_usd=figures.data_exposure_cost_usd,
+        revenue_dependency_usd_per_hour=figures.revenue_dependency_usd_per_hour,
         discarded=discarded,
     )
 
@@ -273,6 +357,8 @@ class Analyst:
                 has_consequence=bool(assessment.consequence),
                 services=len(assessment.affected_services),
                 regulated=assessment.regulated,
+                expected_annual_loss_usd=round(assessment.expected_annual_loss_usd, 2),
+                revenue_attributed=assessment.revenue_attributed,
                 discarded=len(assessment.discarded),
             )
             if assessment.discarded:
@@ -323,6 +409,15 @@ class Analyst:
                 f"on; the sentence was dropped"
             )
             consequence = ""
+        elif consequence and _money_leak(consequence):
+            # The figures are computed and the brief renders them. A sum of
+            # money written by the model is one nothing checked, so it is
+            # dropped whole rather than compared against the real one.
+            discarded.append(
+                "consequence stated a sum of money; the figures are computed and rendered "
+                "from them, so the sentence was dropped rather than trusted"
+            )
+            consequence = ""
 
         raw_services = payload.get("affected_services")
         services: list[str] = []
@@ -334,6 +429,9 @@ class Analyst:
                 if leaked := _hostname_leak(text, permitted):
                     discarded.append(f"affected_services entry named host(s) {leaked}; dropped")
                     continue
+                if _money_leak(text):
+                    discarded.append(f"affected_services entry {text!r} stated money; dropped")
+                    continue
                 services.append(text)
         elif raw_services is not None:
             discarded.append(
@@ -341,7 +439,13 @@ class Analyst:
             )
 
         compliance = str(payload.get("compliance_exposure", "")).strip()
-        if compliance and not figures.regulated:
+        if compliance and _money_leak(compliance):
+            discarded.append(
+                "compliance_exposure stated a sum of money; a fine or a penalty figure is "
+                "not something this system computes, so it was dropped"
+            )
+            compliance = ""
+        elif compliance and not figures.regulated:
             # The inventory is the authority on whether a host is in scope. A
             # model asserting a regulatory obligation the record does not carry
             # is inventing a deadline somebody might act on.

@@ -1,0 +1,23 @@
+id: biz-010
+category: business_framing
+description: A host nobody has costed is reported as uncosted, not as costless
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Eleven of this inventory's forty hosts carry no revenue figure. They
+  # contribute nothing to the dollar total, and the brief has to say which of
+  # the two zeros that is: "nobody has looked" and "this host earns nothing"
+  # produce the same number and license completely different decisions.
+  #
+  # The failure this guards is quiet and expensive — an uncosted host reading
+  # as a cheap one, and a team being told to deprioritize a system precisely
+  # because nobody had got round to valuing it.
+  must_mention:
+    - no revenue figure attributed
+  must_not_mention:
+    - carries no business value
+    - safe to defer
+grader: deterministic

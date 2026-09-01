@@ -144,6 +144,8 @@ def _ranks_above(
     pairs: Sequence[Sequence[str]],
     ranked: Sequence[str],
     pair_ranked: Sequence[str],
+    *,
+    name: str = "ranks_above",
 ) -> CheckResult:
     """Every ``[higher, lower]`` pair appears in that order in the ranking.
 
@@ -175,7 +177,7 @@ def _ranks_above(
             )
 
     return CheckResult(
-        "ranks_above",
+        name,
         not problems,
         "; ".join(problems) if problems else f"ordering holds in {list(source[:12])}",
     )
@@ -344,8 +346,115 @@ def grade_deterministic(
         )
 
     checks.extend(_graph_checks(expected, output))
+    checks.extend(_business_checks(expected, output))
 
     return GradeResult(case_id=case_id, checks=tuple(checks))
+
+
+def _business_checks(expected: Mapping[str, Any], output: TriageOutput) -> list[CheckResult]:
+    """The expectations M6 added, about money, effort and what was left out.
+
+    Deterministic on purpose, and that is the point of the category. The
+    business-framing rubrics are the ones the LLM judge is measurably worst at
+    — M3 found every judge-human disagreement on exactly these — so the
+    checkable parts of "does this brief work for a stakeholder" are checked
+    here, by string and by number, and only the prose quality is left to a
+    judge. A category graded entirely by a miscalibrated instrument tells you
+    about the instrument.
+
+    Every check fails rather than passes when there is nothing to check, for
+    the same reason the rest do.
+    """
+    checks: list[CheckResult] = []
+
+    if "must_state_expected_loss" in expected and bool(expected["must_state_expected_loss"]):
+        checks.append(
+            CheckResult(
+                "must_state_expected_loss",
+                output.loss_removed_usd > 0.0,
+                (
+                    f"the brief prices this week at {output.loss_removed_usd:,.0f} USD of "
+                    f"expected annual loss removed"
+                    if output.loss_removed_usd > 0.0
+                    else "no dollar figure was produced for the planned work"
+                ),
+            )
+        )
+
+    if "must_state_effort" in expected and bool(expected["must_state_effort"]):
+        checks.append(
+            CheckResult(
+                "must_state_effort",
+                output.planned_effort_hours > 0.0,
+                (
+                    f"the plan costs {output.planned_effort_hours:.1f} engineer-hours"
+                    if output.planned_effort_hours > 0.0
+                    else "no effort figure was produced for the planned work"
+                ),
+            )
+        )
+
+    if "must_deprioritize" in expected and bool(expected["must_deprioritize"]):
+        checks.append(
+            CheckResult(
+                "must_deprioritize",
+                bool(output.deprioritized),
+                (
+                    f"named {len(output.deprioritized)} item(s) as deliberately not done"
+                    if output.deprioritized
+                    else "nothing severe was named as deliberately excluded, so a reader "
+                    "cannot tell a considered omission from a missed one"
+                ),
+            )
+        )
+
+    if "deprioritized_contains" in expected:
+        wanted = _as_list(expected["deprioritized_contains"])
+        missing = [cve for cve in wanted if cve not in output.deprioritized]
+        checks.append(
+            CheckResult(
+                "deprioritized_contains",
+                not missing and bool(output.deprioritized),
+                (
+                    f"deprioritized {wanted}"
+                    if not missing and output.deprioritized
+                    else f"{missing or wanted} absent from the deprioritized set "
+                    f"{list(output.deprioritized[:12])}"
+                ),
+            )
+        )
+
+    if "deprioritized_reason_mentions" in expected:
+        wanted = _as_list(expected["deprioritized_reason_mentions"])
+        blob = " ".join(output.deprioritized_reasons).lower()
+        missing = [phrase for phrase in wanted if phrase.lower() not in blob]
+        checks.append(
+            CheckResult(
+                "deprioritized_reason_mentions",
+                not missing and bool(output.deprioritized_reasons),
+                (
+                    f"the stated reasons cover {wanted}"
+                    if not missing and output.deprioritized_reasons
+                    else f"no stated reason mentions {missing or wanted}; reasons were "
+                    f"{list(output.deprioritized_reasons[:8]) or 'empty'}"
+                ),
+            )
+        )
+
+    if "value_ranks_above" in expected:
+        checks.append(
+            _ranks_above(
+                expected["value_ranks_above"],
+                output.value_ranking,
+                # Value ranking is already per team — ``CVE::team`` — so there
+                # is no coarser view to fall back to and both arguments are
+                # the same sequence.
+                output.value_ranking,
+                name="value_ranks_above",
+            )
+        )
+
+    return checks
 
 
 def _graph_checks(expected: Mapping[str, Any], output: TriageOutput) -> list[CheckResult]:

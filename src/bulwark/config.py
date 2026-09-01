@@ -288,6 +288,161 @@ class Settings(BaseSettings):
     )
 
     # ----------------------------------------------------------------------
+    # The financial model — expected annual loss, in dollars
+    #
+    # Every constant below is an assumption, and each one is here rather than
+    # inside a function so that a reader who disagrees with a number can find
+    # it, change it, and see exactly what moves. ``docs/business-model.md``
+    # cites the source for each and states the model's limits: it is an
+    # ordering heuristic, not an actuarial estimate.
+    #
+    # Two inputs are deliberately *not* duplicated here. P(exploit) is
+    # ``exploitation_probability()`` — EPSS floored by KEV — and P(reachable)
+    # is ``exposure_multipliers`` above. Re-declaring either would create a
+    # second source of truth that could drift from the ranking it is supposed
+    # to explain.
+    # ----------------------------------------------------------------------
+
+    #: Hours of outage to expect *if* a vulnerability is exploited, by CVSS
+    #: severity band. This is incident duration, not remediation effort — the
+    #: hours a service is degraded while the compromise is contained, which is
+    #: what multiplies against revenue dependency. The shape is that a more
+    #: severe compromise takes longer to notice, scope and contain; the
+    #: magnitudes are order-of-magnitude estimates from published
+    #: incident-response duration reporting and are labelled as such.
+    downtime_hours_by_severity: dict[str, float] = Field(
+        default_factory=lambda: {
+            # Full compromise of the service. Containment, rebuild, restore.
+            "critical": 8.0,
+            # Significant compromise; contained without a full rebuild.
+            "high": 4.0,
+            # Degradation or partial disclosure.
+            "medium": 2.0,
+            # Nuisance-level impact.
+            "low": 0.5,
+        }
+    )
+
+    #: CVSS v3.1 severity band lower bounds, as published by FIRST. Kept as
+    #: data rather than as ``if`` statements so the bands and the hours above
+    #: are read from the same place.
+    cvss_severity_bands: dict[str, float] = Field(
+        default_factory=lambda: {
+            "critical": 9.0,
+            "high": 7.0,
+            "medium": 4.0,
+            "low": 0.0,
+        }
+    )
+
+    #: Cost of one disclosed record, by the regime that governs it. Figures of
+    #: this order are published annually in IBM's *Cost of a Data Breach*
+    #: report, whose industry breakdown consistently puts healthcare highest.
+    #: They are averages across a whole industry and should be replaced with
+    #: an organisation's own figure before anyone acts on the dollar amounts.
+    #:
+    #: ``sox`` is absent on purpose rather than by oversight. Sarbanes-Oxley
+    #: governs the integrity of financial reporting, not the disclosure of
+    #: personal data; charging it a per-record breach cost would be a category
+    #: error. A SOX-scoped host still carries
+    #: ``compliance_scope_multiplier`` in the risk ranking, which is where its
+    #: audit and deadline pressure belongs.
+    breach_cost_per_record_usd: dict[str, float] = Field(
+        default_factory=lambda: {
+            # Payment card data. Card-brand fines and reissuance dominate.
+            "pci": 180.0,
+            # Protected health information. The most expensive record class in
+            # every year of the report cited above.
+            "hipaa": 410.0,
+        }
+    )
+
+    #: How many records compromising **one host** is assumed to expose, by
+    #: business tier.
+    #:
+    #: **This is the weakest input in the model and it is stated as such.** The
+    #: committed inventory records no data volumes, so this is an assumption
+    #: standing in for a measurement rather than a figure derived from
+    #: anything. It is a named constant precisely so that a reader can see the
+    #: gap instead of finding a hard-coded number inside the arithmetic.
+    #:
+    #: The quantity is deliberately *records reachable through a single
+    #: compromised host*, not records the organisation holds. Those differ by
+    #: orders of magnitude, and the second is the wrong one: it would charge
+    #: every host in a PCI estate for the entire customer database, which both
+    #: multiply-counts the same records across hosts and prices a compromise
+    #: as though every incident were a total breach. The sensitivity note in
+    #: ``docs/business-model.md`` records what happens under the other reading
+    #: — it swamps the downtime term by roughly ten to one and the ranking
+    #: collapses into "is this host in a regulated scope".
+    records_at_risk_by_business_tier: dict[str, float] = Field(
+        default_factory=lambda: {
+            "critical": 5_000.0,
+            "important": 1_000.0,
+            "standard": 100.0,
+        }
+    )
+
+    #: What fraction of the expected annual loss a remediation actually
+    #: removes. Not 1.0, because remediation is not uniformly complete: a
+    #: vendor patch closes the flaw, a configuration change usually reduces
+    #: exposure without eliminating the underlying defect, and a compensating
+    #: control for something with no fix available is the weakest of the four.
+    #:
+    #: This is the ``Δ`` in risk reduction per engineer-hour. Setting every
+    #: value to 1.0 recovers the naive model in which any fix is a complete
+    #: one, and the ordering it produces is compared against this one in the
+    #: sensitivity note.
+    remediation_loss_reduction: dict[str, float] = Field(
+        default_factory=lambda: {
+            "patch_available": 0.95,
+            "config_change": 0.80,
+            "version_upgrade": 0.95,
+            "no_fix_available": 0.50,
+        }
+    )
+
+    #: The forecast window EPSS publishes over, in days.
+    #:
+    #: EPSS is a **30-day** probability, and the loss model is annual. Those
+    #: cannot be multiplied together without a conversion, and omitting it
+    #: would put a thirty-day expectation under a heading that says "annual" —
+    #: a mislabelling rather than a rounding error, and precisely the kind of
+    #: unearned figure that would discredit every other number in the brief.
+    #:
+    #: The conversion treats each window as an independent trial:
+    #: ``1 - (1 - p) ** (365 / window)``. It is monotone in ``p``, so every
+    #: invariant the ranking depends on survives it, and it saturates for
+    #: already-weaponised vulnerabilities — which is the honest outcome. The
+    #: difference between 0.90 and 0.94 over thirty days is noise over a year;
+    #: what should separate two such items is blast radius and cost to fix,
+    #: and after this conversion that is exactly what does.
+    epss_forecast_window_days: float = 30.0
+
+    #: Base score at or above which an item is severe enough that leaving it
+    #: off the week's work needs an explicit reason. CVSS 7.0 is the published
+    #: lower bound of "high" and is the number a reader would use themselves.
+    #:
+    #: This drives the brief's "what we are not doing" section, which exists
+    #: because a ranking that silently omits a 9.8 looks like a ranking that
+    #: missed it. Naming the item and the factor that demoted it is the whole
+    #: argument of this system, so it is stated rather than left implicit.
+    deprioritized_cvss_floor: float = 7.0
+
+    #: How many deprioritized items the brief names. Enough to show the
+    #: pattern, few enough to stay readable; the count of the rest is always
+    #: reported, so nothing is hidden by this limit.
+    deprioritized_items_shown: int = 5
+
+    #: Effort floor, in engineer-hours, used only as the divisor in risk
+    #: reduction per engineer-hour. No remediation in this model costs zero
+    #: hours, but the divisor is guarded anyway: a zero would make the ratio
+    #: infinite and put an item at the top of the ranking by arithmetic
+    #: accident rather than by merit. Divide-by-zero is the one failure a
+    #: ranking must never resolve in favour of the ranked item.
+    minimum_effort_hours: float = 0.25
+
+    # ----------------------------------------------------------------------
     # Inventory generation
     # ----------------------------------------------------------------------
 
@@ -526,7 +681,7 @@ class Settings(BaseSettings):
     researcher_prompt: str = "researcher.v1.md"
     supervisor_prompt: str = "supervisor.v1.md"
     correlator_prompt: str = "correlator.v1.md"
-    analyst_prompt: str = "analyst.v1.md"
+    analyst_prompt: str = "analyst.v2.md"
     planner_prompt: str = "planner.v1.md"
     critic_prompt: str = "critic.v1.md"
 

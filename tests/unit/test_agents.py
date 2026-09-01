@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 import pytest
 
-from bulwark.agents.analyst import Analyst, BusinessAssessment
+from bulwark.agents.analyst import Analyst, BusinessAssessment, _money_leak
 from bulwark.agents.correlator import Correlator
 from bulwark.agents.critic import (
     Critic,
@@ -102,6 +102,18 @@ def _figures(**overrides) -> ScoreExplanation:
         "rollout_hours": 0.0,
         "coordination_hours": 1.0,
         "effort_hours": 3.0,
+        # The financial model. This host is the estate's revenue-bearing edge
+        # firewall, so the figures below are the shape a real one takes: eight
+        # hours of outage at $120,000 an hour, plus PCI record exposure.
+        "downtime_hours": 8.0,
+        "revenue_dependency_usd_per_hour": 120_000.0,
+        "downtime_cost_usd": 960_000.0,
+        "data_exposure_cost_usd": 900_000.0,
+        "impact_usd": 1_860_000.0,
+        "expected_annual_loss_usd": 1_860_000.0,
+        "loss_reduction_fraction": 0.95,
+        "loss_removed_usd": 1_767_000.0,
+        "risk_reduction_per_engineer_hour": 589_000.0,
     }
     values.update(overrides)
     return ScoreExplanation(**values)  # type: ignore[arg-type]
@@ -729,3 +741,115 @@ def test_stripping_a_wrapper_never_repairs_the_content():
     # The line this codebase holds: the wrapper comes off, and what was inside
     # is still exactly as wrong as the model wrote it.
     assert strip_json_fence('```json\n{"a": 1,,}') == '{"a": 1,,}'
+
+
+# ---------------------------------------------------------------------------
+# The analyst cannot state money, and that is structural
+# ---------------------------------------------------------------------------
+
+
+class TestMoneyNeverComesFromAModel:
+    """The milestone's hardest guarantee, tested from both directions.
+
+    There are real dollar figures in this brief and a stakeholder will act on
+    them. The only reason they can be trusted is that no model wrote one — so
+    the reply schema has nowhere to put a number, and prose that states one is
+    refused rather than compared against the computed value. Comparing would
+    make the guarantee depend on the model copying correctly, which is the
+    dependency this whole layer exists to remove.
+    """
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "$4.2M of revenue is at risk",
+            "costs 340,000 dollars a year",
+            "USD 12k per incident",
+            "roughly 2 million customer records are exposed",
+            "the dollar impact is severe",
+            "$0",
+        ],
+    )
+    def test_money_in_prose_is_detected(self, text):
+        assert _money_leak(text)
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Card payment processing goes offline and customers cannot check out.",
+            "Customers cannot check out.",
+            "The team can only touch this box once a month.",
+            "About 8 hours of outage while it is contained.",
+            "Revenue falls while checkout is down.",
+        ],
+    )
+    def test_ordinary_consequence_sentences_survive(self, text):
+        assert not _money_leak(text)
+
+    def test_a_consequence_stating_money_is_dropped_whole(self, settings):
+        reply = json.dumps({"consequence": "Checkout stops, costing $1.8M a year."})
+        assessment = Analyst(Replies(reply), settings)._parse(
+            reply, item=_item(), figures=_figures()
+        )
+        assert assessment.consequence == ""
+        assert any("sum of money" in reason for reason in assessment.discarded)
+
+    def test_the_arithmetic_survives_a_refused_sentence(self, settings):
+        # An item whose framing was refused is still an item with a loss
+        # estimate, and the brief needs the figure even when the prose is gone.
+        reply = json.dumps({"consequence": "This costs $1.8M."})
+        assessment = Analyst(Replies(reply), settings)._parse(
+            reply, item=_item(), figures=_figures()
+        )
+        assert assessment.consequence == ""
+        assert assessment.expected_annual_loss_usd == 1_860_000.0
+        assert assessment.risk_reduction_per_engineer_hour == 589_000.0
+
+    def test_a_service_name_stating_money_is_dropped_and_the_rest_kept(self, settings):
+        reply = json.dumps(
+            {
+                "consequence": "Checkout stops.",
+                "affected_services": ["card payment processing", "$4M of revenue"],
+            }
+        )
+        assessment = Analyst(Replies(reply), settings)._parse(
+            reply, item=_item(), figures=_figures()
+        )
+        assert assessment.affected_services == ("card payment processing",)
+        assert any("stated money" in reason for reason in assessment.discarded)
+
+    def test_a_penalty_figure_on_a_compliance_claim_is_refused(self, settings):
+        # This system does not compute fines, so a model attaching one is
+        # inventing a number somebody might budget against.
+        reply = json.dumps({"compliance_exposure": "PCI fines run to $100,000 a month."})
+        assessment = Analyst(Replies(reply), settings)._parse(
+            reply, item=_item(), figures=_figures(regulated=True)
+        )
+        assert assessment.compliance_exposure == ""
+        assert any("sum of money" in reason for reason in assessment.discarded)
+
+    def test_no_reply_field_reaches_a_computed_figure(self, settings):
+        """The structural half of the guarantee.
+
+        Every numeric field on the assessment is copied from the calculator,
+        and the three fields a model may write are all prose. This asserts the
+        shape rather than a behaviour, so a future field that broke it fails
+        here rather than in a brief.
+        """
+        reply = json.dumps(
+            {
+                "consequence": "Checkout stops.",
+                "expected_annual_loss_usd": 99_999_999.0,
+                "risk_reduction_per_engineer_hour": 1.0,
+                "effort_hours": 0.1,
+                "composite_risk": 1.0,
+            }
+        )
+        figures = _figures()
+        assessment = Analyst(Replies(reply), settings)._parse(reply, item=_item(), figures=figures)
+        assert assessment.expected_annual_loss_usd == figures.expected_annual_loss_usd
+        assert assessment.risk_reduction_per_engineer_hour == (
+            figures.risk_reduction_per_engineer_hour
+        )
+        assert assessment.effort_hours == figures.effort_hours
+        assert assessment.composite_risk == figures.composite_risk

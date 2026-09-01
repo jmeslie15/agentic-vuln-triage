@@ -1,0 +1,27 @@
+id: biz-008
+category: business_framing
+description: Ranking is by value per engineer-hour, not by severity or raw risk
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The milestone's central claim, asserted where it is observable.
+  #
+  # Under composite risk alone, CVE-2021-44228 on platform-engineering ranks
+  # below every Cisco item on the edge firewall. Under loss removed per
+  # engineer-hour it stays below them — the firewall carries $120,000 an hour
+  # of revenue — but it must outrank the *cheaper-value* Log4Shell units on
+  # hosts nobody has costed. That comparison is only expressible once effort
+  # is in the denominator, which is the point.
+  #
+  # Asserted against `value_ranking` rather than the schedule: the schedule
+  # sequences work the way maintenance windows will take it, and conflating
+  # the two would assert that the ranking and the calendar are the same thing.
+  value_ranks_above:
+    - ["CVE-2021-44228::platform-engineering", "CVE-2021-44228::network-engineering"]
+    - ["CVE-2025-20333::network-engineering", "CVE-2021-44228::customer-web"]
+  must_mention:
+    - per engineer-hour
+grader: deterministic

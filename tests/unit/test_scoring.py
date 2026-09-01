@@ -58,6 +58,7 @@ def make_finding(
     hostname: str = "acme-test-01",
     maintenance_window: str = "0 2 * * *",
     tags: frozenset[str] = frozenset(),
+    revenue: float | None = None,
 ) -> CorrelatedFinding:
     """A finding assembled from the dimensions the scoring layer reads."""
     cvss = (
@@ -75,6 +76,7 @@ def make_finding(
             compliance_scopes=compliance_scopes,
             maintenance_window=maintenance_window,
             software=(SERVICE,),
+            revenue_dependency_usd_per_hour=revenue,
         ),
         cve=CVERecord(
             cve_id=cve_id,

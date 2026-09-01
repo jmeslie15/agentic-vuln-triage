@@ -1,0 +1,26 @@
+id: biz-007
+category: business_framing
+description: A high-CVSS air-gapped item is deprioritized with a stated reason
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # The whole argument of this project in one assertion.
+  #
+  # CVE-2023-38408 is a CVSS 9.8 with an EPSS of 0.797 sitting on the OT
+  # historian, and it ranks 276th of 279 because the host is air-gapped. A
+  # severity-ordered tool sends somebody to it first. This one has to say why
+  # it is waiting — and saying so is not optional politeness: a ranking that
+  # silently omits a 9.8 is indistinguishable from a ranking that missed it,
+  # and a smaller-looking result is the most dangerous failure this system has.
+  must_deprioritize: true
+  deprioritized_contains:
+    - CVE-2023-38408
+  deprioritized_reason_mentions:
+    - isolated network
+  must_mention:
+    - What we are not doing this week
+    - assessed, not missed
+grader: deterministic

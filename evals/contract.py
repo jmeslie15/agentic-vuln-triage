@@ -187,6 +187,28 @@ class TriageOutput:
     #: Work reported as unscheduled, each entry naming the item and the reason.
     #: Never silently absent: work that did not fit is reported, not dropped.
     unscheduled: tuple[str, ...] = ()
+    # -- the business layer, M6 -------------------------------------------
+
+    #: Expected annual loss the planned week removes, de-duplicated across
+    #: hosts the items share. The headline figure, not a sum of per-item ones.
+    loss_removed_usd: float = 0.0
+    #: Engineer-hours the planned week costs.
+    planned_effort_hours: float = 0.0
+    #: Work items in the order the brief ranks them — by expected annual loss
+    #: removed per engineer-hour, which differs from :attr:`full_ranking`
+    #: whenever the worst item is also the slowest to fix. That difference is
+    #: the argument of this milestone, so cases assert against this rather
+    #: than reaching into the schedule.
+    value_ranking: tuple[str, ...] = ()
+    #: CVEs the brief names under "what we are not doing this week". Severe
+    #: items the ranking put below the line — the section exists because a
+    #: ranking that silently omits a 9.8 is indistinguishable from one that
+    #: missed it.
+    deprioritized: tuple[str, ...] = ()
+    #: The reasons given, as ``CVE-ID: reason``, so a case can assert that a
+    #: deprioritization was explained without pinning the exact sentence.
+    deprioritized_reasons: tuple[str, ...] = ()
+
     #: Every objection the critic raised across every pass, as
     #: ``kind: detail``.
     objections: tuple[str, ...] = ()

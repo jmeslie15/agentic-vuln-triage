@@ -46,11 +46,24 @@ from bulwark.agents.backend import (
 )
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
-from bulwark.inventory.schema import BusinessTier, ExposureTier
+from bulwark.inventory.schema import (
+    UNSCHEDULED,
+    BusinessTier,
+    ExposureTier,
+    classify_maintenance_cadence,
+)
 from bulwark.observability.tracing import SpanKind, span
+from bulwark.scoring.effort import EffortEstimate, estimate_effort
+from bulwark.scoring.financial import (
+    LossEstimate,
+    PortfolioLoss,
+    estimate_loss,
+    portfolio_loss,
+)
 from bulwark.scoring.risk import RiskBreakdown
 
 if TYPE_CHECKING:
+    from bulwark.agents.planner import WorkItem
     from bulwark.agents.state import ResearchedItem, TriageState
 
 #: What shape of question the request is.
@@ -477,15 +490,24 @@ class Supervisor:
         the most dangerous failure this system has.
         """
         with span("node.brief", kind=SpanKind.NODE) as node:
-            brief = _render_brief(state)
+            brief = _render_brief(state, self.settings)
             node.annotate(characters=len(brief), gaps=len(state.get("gaps", [])))
             return brief
 
 
-def _render_brief(state: TriageState) -> str:
-    """Assemble the brief. Split out so it can be tested without a graph."""
+def _render_brief(state: TriageState, settings: Settings | None = None) -> str:
+    """Assemble the brief. Split out so it can be tested without a graph.
+
+    The order of the sections is the argument. Three lines a department head
+    can act on, then the work in the order the hours pay back, then who does
+    it, then what is deliberately not being done — and only after all of that,
+    the schedule, the evidence and the identifiers. A reader who stops at any
+    point has a coherent answer; a reader who continues gets the reasoning
+    behind the one above it.
+    """
     from bulwark.agents.critic import Verdict
 
+    resolved = settings or get_settings()
     lines: list[str] = []
     researched = state.get("researched", [])
     assessments = state.get("assessments", [])
@@ -494,7 +516,7 @@ def _render_brief(state: TriageState) -> str:
     evidenced = [item for item in researched if not item["unevidenced"]]
 
     total_pairs = 0 if correlation is None else len(correlation.result.findings)
-    distinct = len({item["cve_id"] for _, item in _pairs(state)}) if correlation else 0
+    deprioritized = _deprioritized(state, resolved)
 
     lines.append("# What to do this week")
     lines.append("")
@@ -506,7 +528,18 @@ def _render_brief(state: TriageState) -> str:
             "estate: nothing below has been shown to be low risk."
         )
     else:
-        lines.extend(_headline(state, evidenced, assessments, total_pairs, distinct))
+        lines.extend(_executive_lines(state, evidenced, assessments, deprioritized, resolved))
+        lines.append("")
+        lines.append(
+            f"Assessed across {total_pairs} vulnerability-to-host pair(s) identified in this "
+            f"environment. Every dollar figure below is an ordering estimate, not an "
+            f"actuarial one — the model and its assumptions are in `docs/business-model.md`."
+        )
+        lines.append("")
+        lines.extend(_work_section(state, assessments))
+        lines.extend(_allocation_section(state, resolved))
+
+    lines.extend(_deprioritized_section(deprioritized, resolved))
 
     if plan is not None and plan.windows:
         lines.append("")
@@ -576,7 +609,31 @@ def _render_brief(state: TriageState) -> str:
         for gap in gaps:
             lines.append(f"- {gap}")
 
+    lines.extend(_footer())
+
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _footer() -> list[str]:
+    """The disclaimer, last, where a reader who scrolled to the end will meet it.
+
+    It also appears immediately under the opening lines, because the reader
+    this brief is written for may never reach the bottom. Repeating it is
+    deliberate: the dollar figures are the most quotable thing in the document
+    and the most likely to be lifted out of it, and a caveat that only exists
+    somewhere else has already failed by the time that happens.
+    """
+    return [
+        "",
+        "---",
+        "",
+        "*The dollar figures in this brief are an **ordering heuristic, not an "
+        "actuarial estimate**. They exist to put the right work first, not to "
+        "predict a loss, and none of them belongs in a budget or a filing. Every "
+        "constant behind them, its source, and a measured sensitivity analysis are "
+        "in `docs/business-model.md`. Effort figures are estimates for comparing "
+        "two pieces of work, not for billing.*",
+    ]
 
 
 def _decision_section(state: TriageState) -> list[str]:
@@ -647,61 +704,443 @@ def _decision_section(state: TriageState) -> list[str]:
     return lines
 
 
+def _suppressing_factor(breakdown: RiskBreakdown) -> str:
+    """Why a severe vulnerability ranked low, computed rather than written.
+
+    The reason is read off the factor that actually did the suppressing, by
+    comparing each against the value it would take at its maximum. That makes
+    the explanation a consequence of the arithmetic instead of a sentence
+    somebody wrote next to it — if the multipliers change, the reasons change
+    with them, and neither can quietly stop describing the other.
+
+    This is the argument of the whole system in one line of output. A CVSS 9.8
+    on an air-gapped historian is genuinely not this week's work, and saying
+    so with the reason attached is what separates triage from a severity
+    sort.
+    """
+    if breakdown.reachability <= 0.05:
+        return (
+            "it sits on an isolated network, so reaching it needs physical access or "
+            "removable media"
+        )
+    if breakdown.reachability < 0.5:
+        return "it is not reachable from outside, so an attacker needs a foothold first"
+    if not breakdown.in_kev and breakdown.exploitation_probability < 0.1:
+        return (
+            "no exploitation has been observed anywhere, and none is forecast in the next "
+            "thirty days"
+        )
+    if breakdown.business_weight <= 1.0:
+        return "the system it runs on carries no revenue and supports no critical function"
+    return "other items reachable from the internet outrank it"
+
+
+def _deprioritized(
+    state: TriageState,
+    settings: Settings,
+) -> list[tuple[CorrelatedFinding, RiskBreakdown]]:
+    """Severe items the ranking put below the line, worst severity first.
+
+    Drawn from the **complete** ranking rather than from the researched head,
+    which is the only way this section can contain anything: the head is by
+    construction the items that ranked highest, and the interesting omissions
+    are all below it.
+    """
+    researched = {item["cve_id"] for item in state.get("researched", [])}
+    candidates = [
+        (finding, breakdown)
+        for finding, breakdown in state.get("scored", [])
+        if breakdown.cvss_base_score >= settings.deprioritized_cvss_floor
+        and breakdown.cve_id not in researched
+    ]
+    candidates.sort(key=lambda pair: (-pair[1].cvss_base_score, pair[1].composite, pair[1].cve_id))
+
+    seen: set[str] = set()
+    unique: list[tuple[CorrelatedFinding, RiskBreakdown]] = []
+    for finding, breakdown in candidates:
+        if breakdown.cve_id in seen:
+            continue
+        seen.add(breakdown.cve_id)
+        unique.append((finding, breakdown))
+    return unique
+
+
+def _deprioritized_section(
+    deprioritized: list[tuple[CorrelatedFinding, RiskBreakdown]],
+    settings: Settings,
+) -> list[str]:
+    """What was consciously left out, and why.
+
+    Never hidden and never silently truncated: the section names as many as
+    configuration allows and then says how many more there are. A section that
+    quietly showed the first five would make an estate look tidier than it is,
+    which is the failure mode this project treats as most dangerous.
+    """
+    if not deprioritized:
+        return []
+
+    lines = [
+        "## What we are not doing this week",
+        "",
+        "Each of these scores high or critical on published severity, and each is "
+        "ranked below the work above for a reason that is stated. They were "
+        "assessed, not missed.",
+        "",
+    ]
+    for _finding, breakdown in deprioritized[: settings.deprioritized_items_shown]:
+        lines.append(
+            f"- **{breakdown.cve_id}** on {breakdown.hostname} — CVSS "
+            f"{breakdown.cvss_base_score:.1f}, and {_suppressing_factor(breakdown)}. "
+            f"Not scheduled."
+        )
+    remaining = len(deprioritized) - settings.deprioritized_items_shown
+    if remaining > 0:
+        lines.append("")
+        lines.append(
+            f"{remaining} further item(s) at this severity were assessed and ranked "
+            f"below these. None was dropped; the full ranking carries every one."
+        )
+    lines.append("")
+    return lines
+
+
+def _allocation_section(state: TriageState, settings: Settings) -> list[str]:
+    """Who does what, and what each team's share is worth.
+
+    The brief above is one ranked list because the question was "what should we
+    patch this week". This section is the same work projected onto the people
+    who have to do it, because in an estate with seven owning teams a single
+    list is not something one person can hand out. Engineer-hours are not
+    fungible across teams — payments cannot absorb network-engineering's
+    window — so a global ordering has to be read alongside the split before
+    anybody can act on it.
+    """
+    plan = state.get("plan")
+    if plan is None or not plan.ordered_items:
+        return []
+
+    items_by_team: dict[str, list[WorkItem]] = {}
+    for item in plan.ordered_items:
+        items_by_team.setdefault(item.owner_team, []).append(item)
+
+    _, estimates_by_team = _loss_estimates(state, settings)
+    totals = {
+        team: portfolio_loss(estimates, settings) for team, estimates in estimates_by_team.items()
+    }
+
+    lines = [
+        "## Who does what",
+        "",
+        "The same work, split by the team that owns the hosts. Engineer-hours are not "
+        "transferable between these teams, so the ranking above has to be read alongside "
+        "this split before anybody can hand the work out.",
+        "",
+    ]
+    ordered = sorted(
+        items_by_team.items(),
+        key=lambda entry: -(totals[entry[0]].loss_removed_usd if entry[0] in totals else 0.0),
+    )
+    for team, items in ordered:
+        hours = sum(item.effort_hours for item in items)
+        total = totals.get(team)
+        removed = total.loss_removed_usd if total is not None else 0.0
+        note = (
+            " This team has no recurring maintenance window, so somebody has to negotiate one."
+            if UNSCHEDULED in {item.maintenance_window for item in items}
+            else ""
+        )
+        lines.append(
+            f"- **{team}** — {len(items)} item(s), {hours:.1f} engineer-hours, removing "
+            f"about {_money(removed)} of expected annual loss.{note}"
+        )
+    lines.append("")
+    return lines
+
+
+def _window_phrase(maintenance_window: str) -> str:
+    """When this team can take an outage, in words rather than in cron.
+
+    A five-field cron expression is a fact about a scheduler, not something a
+    department head can act on. The named cadence is what they actually need
+    to know — whether this waits a day or a month — and the exact window is in
+    the schedule below for whoever is booking it.
+    """
+    if maintenance_window.strip() == UNSCHEDULED:
+        return "no recurring window — one has to be negotiated"
+    return f"{classify_maintenance_cadence(maintenance_window)}"
+
+
+def _work_section(state: TriageState, assessments: list[Any]) -> list[str]:
+    """The ranked recommendations, in the order the hours pay back.
+
+    Ordered by the planner, which sorts on risk reduction per engineer-hour.
+    The consequence is the analyst's sentence; every figure beside it was
+    computed before a model saw the item.
+    """
+    plan = state.get("plan")
+    if plan is None or not plan.ordered_items:
+        return []
+
+    by_cve = {assessment.cve_id: assessment for assessment in assessments}
+    lines = [
+        "## The work, in the order the hours pay back",
+        "",
+        "Ranked by expected annual loss removed per engineer-hour, not by severity. "
+        "An item that is worse but slower to fix can still be the wrong thing to do "
+        "first.",
+        "",
+    ]
+    # Ranked here rather than taking the plan's order, because the plan orders
+    # by what fits a maintenance window and this section makes a claim about
+    # value. An item the schedule could not place still belongs in the ranking
+    # at its own position — it is work the estate owes, and burying it at the
+    # bottom would quietly restate "we could not fit this" as "this matters
+    # least".
+    scheduled = plan.scheduled_item_ids
+    ranked = sorted(
+        plan.ordered_items,
+        key=lambda item: (
+            -item.risk_reduction_per_engineer_hour,
+            -item.risk_score,
+            item.cve_id,
+            item.owner_team,
+        ),
+    )
+    for position, item in enumerate(ranked, 1):
+        assessment = by_cve.get(item.cve_id)
+        consequence = assessment.consequence if assessment and assessment.consequence else ""
+        services = (
+            ", ".join(assessment.affected_services)
+            if assessment and assessment.affected_services
+            else ""
+        )
+        headline = services or ", ".join(item.hostnames[:3])
+        lines.append(f"{position}. **{headline}** — {item.owner_team}")
+        if consequence:
+            lines.append(f"   {consequence}")
+        lines.append(
+            f"   {item.cve_id} on {', '.join(item.hostnames)} — "
+            f"{item.effort_hours:.1f} engineer-hours, removing about "
+            f"{_money(item.loss_removed_usd)} "
+            f"({_money(item.risk_reduction_per_engineer_hour)} per engineer-hour). "
+            f"Fix: {item.remediation_type.replace('_', ' ')}. "
+            f"Window: {_window_phrase(item.maintenance_window)}."
+        )
+        if item.item_id not in scheduled:
+            lines.append(
+                "   **Not scheduled this week** — no maintenance window inside the "
+                "planning horizon could take it. It is still owed."
+            )
+        if assessment is not None and assessment.compliance_exposure:
+            lines.append(f"   {assessment.compliance_exposure}")
+        if assessment is not None and not assessment.revenue_attributed:
+            lines.append(
+                "   Nobody has attributed a revenue figure to this host, so the loss "
+                "above counts only what can be counted."
+            )
+        lines.append("")
+    return lines
+
+
 def _pairs(state: TriageState) -> list[tuple[str, ResearchedItem]]:
     """Every researched item keyed by its pair identifier."""
     return [(item["pair_id"], item) for item in state.get("researched", [])]
 
 
-def _headline(
+def _money(amount: float) -> str:
+    """Dollars the way a person writes them, and never with cents.
+
+    Figures built on an assumed record count and an industry-average breach
+    cost have no business displaying precision they do not have. Round
+    thousands read as estimates, which is what they are; ``$339,712.44`` reads
+    as a measurement, which it is not.
+    """
+    if abs(amount) >= 1_000_000:
+        return f"${amount / 1_000_000:,.1f}M"
+    if abs(amount) >= 1_000:
+        return f"${amount / 1_000:,.0f}K"
+    return f"${amount:,.0f}"
+
+
+def _loss_estimates(
+    state: TriageState,
+    settings: Settings,
+) -> tuple[list[LossEstimate], dict[str, list[LossEstimate]]]:
+    """Price every planned unit of work, once overall and once per team.
+
+    Both views come from **one** list of per-host estimates, which is the only
+    way the headline figure and the per-team table can agree. Building them
+    separately is how a brief ends up saying a week removes $1.6M in one
+    paragraph and $6.3M in the next, and a reader who spots that stops
+    believing any number in the document.
+
+    Each host is priced with the effort estimate of the work item that covers
+    it, so the hours in the ranking, the hours in the schedule and the hours
+    behind the dollars are all the same hours.
+    """
+    plan = state.get("plan")
+    if plan is None:
+        return [], {}
+
+    by_pair = {
+        (breakdown.cve_id, breakdown.hostname): finding for finding, breakdown in state["scored"]
+    }
+    overall: list[LossEstimate] = []
+    by_team: dict[str, list[LossEstimate]] = {}
+
+    for work in plan.ordered_items:
+        effort = _effort_for(work, by_pair, settings)
+        if effort is None:
+            continue
+        for hostname in work.hostnames:
+            finding = by_pair.get((work.cve_id, hostname))
+            if finding is None:
+                continue
+            estimate = estimate_loss(finding, effort, settings)
+            overall.append(estimate)
+            by_team.setdefault(work.owner_team, []).append(estimate)
+
+    return overall, by_team
+
+
+def _effort_for(
+    work: WorkItem,
+    by_pair: dict[tuple[str, str], CorrelatedFinding],
+    settings: Settings,
+) -> EffortEstimate | None:
+    """The effort estimate behind one work item, recovered from its own hosts.
+
+    Recomputed from the same tested function the planner used rather than
+    reconstructed from the item's total, so the two cannot disagree.
+    """
+    assets = [
+        by_pair[(work.cve_id, hostname)].asset
+        for hostname in work.hostnames
+        if (work.cve_id, hostname) in by_pair
+    ]
+    if not assets:
+        return None
+    finding = by_pair[(work.cve_id, work.hostnames[0])]
+    return estimate_effort(finding.cve, assets, settings)
+
+
+def _portfolio(state: TriageState, settings: Settings) -> PortfolioLoss:
+    """Price the planned work as a set, de-duplicated across shared hosts.
+
+    Not a sum of the per-item figures. Four of this estate's top items land on
+    the same edge firewall, and adding their individual losses would price the
+    same outage four times — see
+    :class:`~bulwark.scoring.financial.PortfolioLoss`.
+    """
+    overall, _ = _loss_estimates(state, settings)
+    plan = state.get("plan")
+    hours = 0.0 if plan is None else sum(item.effort_hours for item in plan.ordered_items)
+    return portfolio_loss(overall, settings, effort_hours=hours)
+
+
+def _lead_system(assessments: list[Any], top: ResearchedItem) -> str:
+    """What the biggest item actually is, in the words of the people who own it.
+
+    Named as a system rather than as a CVE, because the three opening lines
+    are read by somebody deciding whether to spend the week on this and an
+    identifier tells them nothing. The technical identifiers are directly
+    below, where a reader checking the work will look for them.
+    """
+    lead = next((a for a in assessments if a.cve_id == top["cve_id"]), None)
+    if lead is not None and lead.affected_services:
+        return str(lead.affected_services[0])
+    # No framing survived validation. The hostname is worse copy than a service
+    # name and better than a vague pointer: a reader can still act on it, and
+    # the missing framing is reported under gaps rather than papered over.
+    return top["hostnames"][0]
+
+
+def _executive_lines(
     state: TriageState,
     evidenced: list[ResearchedItem],
     assessments: list[Any],
-    total_pairs: int,
-    distinct: int,
+    deprioritized: list[tuple[CorrelatedFinding, RiskBreakdown]],
+    settings: Settings,
 ) -> list[str]:
-    """The opening lines, written for somebody who reads only those.
+    """The three lines somebody who reads nothing else still acts correctly on.
 
-    Three sentences, and the order is deliberate: what to do first, what it
-    costs, and what happens if it waits. A reader who stops after this should
-    still have made the right call about the week.
+    The order is deliberate: what the week buys, what the biggest single thing
+    is, and what is deliberately not in it. **No CVE identifier appears in any
+    of the three.** A reader who can act on this brief is a department head,
+    and "CVE-2025-20333" is not a fact they can do anything with — the
+    identifiers start one section down, where somebody checking the reasoning
+    will look for them.
+
+    The third line is the one that is easy to omit and most worth keeping. A
+    brief that lists only what is being done reads as complete; a brief that
+    also says what was consciously left out invites the disagreement that
+    finds a wrong call.
     """
+    total = _portfolio(state, settings)
+    hours = total.effort_hours
     top = evidenced[0]
-    by_cve = {assessment.cve_id: assessment for assessment in assessments}
-    lead = by_cve.get(top["cve_id"])
-
-    hours = sum(assessment.effort_hours for assessment in assessments)
-    lines = [
-        f"**Start with {top['cve_id']} on {top['hostnames'][0]}.** "
-        + (
-            lead.consequence
-            if lead is not None and lead.consequence
-            else (
-                f"It is {top['exposure']}-exposed on a {top['business_tier']} system"
-                + (" and is being exploited in the wild." if top["in_kev"] else ".")
-            )
-        ),
-        "",
-        f"{len(evidenced)} item(s) carry cited evidence and are ranked below, out of "
-        f"{total_pairs} vulnerability-to-host pairs identified across this environment. "
-        f"Closing the {len(evidenced)} costs an estimated {hours:.0f} engineer-hours.",
-    ]
+    lead = next((a for a in assessments if a.cve_id == top["cve_id"]), None)
 
     exploited = [item for item in evidenced if item["in_kev"]]
     internet = [item for item in evidenced if item["exposure"] == "internet"]
-    if exploited:
-        lines.append("")
-        lines.append(
-            f"{len(exploited)} of them are on CISA's known-exploited catalogue "
-            f"({', '.join(item['cve_id'] for item in exploited)}) — attacks against these have "
-            f"been observed, not predicted."
+
+    first = (
+        f"**Doing this week's {len(evidenced)} item(s) removes about "
+        f"{_money(total.loss_removed_usd)} of expected annual loss for an estimated "
+        f"{hours:.0f} engineer-hours.**"
+    )
+    if total.uncosted_hostnames:
+        # Deliberately not "a floor". The aggregation takes the worst impact
+        # among the vulnerabilities on a host, which can overstate slightly, so
+        # a strict lower bound is not something this figure can claim. What it
+        # *can* say is exactly what was left out of it.
+        first += (
+            f" It leaves out {len(total.uncosted_hostnames)} of the affected host(s) "
+            f"entirely, because there is no revenue figure attributed to them by "
+            f"anyone — that is a gap in the inventory, not a judgement that they "
+            f"do not matter."
         )
-    if internet:
-        lines.append("")
-        lines.append(
-            f"{len(internet)} sit on systems reachable from the public internet "
-            f"({', '.join(item['cve_id'] for item in internet)}), so nothing has to go wrong "
-            f"internally first."
+
+    consequence = (
+        lead.consequence
+        if lead is not None and lead.consequence
+        else f"It is {top['exposure']}-exposed on a {top['business_tier']} system."
+    )
+    second = f"**The largest single item is {_lead_system(assessments, top)}.** {consequence}"
+    if top["exposure"] == "internet":
+        second += " It is reachable from the public internet, so nothing has to go wrong "
+        second += "internally first."
+    if top["in_kev"]:
+        second += " Attacks against it have been observed, not predicted."
+
+    if deprioritized:
+        third = (
+            f"**{len(deprioritized)} item(s) scoring high or critical are deliberately "
+            f"not on this "
+            f"list**, each for a stated reason — see *what we are not doing this week* "
+            f"below. Every one of them was assessed; none was missed."
         )
+    else:
+        third = (
+            "**Nothing severe was deliberately left off this list.** Every item scoring "
+            "high or critical is either in the work above or named under gaps below."
+        )
+
+    lines = [first, "", second, "", third]
+
+    if exploited or internet:
+        lines.append("")
+        parts = []
+        if exploited:
+            parts.append(
+                f"{len(exploited)} of the items below are on CISA's known exploited "
+                f"catalogue — attacks against these have been observed, not predicted"
+            )
+        if internet:
+            parts.append(f"{len(internet)} sit on systems reachable from the public internet")
+        # Joined rather than capitalised: `str.capitalize` lower-cases the rest
+        # of the string, which turns CISA into cisa.
+        lines.append("; ".join(parts) + ".")
 
     unevidenced = [item for item in state.get("researched", []) if item["unevidenced"]]
     if unevidenced:

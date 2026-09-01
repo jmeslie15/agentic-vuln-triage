@@ -53,6 +53,7 @@ from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import UNSCHEDULED, Asset
 from bulwark.observability.tracing import SpanKind, span
 from bulwark.scoring.effort import estimate_effort
+from bulwark.scoring.financial import estimate_loss, portfolio_loss
 
 if TYPE_CHECKING:
     from bulwark.agents.state import ResearchedItem
@@ -210,6 +211,14 @@ class WorkItem:
     remediation_type: str
     maintenance_window: str
 
+    #: Expected annual loss this team's share of the work removes, and that
+    #: figure per engineer-hour. Computed by
+    #: :mod:`bulwark.scoring.financial` over the hosts this team owns — so a
+    #: CVE on nine hosts split across four teams gives each team the loss on
+    #: its own hosts rather than a quarter of the total.
+    loss_removed_usd: float = 0.0
+    risk_reduction_per_engineer_hour: float = 0.0
+
     @property
     def item_id(self) -> str:
         """Stable identity, and what the model is asked to reorder."""
@@ -300,6 +309,28 @@ class RemediationPlan:
         return self.scheduled_item_ids | {entry.item.item_id for entry in self.unscheduled}
 
     @property
+    def ordered_items(self) -> tuple[WorkItem, ...]:
+        """Every work item this plan accounted for, in the order it was placed.
+
+        Scheduled and unscheduled together, and that is the point: work that
+        would not fit a window is still work the estate owes, and a brief that
+        listed only the scheduled half would report a smaller problem than the
+        one that exists. The unscheduled items come last, because they are
+        genuinely not happening this week, but they are here.
+
+        Ordered by ``order`` where the planner expressed one, so the brief and
+        the schedule agree about which item is first. Anything missing from
+        ``order`` keeps its ranked position rather than being dropped.
+        """
+        scheduled = [item for window in self.windows for item in window.items]
+        unscheduled = [entry.item for entry in self.unscheduled]
+        position = {item_id: index for index, item_id in enumerate(self.order)}
+        fallback = len(position)
+        return tuple(
+            sorted(scheduled, key=lambda item: position.get(item.item_id, fallback))
+        ) + tuple(unscheduled)
+
+    @property
     def effort_hours(self) -> float:
         """Engineer-hours across every scheduled window."""
         return sum(window.effort_hours for window in self.windows)
@@ -334,13 +365,22 @@ def build_work_items(
     items: list[WorkItem] = []
     for entry in researched:
         matches = by_cve.get(entry["cve_id"], [])
-        by_team: dict[str, list[Asset]] = {}
+        by_team: dict[str, list[CorrelatedFinding]] = {}
         for finding in matches:
-            by_team.setdefault(finding.asset.owner_team, []).append(finding.asset)
+            by_team.setdefault(finding.asset.owner_team, []).append(finding)
 
-        for team, assets in sorted(by_team.items()):
-            unique = [assets[index] for index in _first_occurrences(assets)]
+        for team, team_findings in sorted(by_team.items()):
+            unique_findings = [team_findings[index] for index in _first_occurrences(team_findings)]
+            unique = [finding.asset for finding in unique_findings]
             effort = estimate_effort(matches[0].cve, unique, settings)
+            # Every host this team owns that the CVE touches, aggregated so
+            # that two hosts really are two losses and one host counted twice
+            # is not. The team's own effort estimate is the divisor.
+            value = portfolio_loss(
+                [estimate_loss(finding, effort, settings) for finding in unique_findings],
+                settings,
+            )
+            hours = max(effort.total_hours, settings.minimum_effort_hours)
             items.append(
                 WorkItem(
                     cve_id=entry["cve_id"],
@@ -350,20 +390,39 @@ def build_work_items(
                     risk_score=entry["risk_score"],
                     remediation_type=effort.remediation_type.value,
                     maintenance_window=_slowest_window(unique),
+                    loss_removed_usd=value.loss_removed_usd,
+                    risk_reduction_per_engineer_hour=value.loss_removed_usd / hours,
                 )
             )
 
-    items.sort(key=lambda item: (-item.risk_score, item.cve_id, item.owner_team))
+    # **This sort is the milestone.** Risk order answers "which of these is
+    # worst"; this answers "where does the next engineer-hour go", and they
+    # give different answers whenever the worst item is also the slowest to
+    # fix. The composite risk stays in the tie-break, so two items of equal
+    # value per hour still come out in a stable, documented order.
+    items.sort(
+        key=lambda item: (
+            -item.risk_reduction_per_engineer_hour,
+            -item.risk_score,
+            item.cve_id,
+            item.owner_team,
+        )
+    )
     return items
 
 
-def _first_occurrences(assets: Sequence[Asset]) -> list[int]:
-    """Indices of the first appearance of each hostname, preserving order."""
+def _first_occurrences(findings: Sequence[CorrelatedFinding]) -> list[int]:
+    """Indices of the first appearance of each hostname, preserving order.
+
+    One host running two affected packages produces two correlated findings
+    and one unit of work. De-duplicating by index rather than by building a
+    set keeps the order deterministic, which the schedule depends on.
+    """
     seen: set[str] = set()
     keep: list[int] = []
-    for index, asset in enumerate(assets):
-        if asset.hostname not in seen:
-            seen.add(asset.hostname)
+    for index, finding in enumerate(findings):
+        if finding.asset.hostname not in seen:
+            seen.add(finding.asset.hostname)
             keep.append(index)
     return keep
 

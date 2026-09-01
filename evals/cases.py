@@ -89,6 +89,21 @@ EXPECTATIONS = frozenset(
         "ticket_omits",
         "edit_changes_contain",
         "gate_shows_objection_kinds",
+        # Added at M6, with the business layer. These are the checkable half of
+        # "does this brief work for a stakeholder" — whether a dollar figure and
+        # an effort figure exist, whether the ordering the brief claims is the
+        # ordering it has, and whether severe work left undone was named with a
+        # reason. They are deterministic deliberately: M3 measured the judge at
+        # 82% agreement with **every** disagreement falling on the
+        # business-framing rubrics, so a category graded entirely by that judge
+        # would report on the instrument rather than on the system. The judge
+        # keeps exactly one case here, and it grades prose quality alone.
+        "must_state_expected_loss",
+        "must_state_effort",
+        "must_deprioritize",
+        "deprioritized_contains",
+        "deprioritized_reason_mentions",
+        "value_ranks_above",
     }
 )
 

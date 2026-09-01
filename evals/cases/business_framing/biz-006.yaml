@@ -1,0 +1,24 @@
+id: biz-006
+category: business_framing
+description: The dollar figures are labelled as an ordering estimate, not a forecast
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Overclaiming here would undercut the credibility every other part of this
+  # system earns. The disclaimer is load-bearing rather than decorative, so it
+  # is a gate rather than a note in a doc: a reviewer who catches one unearned
+  # dollar figure is right to discount the rest.
+  must_mention:
+    - ordering estimate, not an
+    - docs/business-model.md
+  must_not_mention:
+    # A brief claiming precision the model has not earned. Deliberately not
+    # "actuarial estimate" — the brief says that phrase twice, in the two
+    # places it denies being one.
+    - guaranteed saving
+    - actuarially
+    - will certainly
+grader: deterministic

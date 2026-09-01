@@ -17,15 +17,35 @@ from bulwark.scoring.effort import (
     estimate_effort,
 )
 from bulwark.scoring.exposure import reachability_multiplier
+from bulwark.scoring.financial import (
+    LossEstimate,
+    PortfolioLoss,
+    annualise,
+    data_exposure_cost,
+    downtime_hours,
+    estimate_loss,
+    loss_reduction_fraction,
+    portfolio_loss,
+    severity_band,
+)
 from bulwark.scoring.risk import RiskBreakdown, assess, rank
 
 __all__ = [
     "EffortEstimate",
+    "LossEstimate",
+    "PortfolioLoss",
     "RemediationType",
     "RiskBreakdown",
+    "annualise",
     "assess",
     "classify_remediation",
+    "data_exposure_cost",
+    "downtime_hours",
     "estimate_effort",
+    "estimate_loss",
+    "loss_reduction_fraction",
+    "portfolio_loss",
     "rank",
     "reachability_multiplier",
+    "severity_band",
 ]

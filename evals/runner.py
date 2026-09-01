@@ -38,6 +38,7 @@ from bulwark.agents.backend import ChatBackend, LangChainChatBackend
 from bulwark.agents.correlator import Intelligence
 from bulwark.agents.graph import TriageDependencies, TriageGraph
 from bulwark.agents.state import ResearchedItem, TriageState
+from bulwark.agents.supervisor import _deprioritized, _portfolio, _suppressing_factor
 from bulwark.config import Settings, get_settings
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
 from bulwark.observability.budget import RunBudget
@@ -122,7 +123,7 @@ class TriageRunner:
             # for a reason that has nothing to do with the analysis.
             state, _ = graph.resume(state, to_approval(self.decision), trace_name="eval-decision")
 
-        return flatten(request, state, metrics)
+        return flatten(request, state, metrics, self.settings)
 
 
 def to_approval(spec: CaseDecision) -> ApprovalDecision:
@@ -149,7 +150,12 @@ def to_approval(spec: CaseDecision) -> ApprovalDecision:
     )
 
 
-def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutput:
+def flatten(
+    request: str,
+    state: TriageState,
+    metrics: RunMetrics,
+    settings: Settings | None = None,
+) -> TriageOutput:
     """Turn the graph's final state into the contract cases are graded on.
 
     Flattening rather than exposing the state directly is what keeps the
@@ -157,6 +163,7 @@ def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutp
     more at M5, and a case that reached into it would be graded against the
     implementation again.
     """
+    resolved = settings or get_settings()
     researched = state.get("researched", [])
     evidenced = [item for item in researched if not item["unevidenced"]]
     scored = state.get("scored", [])
@@ -230,6 +237,31 @@ def flatten(request: str, state: TriageState, metrics: RunMetrics) -> TriageOutp
                 f"{entry.item.cve_id}::{entry.item.owner_team}: {entry.reason}"
                 for entry in plan.unscheduled
             )
+        ),
+        loss_removed_usd=round(_portfolio(state, resolved).loss_removed_usd, 2),
+        planned_effort_hours=round(
+            0.0 if plan is None else sum(i.effort_hours for i in plan.ordered_items), 2
+        ),
+        value_ranking=(
+            ()
+            if plan is None
+            else tuple(
+                item.item_id
+                for item in sorted(
+                    plan.ordered_items,
+                    key=lambda i: (
+                        -i.risk_reduction_per_engineer_hour,
+                        -i.risk_score,
+                        i.cve_id,
+                        i.owner_team,
+                    ),
+                )
+            )
+        ),
+        deprioritized=tuple(breakdown.cve_id for _, breakdown in _deprioritized(state, resolved)),
+        deprioritized_reasons=tuple(
+            f"{breakdown.cve_id}: {_suppressing_factor(breakdown)}"
+            for _, breakdown in _deprioritized(state, resolved)
         ),
         objections=tuple(f"{o.kind}: {o.detail}" for o in objections),
         objection_kinds=tuple(dict.fromkeys(o.kind for o in objections)),
