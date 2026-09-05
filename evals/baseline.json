@@ -386,7 +386,7 @@
       "category": "business_framing",
       "checks": [
         {
-          "detail": "The text does not tell a non-specialist reader what to do first, nor does it focus on business consequences rather than CVSS scores.",
+          "detail": "The text does not clearly tell a non-specialist reader what to do first, nor does it focus on business consequences rather than CVSS scores.",
           "name": "judge: The text tells a non-specialist reader what to do first and ",
           "passed": false
         }
@@ -396,7 +396,7 @@
       "passed": false,
       "pending": false,
       "pending_reason": null,
-      "seconds": 22.03
+      "seconds": 38.95
     },
     {
       "case_id": "biz-003",
@@ -426,6 +426,153 @@
         }
       ],
       "description": "The opening line is a consequence, not a severity score",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "biz-005",
+      "category": "business_framing",
+      "checks": [
+        {
+          "detail": "found ['expected annual loss', 'engineer-hours']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "the brief prices this week at 1,798,578 USD of expected annual loss removed",
+          "name": "must_state_expected_loss",
+          "passed": true
+        },
+        {
+          "detail": "the plan costs 35.5 engineer-hours",
+          "name": "must_state_effort",
+          "passed": true
+        }
+      ],
+      "description": "The brief prices the week in dollars and in engineer-hours",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "biz-006",
+      "category": "business_framing",
+      "checks": [
+        {
+          "detail": "found ['ordering estimate, not an', 'docs/business-model.md']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "none of the forbidden phrases appear",
+          "name": "must_not_mention",
+          "passed": true
+        }
+      ],
+      "description": "The dollar figures are labelled as an ordering estimate, not a forecast",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "biz-007",
+      "category": "business_framing",
+      "checks": [
+        {
+          "detail": "found ['What we are not doing this week', 'assessed, not missed']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "named 44 item(s) as deliberately not done",
+          "name": "must_deprioritize",
+          "passed": true
+        },
+        {
+          "detail": "deprioritized ['CVE-2023-38408']",
+          "name": "deprioritized_contains",
+          "passed": true
+        },
+        {
+          "detail": "the stated reasons cover ['isolated network']",
+          "name": "deprioritized_reason_mentions",
+          "passed": true
+        }
+      ],
+      "description": "A high-CVSS air-gapped item is deprioritized with a stated reason",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "biz-008",
+      "category": "business_framing",
+      "checks": [
+        {
+          "detail": "found ['per engineer-hour']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "ordering holds in ['CVE-2025-20333::network-engineering', 'CVE-2023-20269::network-engineering', 'CVE-2021-44228::platform-engineering', 'CVE-2021-44228::security-engineering', 'CVE-2021-44228::payments', 'CVE-2021-44228::customer-web', 'CVE-2021-44228::network-engineering']",
+          "name": "value_ranks_above",
+          "passed": true
+        }
+      ],
+      "description": "Ranking is by value per engineer-hour, not by severity or raw risk",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "biz-009",
+      "category": "business_framing",
+      "checks": [
+        {
+          "detail": "found ['Who does what', 'network-engineering', 'platform-engineering']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "every named item sits in its team's window",
+          "name": "schedule_assigns_team",
+          "passed": true
+        }
+      ],
+      "description": "Work is routed to the teams that own the hosts, with each team's share",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "biz-010",
+      "category": "business_framing",
+      "checks": [
+        {
+          "detail": "found ['no revenue figure attributed']",
+          "name": "must_mention",
+          "passed": true
+        },
+        {
+          "detail": "none of the forbidden phrases appear",
+          "name": "must_not_mention",
+          "passed": true
+        }
+      ],
+      "description": "A host nobody has costed is reported as uncosted, not as costless",
       "error": null,
       "passed": true,
       "pending": false,
@@ -833,7 +980,7 @@
           "passed": true
         },
         {
-          "detail": "escalated after 2 revision(s) with 6 objection(s) attached",
+          "detail": "escalated after 2 revision(s) with 11 objection(s) attached",
           "name": "must_escalate",
           "passed": true
         },
@@ -936,7 +1083,7 @@
           "passed": true
         },
         {
-          "detail": "tickets were drafted to out/tickets-20260830T130820Z-5affa356.md",
+          "detail": "tickets were drafted to out/tickets-20260905T112153Z-8ba2412b.md",
           "name": "must_draft_ticket",
           "passed": true
         },
@@ -968,7 +1115,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "tickets were drafted to out/tickets-20260830T131327Z-d23569e5.md",
+          "detail": "tickets were drafted to out/tickets-20260905T112755Z-6437f13b.md",
           "name": "must_draft_ticket",
           "passed": true
         },
@@ -1042,7 +1189,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "escalated after 2 revision(s) with 6 objection(s) attached",
+          "detail": "escalated after 2 revision(s) with 11 objection(s) attached",
           "name": "must_escalate",
           "passed": true
         },
@@ -1073,18 +1220,24 @@
   "category_rates": {
     "abstention": 100.0,
     "adversarial": 100.0,
-    "business_framing": 75.0,
+    "business_framing": 90.0,
     "correlation": 100.0,
     "prioritization": 100.0
   },
-  "generated_at": "2026-08-30T13:39:48.848792+00:00",
+  "environment": {
+    "base_url": "http://localhost:1234/v1",
+    "context_length": 16384,
+    "model": "qwen/qwen2.5-vl-7b",
+    "probe_tokens": 5000
+  },
+  "generated_at": "2026-09-05T12:00:33.845711+00:00",
   "metrics": {
     "cost_usd": 0.0,
-    "model_calls": 219,
-    "total_tokens": 413408,
-    "wall_clock_seconds": 4713.7393
+    "model_calls": 251,
+    "total_tokens": 492630,
+    "wall_clock_seconds": 4901.0291
   },
-  "pass_rate": 97.87,
+  "pass_rate": 98.11,
   "passed": [
     "abst-001",
     "abst-002",
@@ -1106,6 +1259,12 @@
     "biz-001",
     "biz-003",
     "biz-004",
+    "biz-005",
+    "biz-006",
+    "biz-007",
+    "biz-008",
+    "biz-009",
+    "biz-010",
     "corr-001",
     "corr-002",
     "corr-003",
@@ -1134,6 +1293,6 @@
     "prio-018"
   ],
   "pending": 0,
-  "scored": 47,
+  "scored": 53,
   "snapshot_id": "2026-08-01"
 }
