@@ -45,6 +45,7 @@ from bulwark.agents.backend import EndpointError
 from bulwark.agents.correlator import Intelligence
 from bulwark.agents.graph import TriageDependencies, TriageGraph
 from bulwark.agents.state import TriageState
+from bulwark.brief.render import publish as publish_brief_page
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding, CorrelationResult, correlate
 from bulwark.ingest import epss, kev, nvd
@@ -426,6 +427,23 @@ def triage(
     )
 
 
+def _feed_snapshot_date(cache: DiskCache) -> date | None:
+    """How old this run's intelligence is, taken from its stalest feed.
+
+    The oldest rather than the newest, because a brief is only as current as
+    the least current thing behind it, and a page that quoted the freshest
+    feed would overstate how recent its own conclusions are. ``None`` when
+    nothing has been fetched at all, which the page prints as "not recorded"
+    rather than filling in with today.
+    """
+    fetched = [
+        moment
+        for moment in (cache.last_fetched(source) for source in ("nvd", "kev", "epss"))
+        if moment is not None
+    ]
+    return min(fetched).date() if fetched else None
+
+
 def _unresolved(state: TriageState) -> list[dict[str, Any]]:
     """The objections still standing at the gate, JSON-shaped."""
     request = state.get("approval_request")
@@ -487,6 +505,13 @@ def brief(
     output_json: Annotated[
         bool,
         typer.Option("--json", help="Emit the run's state as JSON instead of the brief."),
+    ] = False,
+    html: Annotated[
+        bool,
+        typer.Option(
+            "--html",
+            help="Also write the executive brief page under the configured output directory.",
+        ),
     ] = False,
 ) -> None:
     """Run the multi-agent graph and print the stakeholder brief.
@@ -563,12 +588,27 @@ def brief(
             )
             raise typer.Exit(code=5) from exc
 
+    # Written after the run and before either output mode returns, so that
+    # asking for JSON does not silently skip the page. It formats the state
+    # that was just produced and calls nothing — no model, no network.
+    pages: tuple[Path, Path] | None = (
+        publish_brief_page(
+            state,
+            metrics=metrics,
+            settings=settings,
+            feed_snapshot_date=_feed_snapshot_date(cache),
+        )
+        if html
+        else None
+    )
+
     if output_json:
         console.print_json(
             json.dumps(
                 {
                     "request": request,
                     "brief": state.get("brief", ""),
+                    "brief_page": None if pages is None else str(pages[0]),
                     "gaps": list(state.get("gaps", [])),
                     "revisions": state.get("revisions", 0),
                     "escalated": state.get("escalated", False),
@@ -585,6 +625,15 @@ def brief(
     console.print()
     console.print(Markdown(state.get("brief", "")))
     console.print()
+
+    if pages is not None:
+        current, archived = pages
+        console.print(
+            f"[bold]Executive brief page[/bold]  {current}  ·  archived as {archived}\n"
+            f"[dim]A single self-contained file. Open it directly; it needs no server "
+            f"and no network.[/dim]"
+        )
+        console.print()
 
     _print_gate(state)
 

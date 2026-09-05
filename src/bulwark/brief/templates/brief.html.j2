@@ -1,0 +1,280 @@
+{#-
+  The executive brief page.
+
+  Section order is the argument, and it is the same argument the Markdown
+  brief makes: what the week buys, the tradeoff drawn, the work ranked, what
+  was deliberately left out, what could not be assessed, and only then the
+  provenance. A reader who stops at any point has a coherent answer.
+
+  Two rules this template enforces on itself:
+
+  * **No CVE identifier above the fold.** Everything before
+    `<section id="recommendations">` is written for somebody who cannot act on
+    an identifier. The verbatim request is in the colophon for exactly this
+    reason — a run scoped to a named CVE would otherwise print one in the
+    first screen.
+  * **It reads the payload and nothing else.** No graph state, no settings
+    lookups, no arithmetic. Every figure was computed before it got here, and
+    a template that could reach further is how M6's scoping guarantee was
+    undone in the formatter after being enforced in the agent.
+-#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+{# Autoescaping is on everywhere else on this page. These are the only two
+   values marked safe: this package's own stylesheet, read off disk, and the
+   SVG that `bulwark.brief.chart` generated and escaped as it drew. #}
+<style>{{ css | safe }}</style>
+</head>
+<body>
+<main class="page">
+
+  <header>
+    <div class="masthead">
+      <span>Bulwark &middot; vulnerability triage</span>
+      <span>{{ payload.generated_at.strftime("%d %B %Y") }}</span>
+    </div>
+    <div class="masthead-underrule"></div>
+
+    {% if payload.recommendations %}
+    {# Counts evidenced items, not cards. One vulnerability on five teams' hosts
+       is one item and five units of work, and the Markdown brief counts it the
+       first way — a page that counted it the second would contradict the brief
+       about the same run while quoting the same dollars. The split is explained
+       immediately below rather than hidden. #}
+    <h1 class="headline">
+      Patching {{ "this" if payload.evidenced_count == 1 else "these" }}
+      {{ payload.evidenced_count }}
+      {{ payload.evidenced_count | plural("item") }} this week removes
+      <span class="figure">{{ payload.headline_loss_avoided_usd | money }}</span>
+      of expected annual loss for
+      <span class="figure">{{ payload.headline_effort_hours | hours }} engineer-hours</span>.
+    </h1>
+    <p class="standfirst">
+      {{ payload.evidenced_count }}
+      {{ payload.evidenced_count | plural("item") }}
+      {{ "carries" if payload.evidenced_count == 1 else "carry" }} cited advisory evidence, out
+      of {{ payload.pairs_identified }}
+      {{ payload.pairs_identified | plural("vulnerability-to-host pair") }} identified across
+      this environment.
+      {% if payload.owning_teams > 1 %}
+      The work splits into {{ payload.recommendations | length }} pieces across
+      {{ payload.owning_teams }} teams, because a maintenance window belongs to a team and
+      engineer-hours do not transfer between them.
+      {% endif %}
+      Ranked by loss removed per engineer-hour, not by severity &mdash; about
+      {{ payload.loss_per_engineer_hour_usd | money }} an hour.
+    </p>
+    {% if payload.unevidenced_count %}
+    {# The count here and the identifiers at the foot of the page. Both halves
+       are load-bearing: without the count the estate reads as smaller than it
+       is, and the identifiers cannot be above the fold. #}
+    <p class="standfirst">
+      A further {{ payload.unevidenced_count }}
+      {{ payload.unevidenced_count | plural("item") }}
+      {{ "was" if payload.unevidenced_count == 1 else "were" }} identified and ranked but
+      {{ "carries" if payload.unevidenced_count == 1 else "carry" }} no advisory text in this
+      corpus, so no claim is made about
+      {{ "it" if payload.unevidenced_count == 1 else "them" }} beyond the scoring factors.
+      {{ "It has" if payload.unevidenced_count == 1 else "They have" }} not been shown to be low
+      risk &mdash; {{ "it is" if payload.unevidenced_count == 1 else "they are" }} named at the
+      foot of this page.
+    </p>
+    {% endif %}
+    {% else %}
+    {# Deliberately does not name a cause. This branch is reached both when no
+       item carried advisory evidence that survived citation checking and when
+       the run never produced a schedule, and the page cannot tell those apart
+       from the payload — the gaps section can, and it is where the reason
+       actually is. Asserting the wrong one of the two would be worse than
+       asserting neither. #}
+    <h1 class="headline">
+      No work is ranked in this run, so no priority is offered.
+    </h1>
+    <p class="standfirst">
+      That is a statement about this run, not about the environment:
+      {{ payload.pairs_identified }}
+      {{ payload.pairs_identified | plural("vulnerability-to-host pair") }}
+      {{ "was" if payload.pairs_identified == 1 else "were" }} identified here, and
+      nothing has been shown to be low risk. What the run could not do is at the foot of this
+      page, and it says why.
+    </p>
+    {% endif %}
+  </header>
+
+  {% if chart_svg %}
+  <figure>
+    {{ chart_svg | safe }}
+  </figure>
+  {% endif %}
+
+  <section id="recommendations">
+    <h2>The work, in the order the hours pay back</h2>
+    <p class="section-note">
+      An item that is worse but slower to fix can still be the wrong thing to do first. The
+      technical detail behind each one &mdash; identifiers, the hosts, and the advisories the
+      claim rests on &mdash; is one click away and deliberately not in front of you.
+    </p>
+
+    {% for item in payload.recommendations %}
+    <article class="card">
+      <div class="rank">{{ item.rank }}</div>
+      <div>
+        <h3 class="card-headline">{{ item.headline }}</h3>
+        {% if item.consequence %}
+        <p class="consequence">{{ item.consequence }}</p>
+        {% endif %}
+
+        <dl class="facts">
+          <div class="fact">
+            <dt>Annual loss removed</dt>
+            <dd class="lead">{{ item.annual_loss_avoided_usd | money }}</dd>
+          </div>
+          <div class="fact">
+            <dt>Engineer-hours</dt>
+            <dd>{{ item.effort_hours | hours }}</dd>
+          </div>
+          <div class="fact">
+            <dt>Owner</dt>
+            <dd>{{ item.owner_team }}</dd>
+          </div>
+          <div class="fact">
+            <dt>Outage window</dt>
+            <dd>{{ item.maintenance_window }}</dd>
+          </div>
+          <div class="fact">
+            <dt>Evidence</dt>
+            <dd>{{ item.evidence_confidence }} &middot; {{ item.citations | length }}
+              {{ item.citations | length | plural("source") }}</dd>
+          </div>
+        </dl>
+
+        {% if item.unscheduled %}
+        <p class="flag">
+          Not scheduled this week &mdash; no maintenance window inside the planning horizon
+          could take it. It is still owed.
+        </p>
+        {% endif %}
+
+        <details>
+          <summary>Technical detail</summary>
+          <ul class="detail">
+            <li><span class="term">Identifiers</span> &mdash; {{ item.cve_ids | join(", ") }}</li>
+            <li><span class="term">Hosts</span> &mdash;
+              {{ item.affected_assets | join(", ") }}</li>
+            {% for citation in item.citations %}
+            <li><span class="term">{{ citation.chunk_id }}</span> &mdash;
+              <a href="{{ citation.source_url }}">{{ citation.source_url }}</a></li>
+            {% else %}
+            <li>No advisory chunk is recorded against this item.</li>
+            {% endfor %}
+          </ul>
+        </details>
+      </div>
+    </article>
+    {% else %}
+    <p class="section-note">Nothing is recommended this week.</p>
+    {% endfor %}
+  </section>
+
+  <section id="not-doing">
+    <h2>What we are deliberately not doing</h2>
+    {% if payload.deprioritized %}
+    <p class="section-note">
+      Each of these scores high or critical on published severity, and each is ranked below the
+      work above for a reason that is stated. They were assessed, not missed &mdash; they are the
+      grey points on the chart.
+    </p>
+    <ul class="set-aside-list">
+      {% for item in payload.deprioritized[:deprioritized_shown] %}
+      <li>
+        {# Deliberately no dollar figure. The first live run put "$0" beside a
+           CVSS 10.0 here — arithmetically right for an unreachable host with no
+           attributed revenue, and it reads as missing data rather than as a
+           judgement. The quantitative comparison belongs on the chart, where
+           these are plotted against the same axes as the work above; this
+           section's job is the reason. #}
+        <span class="term">{{ item.cve_ids | join(", ") }} &middot;
+          CVSS {{ "%.1f" | format(item.cvss) }}</span> &mdash;
+        {{ item.reason }}. Not scheduled.
+      </li>
+      {% endfor %}
+    </ul>
+    {% if payload.deprioritized | length > deprioritized_shown %}
+    <p class="remainder">
+      {% set remaining = payload.deprioritized | length - deprioritized_shown %}
+      {{ remaining }} further {{ remaining | plural("item") }} at this severity
+      {{ "was" if remaining == 1 else "were" }} assessed and ranked below these. None was
+      dropped; the full ranking carries every one.
+    </p>
+    {% endif %}
+    {% else %}
+    <p class="section-note">
+      Nothing severe was deliberately left off this list. Every item scoring high or critical is
+      either in the work above or named under what this run could not do.
+    </p>
+    {% endif %}
+  </section>
+
+  <section id="gaps">
+    <h2>What this run could not do</h2>
+    {% if payload.gaps %}
+    <p class="section-note">
+      Stated rather than omitted. A brief that reads as complete when it is not is the most
+      dangerous thing this system can produce.
+    </p>
+    <ul class="gaps">
+      {% for gap in payload.gaps %}
+      <li>{{ gap }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="section-note">Nothing was set aside: every stage of this run completed.</p>
+    {% endif %}
+  </section>
+
+  <footer class="colophon">
+    <dl>
+      <div>
+        <dt>Generated</dt>
+        <dd>{{ payload.generated_at.strftime("%Y-%m-%d %H:%M %Z") }}</dd>
+      </div>
+      <div>
+        <dt>Intelligence as of</dt>
+        <dd>{% if payload.feed_snapshot_date %}{{ payload.feed_snapshot_date.isoformat() }}
+          {%- else %}not recorded{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Model</dt>
+        <dd>{{ payload.model_id }}</dd>
+      </div>
+      <div>
+        <dt>Run cost</dt>
+        <dd>${{ "%.2f" | format(payload.run_cost_usd) }}</dd>
+      </div>
+      <div>
+        <dt>Run duration</dt>
+        <dd>{{ payload.run_duration_seconds | duration }}</dd>
+      </div>
+    </dl>
+
+    {% if payload.request %}
+    <p class="request">This brief answers one question, verbatim: &ldquo;{{ payload.request }}&rdquo;</p>
+    {% endif %}
+
+    <p class="disclaimer">
+      The dollar figures in this brief are an ordering heuristic, not an actuarial estimate. They
+      exist to put the right work first, not to predict a loss, and none of them belongs in a
+      budget or a filing. Every constant behind them, its source, and a measured sensitivity
+      analysis are in <span class="term">docs/business-model.md</span>. Effort figures are
+      estimates for comparing two pieces of work, not for billing. This page is a record of what
+      was recommended; nothing is filed from it, and no decision was taken by it.
+    </p>
+  </footer>
+
+</main>
+</body>
+</html>

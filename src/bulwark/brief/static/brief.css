@@ -1,0 +1,589 @@
+/* ==========================================================================
+   The executive brief — a document, not a console.
+
+   TOKENS, set before any rule below and never departed from.
+
+   Ground rule: this is a briefing somebody reads, closer to a research memo
+   or an annual report than to a monitoring dashboard. Every decision here
+   follows from that. The dark ground and neon accent of the security-tool
+   house style are deliberately absent: they signal "SOC" to an audience that
+   does not work in one, and severity colour-coding in particular would fight
+   the entire argument of this page, which is that severity is not the ranking.
+
+   Colour — six values, and the sixth is a shade rather than a hue.
+     --paper       warm off-white. Printed stock, not a screen.
+     --ink         near-black with a warm cast. Body.
+     --ink-muted   secondary text, metadata, the set-aside section.
+     --rule        hairlines. Along with whitespace, the only structure used.
+     --accent      deep ink-blue, applied to the recommended work: rank
+                   numerals, chart points, links, focus. Chosen because it is
+                   not in any severity palette — red, amber and green would
+                   assert a hierarchy this ranking rejects.
+     --set-aside   the same ink, drained, for the deprioritized points and
+                   rules. Contrast carries the distinction rather than hue,
+                   because the two populations are the same kind of thing
+                   ranked differently, and a second colour would say they are
+                   not. Never used for text: it does not carry enough contrast
+                   to read, and the set-aside *section* is muted with size and
+                   rules while its words stay at --ink-muted.
+
+   Type — two faces chosen, plus a utility sans for the furniture. Every stack
+   is a system stack, because the page must render with no network at all.
+     --display     a transitional serif with weight at large sizes. Headline
+                   and section heads.
+     --body        a text face drawn for reading and for printing.
+     --utility     the labels, chart ticks and metadata only. Small, spaced,
+                   uppercase — it is furniture, and it should read as such.
+
+   Signature element: the marginal rank numeral. Each recommendation is a
+   numbered clause in a hairline-ruled gutter, the way a memo numbers its
+   sections. It carries the ranking with no iconography at all.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  --paper: #faf7f0;
+  --ink: #1a1917;
+  --ink-muted: #625c52;
+  --rule: #ded6c7;
+  --accent: #1d3557;
+  --set-aside: #a79e8e;
+
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --body: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --utility: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+
+  --measure: 42rem;
+  --gutter: 3.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   Reset and page
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 4rem;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.15em;
+}
+
+/* Visible, and on the paper rather than the browser's default blue-on-dark.
+   Every disclosure on this page is a keyboard target. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Masthead and headline
+   -------------------------------------------------------------------------- */
+
+.masthead {
+  font-family: var(--utility);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  justify-content: space-between;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.masthead::after {
+  content: "";
+}
+
+/* The double rule under the masthead: the one piece of ornament on the page,
+   and the reason it reads as a document at a glance. */
+.masthead-underrule {
+  height: 3px;
+  border-top: 1px solid var(--ink);
+  margin-top: 2px;
+}
+
+.headline {
+  font-family: var(--display);
+  font-weight: 600;
+  /* The largest type on the page, and nothing else comes near it. This is the
+     one sentence a reader who reads nothing else must still act correctly on. */
+  font-size: clamp(1.75rem, 5vw, 2.625rem);
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  margin: 2.25rem 0 1rem;
+  text-wrap: balance;
+}
+
+.headline .figure {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.standfirst {
+  font-size: 1.0625rem;
+  color: var(--ink-muted);
+  margin: 0 0 2.5rem;
+  max-width: 34rem;
+}
+
+.request {
+  font-family: var(--utility);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  margin: 0 0 2rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--rule);
+}
+
+/* --------------------------------------------------------------------------
+   Sections
+   -------------------------------------------------------------------------- */
+
+section {
+  margin: 3.25rem 0 0;
+}
+
+h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  margin: 0 0 0.35rem;
+}
+
+.section-note {
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+  margin: 0 0 1.5rem;
+  max-width: 34rem;
+}
+
+/* --------------------------------------------------------------------------
+   The chart
+   -------------------------------------------------------------------------- */
+
+figure {
+  margin: 0 0 1rem;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.chart .grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+/* The bracket over the deprioritized span. Drawn rather than a leader line,
+   so the caption belongs to a region instead of to whichever point it lands
+   nearest. */
+.chart .bracket {
+  stroke: var(--set-aside);
+  stroke-width: 1;
+  fill: none;
+}
+
+.chart .point {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.chart .point-muted {
+  fill: var(--set-aside);
+}
+
+.chart .tick,
+.chart .axis-title,
+.chart .label,
+.chart .label-muted,
+.chart .chart-note {
+  font-family: var(--utility);
+  fill: var(--ink-muted);
+}
+
+.chart .tick {
+  font-size: 12px;
+}
+
+.chart .tick-y {
+  text-anchor: end;
+}
+
+.chart .tick-x {
+  text-anchor: middle;
+}
+
+.chart .axis-title {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-anchor: middle;
+}
+
+/* Labels sit where their points sit, so on a crowded run they cross other
+   points and the gridlines. A paper-coloured halo under the glyphs keeps them
+   readable without moving anything — the alternative is leader lines, which
+   would put more ink on the chart than the data has. `paint-order` draws the
+   stroke first so it never eats into the letterforms. */
+.chart .label,
+.chart .label-muted {
+  paint-order: stroke fill;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.chart .label {
+  font-size: 14px;
+  fill: var(--ink);
+}
+
+.chart .label-muted {
+  font-size: 12px;
+  font-style: italic;
+}
+
+.chart .chart-note {
+  font-size: 12.5px;
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   Recommendation cards — the signature element
+   -------------------------------------------------------------------------- */
+
+.card {
+  display: grid;
+  grid-template-columns: var(--gutter) 1fr;
+  gap: 0 1.25rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.card:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+
+.rank {
+  font-family: var(--display);
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--accent);
+  text-align: right;
+  font-variant-numeric: lining-nums;
+  padding-top: 0.1rem;
+}
+
+.card-headline {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 0.4rem;
+}
+
+.consequence {
+  margin: 0 0 0.9rem;
+}
+
+/* The figures, as a memo sets them: label above, value below, in a row that
+   wraps rather than a table that scrolls. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.75rem;
+  margin: 0 0 0.85rem;
+}
+
+.fact {
+  margin: 0;
+}
+
+.fact dt {
+  font-family: var(--utility);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin: 0 0 0.15rem;
+}
+
+.fact dd {
+  margin: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact dd.lead {
+  font-family: var(--display);
+  font-size: 1.125rem;
+  color: var(--accent);
+}
+
+.flag {
+  font-family: var(--utility);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  margin: 0 0 0.85rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--set-aside);
+}
+
+/* --------------------------------------------------------------------------
+   Disclosure: the technical detail is present, not primary
+   -------------------------------------------------------------------------- */
+
+details {
+  border-top: 1px dotted var(--rule);
+  padding-top: 0.7rem;
+}
+
+summary {
+  font-family: var(--utility);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+summary:hover {
+  color: var(--accent);
+}
+
+.detail {
+  font-family: var(--utility);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.detail li + li {
+  margin-top: 0.35rem;
+}
+
+.detail .term {
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   What we are deliberately not doing
+   -------------------------------------------------------------------------- */
+
+.set-aside-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-aside-list li {
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--set-aside);
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.set-aside-list li:last-child {
+  border-bottom: 1px solid var(--set-aside);
+}
+
+.set-aside-list .term {
+  font-family: var(--utility);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.remainder {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+  margin: 1rem 0 0;
+}
+
+/* --------------------------------------------------------------------------
+   Gaps and footer
+   -------------------------------------------------------------------------- */
+
+.gaps {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+.gaps li + li {
+  margin-top: 0.4rem;
+}
+
+.colophon {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ink);
+  font-family: var(--utility);
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
+}
+
+.colophon dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.colophon dt {
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0 0 0.1rem;
+}
+
+.colophon dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.disclaimer {
+  font-family: var(--body);
+  font-size: 0.875rem;
+  font-style: italic;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Phone
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 34rem) {
+  .page {
+    padding: 2rem 1.15rem 3rem;
+  }
+
+  :root {
+    --gutter: 2rem;
+  }
+
+  .card {
+    gap: 0 0.85rem;
+  }
+
+  .rank {
+    font-size: 1.5rem;
+    padding-top: 0.25rem;
+  }
+
+  .facts {
+    gap: 0.75rem 1.25rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print — somebody will paste this into a deck, and somebody else will print
+   it. Both have to be legible.
+   -------------------------------------------------------------------------- */
+
+@media print {
+  :root {
+    --paper: #ffffff;
+    --ink: #000000;
+    --ink-muted: #444444;
+    --rule: #bbbbbb;
+    --accent: #16304f;
+    --set-aside: #888888;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  body {
+    font-size: 10.5pt;
+  }
+
+  .headline {
+    font-size: 22pt;
+  }
+
+  section,
+  .card,
+  figure {
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+
+  /* Print the technical detail rather than a row of shut drawers, so a paper
+     copy carries the citations behind every claim.
+
+     `::details-content` is the pseudo-element that addresses the disclosure's
+     content box; the older trick of overriding `display` on the children does
+     nothing, because the content is hidden by the UA slot rather than by a
+     display rule — verified by printing this page both ways. Browsers without
+     the pseudo-element print the page as the reader left it, which is still
+     legible: nothing primary was ever inside a disclosure. */
+  details::details-content {
+    content-visibility: visible !important;
+    block-size: auto !important;
+  }
+
+  summary {
+    color: #000000;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}

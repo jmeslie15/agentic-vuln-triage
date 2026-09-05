@@ -53,6 +53,12 @@ dependencies = [
     # artefact this project is judged on, and it should not stop working on the
     # day the UI framework changes its own dependency tree.
     "pyyaml>=6.0,<7",
+    # The executive brief page. Jinja2 already arrives transitively through
+    # both Chainlit and LangChain, which is exactly why it is declared here —
+    # the same argument as PyYAML above. A rendered brief is a deliverable of
+    # this project, and it should not stop building on the day the UI framework
+    # changes its own dependency tree.
+    "jinja2>=3.1,<4",
 ]
 
 [project.scripts]
