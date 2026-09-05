@@ -681,7 +681,7 @@ class Settings(BaseSettings):
     researcher_prompt: str = "researcher.v1.md"
     supervisor_prompt: str = "supervisor.v1.md"
     correlator_prompt: str = "correlator.v1.md"
-    analyst_prompt: str = "analyst.v2.md"
+    analyst_prompt: str = "analyst.v3.md"
     planner_prompt: str = "planner.v1.md"
     critic_prompt: str = "critic.v1.md"
 

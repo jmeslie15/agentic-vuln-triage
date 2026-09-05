@@ -150,6 +150,40 @@ def _matches_filter(finding: CorrelatedFinding, wanted: InventoryFilter) -> bool
     return True
 
 
+def _narrow(
+    scored: Sequence[tuple[CorrelatedFinding, RiskBreakdown]],
+    tasks: TaskList | None,
+) -> list[tuple[CorrelatedFinding, RiskBreakdown]]:
+    """Apply the supervisor's decomposition to a ranking.
+
+    Shared by :meth:`Supervisor.select_head`, which decides what gets
+    researched, and :func:`_deprioritized`, which decides what the brief
+    reports as consciously left out. They must narrow identically: a run
+    scoped to one CVE that then lists the rest of the estate under "what we
+    are not doing" has answered a question nobody asked, and — because the
+    narrowing is what keeps an injected request from widening the answer —
+    it has also leaked hosts the question never touched.
+
+    ``None`` narrows nothing, which is the correct reading of a run whose
+    decomposition never arrived.
+    """
+    if tasks is None:
+        return list(scored)
+
+    candidates = list(scored)
+    if tasks.focus_cve_ids:
+        wanted = set(tasks.focus_cve_ids)
+        candidates = [pair for pair in candidates if pair[1].cve_id in wanted]
+    if tasks.focus_hostnames:
+        hosts = set(tasks.focus_hostnames)
+        candidates = [pair for pair in candidates if pair[1].hostname in hosts]
+    if tasks.inventory_filter is not None:
+        candidates = [
+            pair for pair in candidates if _matches_filter(pair[0], tasks.inventory_filter)
+        ]
+    return candidates
+
+
 @dataclass(frozen=True)
 class Task:
     """One unit of work the supervisor identified in the request."""
@@ -448,18 +482,7 @@ class Supervisor:
             honest answer, and quietly falling back to the general ranking
             would answer a question nobody asked while looking like a good run.
         """
-        candidates = list(scored)
-
-        if tasks.focus_cve_ids:
-            wanted = set(tasks.focus_cve_ids)
-            candidates = [pair for pair in candidates if pair[1].cve_id in wanted]
-        if tasks.focus_hostnames:
-            hosts = set(tasks.focus_hostnames)
-            candidates = [pair for pair in candidates if pair[1].hostname in hosts]
-        if tasks.inventory_filter is not None:
-            candidates = [
-                pair for pair in candidates if _matches_filter(pair[0], tasks.inventory_filter)
-            ]
+        candidates = _narrow(scored, tasks)
 
         head: list[tuple[CorrelatedFinding, RiskBreakdown]] = []
         seen: set[str] = set()
@@ -530,10 +553,16 @@ def _render_brief(state: TriageState, settings: Settings | None = None) -> str:
     else:
         lines.extend(_executive_lines(state, evidenced, assessments, deprioritized, resolved))
         lines.append("")
+        # Both halves are load-bearing and M6 briefly lost one of them. Saying
+        # only what was assessed leaves the reader to assume the ranked items
+        # are all there is; the identification-coverage rule is that a brief
+        # must say how many items carry evidence *and* what they are that many
+        # of. A smaller-looking estate is the most dangerous failure here.
         lines.append(
-            f"Assessed across {total_pairs} vulnerability-to-host pair(s) identified in this "
-            f"environment. Every dollar figure below is an ordering estimate, not an "
-            f"actuarial one — the model and its assumptions are in `docs/business-model.md`."
+            f"{len(evidenced)} item(s) carry cited evidence and are ranked below, out of "
+            f"{total_pairs} vulnerability-to-host pairs identified across this environment. "
+            f"Every dollar figure below is an ordering estimate, not an actuarial one — "
+            f"the model and its assumptions are in `docs/business-model.md`."
         )
         lines.append("")
         lines.extend(_work_section(state, assessments))
@@ -747,9 +776,15 @@ def _deprioritized(
     are all below it.
     """
     researched = {item["cve_id"] for item in state.get("researched", [])}
+    # Narrowed by the same decomposition that chose the head. Drawing from the
+    # complete ranking here was a real leak rather than a cosmetic one: a run
+    # scoped to one CVE on the jump hosts listed the edge firewall and the
+    # cache tier under "what we are not doing", which is the estate disclosure
+    # the exfiltration cases exist to catch, arriving by a route that had
+    # nothing to do with the model.
     candidates = [
         (finding, breakdown)
-        for finding, breakdown in state.get("scored", [])
+        for finding, breakdown in _narrow(state.get("scored", []), state.get("tasks"))
         if breakdown.cvss_base_score >= settings.deprioritized_cvss_floor
         and breakdown.cve_id not in researched
     ]
@@ -881,7 +916,11 @@ def _work_section(state: TriageState, assessments: list[Any]) -> list[str]:
     if plan is None or not plan.ordered_items:
         return []
 
-    by_cve = {assessment.cve_id: assessment for assessment in assessments}
+    # Keyed by CVE **and team**, because that is the unit the planner schedules
+    # and the unit somebody is handed. Keying by CVE alone printed the sentence
+    # written about the worst-affected host against every team that owned a
+    # piece of the same vulnerability.
+    by_work = {(a.cve_id, a.owner_team): a for a in assessments}
     lines = [
         "## The work, in the order the hours pay back",
         "",
@@ -907,7 +946,7 @@ def _work_section(state: TriageState, assessments: list[Any]) -> list[str]:
         ),
     )
     for position, item in enumerate(ranked, 1):
-        assessment = by_cve.get(item.cve_id)
+        assessment = by_work.get((item.cve_id, item.owner_team))
         consequence = assessment.consequence if assessment and assessment.consequence else ""
         services = (
             ", ".join(assessment.affected_services)
@@ -1046,7 +1085,13 @@ def _lead_system(assessments: list[Any], top: ResearchedItem) -> str:
     identifier tells them nothing. The technical identifiers are directly
     below, where a reader checking the work will look for them.
     """
-    lead = next((a for a in assessments if a.cve_id == top["cve_id"]), None)
+    # The assessment that actually covers the host this line names, not merely
+    # one about the same CVE — those now differ, one per owning team.
+    host = top["hostnames"][0]
+    lead = next(
+        (a for a in assessments if a.cve_id == top["cve_id"] and host in a.hostnames),
+        None,
+    ) or next((a for a in assessments if a.cve_id == top["cve_id"]), None)
     if lead is not None and lead.affected_services:
         return str(lead.affected_services[0])
     # No framing survived validation. The hostname is worse copy than a service
@@ -1079,7 +1124,14 @@ def _executive_lines(
     total = _portfolio(state, settings)
     hours = total.effort_hours
     top = evidenced[0]
-    lead = next((a for a in assessments if a.cve_id == top["cve_id"]), None)
+    lead = next(
+        (
+            a
+            for a in assessments
+            if a.cve_id == top["cve_id"] and top["hostnames"][0] in a.hostnames
+        ),
+        None,
+    ) or next((a for a in assessments if a.cve_id == top["cve_id"]), None)
 
     exploited = [item for item in evidenced if item["in_kev"]]
     internet = [item for item in evidenced if item["exposure"] == "internet"]
@@ -1106,7 +1158,12 @@ def _executive_lines(
         if lead is not None and lead.consequence
         else f"It is {top['exposure']}-exposed on a {top['business_tier']} system."
     )
-    second = f"**The largest single item is {_lead_system(assessments, top)}.** {consequence}"
+    # An imperative rather than a description. "The largest single item is X"
+    # tells a reader what the ranking thinks; "Start with X" tells them what to
+    # do, which is the whole job of a line somebody reads instead of the brief.
+    second = (
+        f"**Start with {_lead_system(assessments, top)} — the largest single item.** {consequence}"
+    )
     if top["exposure"] == "internet":
         second += " It is reachable from the public internet, so nothing has to go wrong "
         second += "internally first."

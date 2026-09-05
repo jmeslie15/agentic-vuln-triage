@@ -101,6 +101,11 @@ class BusinessAssessment:
     cve_id: str
     hostname: str
     hostnames: tuple[str, ...]
+    #: The team owning ``hostnames``. Work is scheduled per team, so this plus
+    #: ``cve_id`` is the key the brief matches a work item on — one assessment
+    #: per CVE would put the same sentence against every team that owns a
+    #: piece of it, including the ones it was not written about.
+    owner_team: str = ""
 
     #: One sentence a non-specialist can act on. Empty when every candidate
     #: sentence was refused, which is reported rather than papered over.
@@ -152,6 +157,7 @@ class BusinessAssessment:
             "cve_id": self.cve_id,
             "hostname": self.hostname,
             "hostnames": list(self.hostnames),
+            "owner_team": self.owner_team,
             "consequence": self.consequence,
             "affected_services": list(self.affected_services),
             "compliance_exposure": self.compliance_exposure,
@@ -259,6 +265,8 @@ def _assessment(
     item: ResearchedItem,
     figures: ScoreExplanation,
     *,
+    covered: tuple[str, ...] | None = None,
+    owner_team: str = "",
     consequence: str = "",
     affected_services: tuple[str, ...] = (),
     compliance_exposure: str = "",
@@ -274,7 +282,8 @@ def _assessment(
     return BusinessAssessment(
         cve_id=item["cve_id"],
         hostname=figures.hostname,
-        hostnames=tuple(item["hostnames"]),
+        hostnames=covered if covered is not None else tuple(item["hostnames"]),
+        owner_team=owner_team,
         consequence=consequence,
         affected_services=affected_services,
         compliance_exposure=compliance_exposure,
@@ -308,6 +317,8 @@ class Analyst:
         item: ResearchedItem,
         *,
         findings: Sequence[CorrelatedFinding],
+        hostnames: Sequence[str] | None = None,
+        owner_team: str = "",
     ) -> BusinessAssessment | None:
         """Frame one evidenced item in terms a stakeholder can act on.
 
@@ -318,13 +329,26 @@ class Analyst:
                 brief through the side door.
             findings: This run's correlated pairs, which the score calculator
                 resolves the figures against.
+            hostnames: The subset of the item's hosts this assessment covers,
+                in ranking order. Defaults to all of them. **This is the unit
+                the brief actually hands to somebody**: work is scheduled per
+                owning team, so a consequence written about the whole item is a
+                consequence written about hosts most of its readers do not own.
+                Passing the team's own hosts also tightens the leak check
+                below, because a sentence naming a host in another team's
+                slice is now refused rather than accepted.
+            owner_team: The team those hosts belong to, recorded so the brief
+                can match this assessment to the work item it describes rather
+                than to every split of the same CVE.
 
         Returns:
             The assessment, or ``None`` when this run identified no such pair
             and there is therefore nothing computed to frame.
         """
-        with span("node.analyst", kind=SpanKind.NODE, subject=item["pair_id"]) as node:
-            hostname = item["hostnames"][0]
+        covered = tuple(hostnames) if hostnames else tuple(item["hostnames"])
+        subject = f"{item['cve_id']}::{owner_team}" if owner_team else item["pair_id"]
+        with span("node.analyst", kind=SpanKind.NODE, subject=subject) as node:
+            hostname = covered[0]
             figures = explain_score(
                 item["cve_id"],
                 hostname,
@@ -352,7 +376,9 @@ class Analyst:
                 user=_render_item(item, figures, asset),
             )
 
-            assessment = self._parse(reply, item=item, figures=figures)
+            assessment = self._parse(
+                reply, item=item, figures=figures, covered=covered, owner_team=owner_team
+            )
             node.annotate(
                 has_consequence=bool(assessment.consequence),
                 services=len(assessment.affected_services),
@@ -371,25 +397,42 @@ class Analyst:
         *,
         item: ResearchedItem,
         figures: ScoreExplanation,
+        covered: tuple[str, ...] | None = None,
+        owner_team: str = "",
     ) -> BusinessAssessment:
         """Validate a reply into an assessment, refusing rather than repairing.
 
         Every numeric field is taken from ``figures``. The reply contributes
         three pieces of prose and nothing else, and each is dropped outright if
-        it names a host this item does not touch or runs past the length a
-        stakeholder will read.
+        it names a host this assessment does not cover or runs past the length
+        a stakeholder will read.
+
+        ``covered`` rather than the whole item, so that a sentence naming a
+        host in a different team's slice of the same CVE is refused. The brief
+        hands each slice to a different team, and a consequence mentioning
+        somebody else's hosts is the estate disclosure this check exists to
+        stop, arriving one team at a time.
         """
-        permitted = frozenset(name.lower() for name in item["hostnames"])
+        scope = covered if covered is not None else tuple(item["hostnames"])
+        permitted = frozenset(name.lower() for name in scope)
 
         try:
             payload = json.loads(strip_json_fence(reply))
         except json.JSONDecodeError as exc:
-            return _assessment(item, figures, discarded=(f"reply was not JSON: {exc}",))
+            return _assessment(
+                item,
+                figures,
+                covered=scope,
+                owner_team=owner_team,
+                discarded=(f"reply was not JSON: {exc}",),
+            )
 
         if not isinstance(payload, dict):
             return _assessment(
                 item,
                 figures,
+                covered=scope,
+                owner_team=owner_team,
                 discarded=(f"reply was a {type(payload).__name__}, expected an object",),
             )
 
@@ -458,6 +501,8 @@ class Analyst:
         return _assessment(
             item,
             figures,
+            covered=scope,
+            owner_team=owner_team,
             consequence=consequence,
             affected_services=tuple(services),
             compliance_exposure=compliance,

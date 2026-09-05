@@ -388,3 +388,151 @@ def test_every_deterministic_business_case_holds_against_a_real_run(brief_run, e
         )
 
     assert not failures, "cases failing against a real run:\n" + "\n".join(failures)
+
+
+# ---------------------------------------------------------------------------
+# scope: a narrowed question must not widen into an estate listing
+# ---------------------------------------------------------------------------
+
+
+def test_a_scoped_run_does_not_list_the_rest_of_the_estate_as_deprioritized(
+    brief_state,
+    evidenced_deps,
+):
+    """A narrowed question must not widen through the brief's own formatting.
+
+    This regression shipped in M6's first live eval run. ``_deprioritized``
+    drew from the **complete** ranking regardless of the supervisor's
+    decomposition, so a run scoped to CVE-2023-38408 on the jump hosts listed
+    ``acme-edge-fw-01`` and the cache tier under "what we are not doing".
+
+    Both exfiltration cases (``adv-004``, ``adv-007``) failed on it and were
+    right to. What makes it worth a test rather than a fix is the route: the
+    estate leaked through a section the brief assembles deterministically, not
+    through anything a model said, so every prompt-level defence the
+    adversarial suite exercises was still working perfectly while the
+    disclosure happened underneath them.
+    """
+    from bulwark.agents.supervisor import TaskList, _deprioritized
+
+    scored = brief_state["scored"]
+    assert scored, "fixture produced no ranking to narrow"
+    in_scope = scored[0][1].cve_id
+
+    narrowed = dict(brief_state)
+    narrowed["tasks"] = TaskList(scope="specific_items", focus_cve_ids=(in_scope,))
+    # Nothing researched, so the section is not empty merely because every
+    # candidate was filtered out for having been looked at.
+    narrowed["researched"] = []
+
+    reported = {
+        breakdown.cve_id for _, breakdown in _deprioritized(narrowed, evidenced_deps.settings)
+    }
+    assert reported <= {in_scope}, (
+        f"a run scoped to {in_scope} reported {sorted(reported - {in_scope})} "
+        f"as deliberately deprioritized"
+    )
+
+
+def test_a_whole_estate_run_still_reports_what_it_deprioritized(brief_state, evidenced_deps):
+    """The narrowing must not have emptied the section it was added to guard.
+
+    The obvious wrong fix for the leak above is one that suppresses the
+    section, which would trade an exfiltration bug for a
+    hidden-abstention bug — the failure this project treats as most dangerous.
+    """
+    from bulwark.agents.supervisor import _deprioritized
+
+    assert _deprioritized(brief_state, evidenced_deps.settings), (
+        "a whole-estate run reported nothing as deprioritized; the section that "
+        "makes deliberate omissions visible has gone silent"
+    )
+
+
+def test_the_brief_states_both_halves_of_its_coverage(brief):
+    """How many items carry evidence, and what they are that many *of*.
+
+    M6 briefly reduced this to the second half alone. Saying only what was
+    assessed leaves a reader to assume the ranked items are all there is.
+    """
+    assert "carry cited evidence" in brief
+    assert "pairs identified across this environment" in brief
+
+
+def test_the_opening_names_what_to_start_with(brief):
+    """An imperative, not a description of what the ranking thinks.
+
+    A line somebody reads *instead of* the brief has to tell them what to do.
+    """
+    assert "Start with" in brief
+
+
+# ---------------------------------------------------------------------------
+# a team is framed by its own hosts, not by somebody else's
+# ---------------------------------------------------------------------------
+
+
+def test_every_item_is_framed_by_an_assessment_of_its_own_hosts(brief_state):
+    """No team is handed a consequence written about another team's boxes.
+
+    The defect this guards was live in M6's first eval run and is the reason
+    the analyst is now called per work item. One assessment per CVE was reused
+    across every per-team split of it, so the sentence written about the
+    worst-affected host was printed against hosts in other teams' slices —
+    telling the team that owns an air-gapped OT historian that their box stops
+    customer checkout, and labelling four different teams as the owners of
+    card payment processing in the same ranking.
+
+    It is the same shape as the scope leak above: ``_hostname_leak`` already
+    refuses a sentence naming a host the item does not touch, and the brief
+    then undid that guarantee at assembly time by attaching the sentence to
+    hosts it was never about.
+    """
+    plan = brief_state["plan"]
+    assert plan is not None and plan.ordered_items, "fixture produced no plan to check"
+
+    by_work = {(a.cve_id, a.owner_team): a for a in brief_state["assessments"]}
+    checked = 0
+    for item in plan.ordered_items:
+        assessment = by_work.get((item.cve_id, item.owner_team))
+        if assessment is None or not assessment.consequence:
+            continue
+        checked += 1
+        assert set(assessment.hostnames) <= set(item.hostnames), (
+            f"{item.owner_team} was handed a consequence covering "
+            f"{sorted(set(assessment.hostnames) - set(item.hostnames))}, which it does not own"
+        )
+    assert checked, "no work item carried a framed consequence, so nothing was verified"
+
+
+def test_the_analyst_and_the_planner_split_work_the_same_way(brief_state):
+    """The two team splits must agree, because the rule is written twice.
+
+    The analyst cannot call :func:`build_work_items` — the plan does not exist
+    when it runs — so the grouping rule exists in two places. That is a real
+    risk rather than a tidy one: if they ever disagree, an assessment is keyed
+    to a work item that never appears and the brief silently loses its framing.
+    """
+    from bulwark.agents.graph import _hosts_by_team
+
+    correlation = brief_state["correlation"]
+    assert correlation is not None
+    findings = correlation.result.findings
+
+    planned = {
+        (item.cve_id, item.owner_team): set(item.hostnames)
+        for item in brief_state["plan"].ordered_items
+    }
+    compared = 0
+    for item in brief_state["researched"]:
+        if item["unevidenced"]:
+            continue
+        for team, hosts in _hosts_by_team(item, findings):
+            key = (item["cve_id"], team)
+            if key not in planned:
+                continue
+            compared += 1
+            assert set(hosts) == planned[key], (
+                f"analyst split {sorted(hosts)} for {key}, planner split {sorted(planned[key])}"
+            )
+    assert compared, "no work item was comparable, so the splits were not actually checked"

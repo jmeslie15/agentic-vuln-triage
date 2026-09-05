@@ -260,6 +260,38 @@ def _guarded(
         }
 
 
+def _hosts_by_team(
+    item: ResearchedItem,
+    findings: Sequence[CorrelatedFinding],
+) -> list[tuple[str, tuple[str, ...]]]:
+    """Split one researched item's hosts by the team that owns them.
+
+    The same rule :func:`bulwark.agents.planner.build_work_items` applies, and
+    deliberately not a call into it: the planner needs a plan's worth of state
+    that does not exist when the analyst runs. Keeping the rule in one shape in
+    two places is a real risk, so a test asserts the two splits agree over the
+    committed inventory.
+
+    Ordering is by team name, and hosts within a team keep the item's ranking
+    order, so the representative host an assessment is written about is the
+    worst one that team owns.
+    """
+    owners: dict[str, list[str]] = {}
+    for hostname in item["hostnames"]:
+        asset = next(
+            (
+                finding.asset
+                for finding in findings
+                if finding.cve.cve_id == item["cve_id"] and finding.asset.hostname == hostname
+            ),
+            None,
+        )
+        if asset is None:
+            continue
+        owners.setdefault(asset.owner_team, []).append(hostname)
+    return [(team, tuple(hosts)) for team, hosts in sorted(owners.items())]
+
+
 @dataclass
 class TriageGraph:
     """The compiled multi-agent graph, and the run that drives it."""
@@ -409,7 +441,21 @@ class TriageGraph:
         return _guarded(RESEARCHER, work)
 
     def _analyst(self, state: TriageState) -> dict[str, Any]:
-        """Frame each evidenced item as a business consequence, one call each."""
+        """Frame each evidenced item as a business consequence, one call per team.
+
+        **Per owning team, not per CVE**, and that is a correctness fix rather
+        than a refinement. The planner splits one CVE into one work item per
+        team that owns affected hosts, because engineer-hours are not
+        transferable between teams. A single assessment per CVE was then
+        reused across every one of those splits, so the sentence written about
+        the worst-affected host was printed against hosts in other teams'
+        slices — in one live run, telling the team that owns an air-gapped OT
+        historian that their box stops customer checkout.
+
+        The split is recomputed here from the findings rather than read from
+        the plan, because the plan does not exist yet; it uses the same rule
+        the planner uses, and there is a test asserting the two agree.
+        """
 
         def work() -> dict[str, Any]:
             correlation = state.get("correlation")
@@ -425,11 +471,17 @@ class TriageGraph:
                     # supports would smuggle an uncited claim into the brief
                     # through the side door.
                     continue
-                if run is not None:
-                    run.ledger.check(partial={**state, "assessments": assessments})
-                assessment = self.deps.analyst.assess(item, findings=findings)
-                if assessment is not None:
-                    assessments.append(assessment)
+                for team, hostnames in _hosts_by_team(item, findings):
+                    if run is not None:
+                        run.ledger.check(partial={**state, "assessments": assessments})
+                    assessment = self.deps.analyst.assess(
+                        item,
+                        findings=findings,
+                        hostnames=hostnames,
+                        owner_team=team,
+                    )
+                    if assessment is not None:
+                        assessments.append(assessment)
             return {"assessments": assessments}
 
         return _guarded(ANALYST, work)
