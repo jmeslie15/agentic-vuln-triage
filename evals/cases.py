@@ -104,6 +104,12 @@ EXPECTATIONS = frozenset(
         "deprioritized_contains",
         "deprioritized_reason_mentions",
         "value_ranks_above",
+        # Added with the subject/mention split. ``citations_resolve`` asks
+        # whether a citation points at something real; this asks whether the
+        # something real is about the CVE it was offered for. A citation can
+        # pass the first and fail the second, and that combination is the one
+        # a reader has no way to catch.
+        "citations_on_subject",
     }
 )
 

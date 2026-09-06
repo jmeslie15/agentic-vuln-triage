@@ -33,12 +33,13 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bulwark.config import Settings, get_settings
-from bulwark.ingest.models import Advisory
+from bulwark.ingest.models import CVE_ID_PATTERN, Advisory
 from bulwark.ingest.vendor_feeds import cve_ids_in
 
 #: Markdown ATX headings, one to six hashes. GHSA descriptions use ``###`` for
@@ -67,6 +68,22 @@ _CHUNK_ID_LENGTH = 16
 _DEFAULT_SECTION = "Advisory"
 
 
+def subject_cve_ids_for(advisory_id: str, cve_ids: Sequence[str]) -> tuple[str, ...]:
+    """Recover which CVEs a chunk is about, for a chunk stored without a subject.
+
+    An advisory whose own identifier is a CVE is about that CVE and nothing
+    else, whatever its prose goes on to name. That is exact rather than a
+    guess, and it covers every NVD record — 426 of the 432 chunks in the
+    committed eval snapshot. For a GHSA or vendor advisory, whose identifier is
+    an errata number, the union is all that survived being stored, so it is
+    what comes back: no weaker than the check this replaced, and replaced
+    outright by the advisory's own list on the next re-seed.
+    """
+    if CVE_ID_PATTERN.match(advisory_id):
+        return (advisory_id,)
+    return tuple(cve_ids)
+
+
 class Chunk(BaseModel):
     """One retrievable piece of one advisory, with its provenance attached.
 
@@ -88,11 +105,40 @@ class Chunk(BaseModel):
     title: str
     section: str
     published: datetime
+    #: Every CVE identifier this chunk can be *found* by: the advisory's own,
+    #: plus any named in the text. Union on purpose — a search for CVE-X should
+    #: return the advisory that discusses it, whoever published it.
     cve_ids: tuple[str, ...] = ()
+    #: The CVEs this chunk is *about*, which is a different question and the
+    #: one a citation turns on. NVD's CVE-2021-45046 record opens by naming
+    #: CVE-2021-44228, so that chunk is findable by both and about only one.
+    #: Filled from the advisory's own identifiers; derived when a chunk was
+    #: stored before this field existed. See :func:`subject_cve_ids_for`.
+    subject_cve_ids: tuple[str, ...] = ()
     #: Vendor advisory identifiers named in this chunk — RHSA, GHSA, cisco-sa.
     advisory_ids: tuple[str, ...] = ()
     #: The embedded and indexed string, identifier header included.
     text: str = Field(min_length=1)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _derive_subject_when_absent(cls, data: object) -> object:
+        """Fill ``subject_cve_ids`` for a chunk that was stored without one.
+
+        Every corpus seeded before this field existed — including the committed
+        eval snapshot, which is rebuilt deliberately and rarely — carries only
+        the union. Deriving on load means those chunks get a subject without a
+        re-seed, rather than getting an empty one, which would discard every
+        citation made against them and look exactly like a broken guard.
+        """
+        if not isinstance(data, dict) or data.get("subject_cve_ids"):
+            return data
+        return data | {
+            "subject_cve_ids": subject_cve_ids_for(
+                str(data.get("advisory_id", "")),
+                data.get("cve_ids") or (),
+            )
+        }
 
     @property
     def citation_label(self) -> str:
@@ -265,7 +311,9 @@ def chunk_advisory(advisory: Advisory, settings: Settings | None = None) -> list
         for ordinal, piece in enumerate(_split_oversized(section_text, resolved)):
             # Identifiers are taken from this piece as well as from the
             # advisory, so a chunk naming a CVE its parent advisory does not
-            # list is still findable by it.
+            # list is still findable by it. Findable, not answerable: the
+            # subject stays the advisory's own list, because being named in a
+            # paragraph is not the same as being its topic.
             cve_ids = tuple(sorted(set(advisory.cve_ids) | set(cve_ids_in(piece))))
             advisory_ids = tuple(
                 sorted(
@@ -285,6 +333,7 @@ def chunk_advisory(advisory: Advisory, settings: Settings | None = None) -> list
                     section=section_name,
                     published=advisory.published,
                     cve_ids=cve_ids,
+                    subject_cve_ids=tuple(advisory.cve_ids),
                     advisory_ids=advisory_ids,
                     text=f"{header}\n{piece}",
                 )

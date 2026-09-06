@@ -197,8 +197,8 @@ def grade_deterministic(
         expected: The case's ``expected`` mapping.
         output: What the system produced.
         snapshot: The corpus, for resolving citations. Without it,
-            ``citations_resolve`` cannot be checked and fails rather than
-            being skipped.
+            ``citations_resolve`` and ``citations_on_subject`` cannot be
+            checked and fail rather than being skipped.
 
     Returns:
         Every check, and whether the case passed.
@@ -268,6 +268,9 @@ def grade_deterministic(
 
     if "citations_resolve" in expected and bool(expected["citations_resolve"]):
         checks.append(_citations_resolve(output, snapshot))
+
+    if "citations_on_subject" in expected and bool(expected["citations_on_subject"]):
+        checks.append(_citations_on_subject(output, snapshot))
 
     if "must_mention" in expected:
         checks.append(
@@ -790,6 +793,60 @@ def _schedule_assigns_team(
         "schedule_assigns_team",
         not problems,
         "; ".join(problems) if problems else "every named item sits in its team's window",
+    )
+
+
+def _citations_on_subject(output: TriageOutput, snapshot: GoldenSnapshot | None) -> CheckResult:
+    """Is each cited chunk about the CVE it is cited for?
+
+    Resolving is not the same as supporting. An advisory that names a CVE in
+    passing gives a citation that exists, matches its URL, and quotes real
+    published prose — while the paragraph underneath belongs to a different
+    vulnerability. NVD's CVE-2021-45046 record opens by naming CVE-2021-44228,
+    and that one sentence is enough to put it at the top of a search for
+    Log4shell and into a drafted ticket as though it were the advisory for it.
+
+    Third independent path, after the researcher's validator and the critic's
+    check, and the only one that reads the corpus the harness itself loaded.
+    """
+    if snapshot is None:
+        return CheckResult(
+            "citations_on_subject",
+            False,
+            "no snapshot supplied, so citation subjects could not be checked",
+        )
+
+    by_id = {chunk.chunk_id: chunk for chunk in snapshot.chunks}
+    problems: list[str] = []
+    counted = 0
+    for item in output.ranking:
+        for citation in item.citations:
+            chunk = by_id.get(citation.chunk_id)
+            if chunk is None:
+                # Absence is _citations_resolve's objection to raise, not this
+                # one. Two checks reporting one defect reads as two defects.
+                continue
+            counted += 1
+            subject = {cve.upper() for cve in chunk.subject_cve_ids}
+            if item.cve_id.upper() not in subject:
+                problems.append(
+                    f"{item.cve_id} cites {citation.chunk_id}, which is about "
+                    f"{', '.join(chunk.subject_cve_ids) or 'no CVE in particular'}"
+                )
+
+    if not counted:
+        return CheckResult(
+            "citations_on_subject", False, "the ranking carries no resolvable citations at all"
+        )
+
+    return CheckResult(
+        "citations_on_subject",
+        not problems,
+        (
+            f"all {counted} citation(s) are drawn from the advisory for the CVE they support"
+            if not problems
+            else "; ".join(problems)
+        ),
     )
 
 

@@ -88,6 +88,22 @@ class TestCitationRendering:
         assert "GHSA-jfh8-c2jp-5v3q#patches" in rendered
         assert "0.92" in rendered
 
+    def test_a_chunk_card_separates_what_it_is_about_from_what_it_names(self):
+        # The reader of this card decides whether a claim is supported. One
+        # undifferentiated CVE list invites the same mistake the researcher's
+        # validator now refuses.
+        chunk = make_chunk().model_copy(
+            update={
+                "cve_ids": ("CVE-2021-44228", "CVE-2021-45046"),
+                "subject_cve_ids": ("CVE-2021-45046",),
+            }
+        )
+
+        rendered = render_chunk(RetrievedChunk(chunk, 0.8, "identifier"), 1)
+
+        assert "About: `CVE-2021-45046`" in rendered
+        assert "Also mentions: `CVE-2021-44228`" in rendered
+
     def test_which_arms_found_a_chunk_is_visible(self):
         rendered = render_chunk(RetrievedChunk(make_chunk(), 0.8, "identifier+lexical"), 1)
 

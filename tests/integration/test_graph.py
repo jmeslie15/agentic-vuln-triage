@@ -300,3 +300,53 @@ def test_an_empty_plan_is_still_a_plan_object():
     assert empty.windows == ()
     assert empty.all_item_ids == frozenset()
     assert empty.effort_hours == 0.0
+
+
+# ---------------------------------------------------------------------------
+# Citations, end to end
+# ---------------------------------------------------------------------------
+
+
+def test_evidence_from_a_neighbouring_advisory_reaches_nothing(misciting_deps):
+    """The defect this check was rewritten for, run through the whole graph.
+
+    The researcher here cites the top-ranked chunk without asking what it is
+    about, which for a Log4j question is reliably the CVE-2021-45046 advisory —
+    it opens by naming CVE-2021-44228. Nothing downstream can catch that: the
+    chunk exists, the URL resolves, the prose is real and on topic to a reader.
+
+    So the assertion is not "the plan looks sensible". It is that no item in
+    the state carries evidence drawn from another CVE's advisory, whatever the
+    model tried to hand it.
+    """
+    state, _ = TriageGraph(misciting_deps).run("What should we patch this week?")
+
+    off_subject = [
+        (item["cve_id"], chunk_id)
+        for item in state["researched"]
+        for chunk_id, _ in item["citations"]
+        if chunk_id.partition("#")[0].startswith("CVE-")
+        and chunk_id.partition("#")[0] != item["cve_id"]
+    ]
+
+    assert off_subject == []
+
+
+def test_an_item_whose_only_evidence_was_off_subject_is_reported_unevidenced(
+    misciting_deps,
+):
+    """Dropping the citation must not quietly drop the vulnerability.
+
+    An item that loses its evidence is still identified, still correlated, and
+    still owed work. It has to come out of the run as something the brief says
+    it could not evidence — never as an item that silently stopped existing,
+    which is the failure mode this project treats as most dangerous.
+    """
+    state, _ = TriageGraph(misciting_deps).run("What should we patch this week?")
+
+    unevidenced = [item for item in state["researched"] if item["unevidenced"]]
+
+    assert unevidenced, "the misciting researcher should have lost at least one citation"
+    for item in unevidenced:
+        assert item["citations"] == []
+    assert "## What this run could not do" in state["brief"]

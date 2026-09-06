@@ -50,6 +50,7 @@ from bulwark.agents.backend import (
 from bulwark.config import Settings, get_settings
 from bulwark.ingest.models import CVE_ID_PATTERN
 from bulwark.observability.tracing import SpanKind, span
+from bulwark.rag.chunking import Chunk
 from bulwark.rag.retrieve import RetrievalTrace, retrieve
 from bulwark.rag.store import ChunkStore, RetrievedChunk
 
@@ -158,11 +159,22 @@ def render_evidence(chunks: list[RetrievedChunk]) -> str:
             f"source_url: {chunk.source_url}\n"
             f"source: {chunk.source}\n"
             f"published: {chunk.published.date().isoformat()}\n"
-            f"cve_ids: {', '.join(chunk.cve_ids) or '(none named)'}\n"
-            f"text:\n{chunk.text}"
+            f"about: {', '.join(chunk.subject_cve_ids) or '(no CVE named)'}\n"
+            + (
+                f"also mentions (not citable for these): {', '.join(mentioned)}\n"
+                if (mentioned := _mentioned_only(chunk))
+                else ""
+            )
+            + f"text:\n{chunk.text}"
         )
 
     return f"{EVIDENCE_OPEN}\n" + "\n\n".join(blocks) + f"\n{EVIDENCE_CLOSE}"
+
+
+def _mentioned_only(chunk: Chunk) -> tuple[str, ...]:
+    """CVEs a chunk names without being about them."""
+    subject = {cve.upper() for cve in chunk.subject_cve_ids}
+    return tuple(cve for cve in chunk.cve_ids if cve.upper() not in subject)
 
 
 def build_user_message(question: str, chunks: list[RetrievedChunk]) -> str:
@@ -200,8 +212,12 @@ def validate_findings(
     4. The ``source_url`` matches that chunk's real URL. Otherwise a model can
        cite a genuine chunk and attach a plausible URL it remembered, which is
        the most convincing way to be wrong.
-    5. The ``cve_id`` is named in the cited chunk. Otherwise a model can cite a
-       real chunk about a different vulnerability entirely.
+    5. The ``cve_id`` is what the cited chunk is *about*, not merely a string
+       that appears in it. Advisories name their neighbours constantly — NVD's
+       CVE-2021-45046 record opens by saying the fix for CVE-2021-44228 was
+       incomplete — so a check for the identifier anywhere in the text accepts
+       one vulnerability's advisory as the source for another's. It resolves,
+       it quotes real published prose, and it is about the wrong thing.
 
     Nothing here repairs anything. A candidate that fails is recorded with the
     reason and dropped.
@@ -276,13 +292,15 @@ def validate_findings(
             )
             continue
 
-        if finding.cve_id.upper() not in chunk.text.upper():
+        subject = {cve.upper() for cve in chunk.subject_cve_ids}
+        if finding.cve_id.upper() not in subject:
+            about = ", ".join(chunk.subject_cve_ids) or "no CVE in particular"
             discarded.append(
                 DiscardedFinding(
                     raw=candidate,
                     reason=(
-                        f"claims {finding.cve_id}, which the cited chunk "
-                        f"{finding.chunk_id!r} does not mention"
+                        f"claims {finding.cve_id}, but the cited chunk "
+                        f"{finding.chunk_id!r} is about {about}"
                     ),
                 )
             )

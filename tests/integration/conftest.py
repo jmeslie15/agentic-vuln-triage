@@ -28,6 +28,7 @@ import pytest
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from bulwark.agents.backend import ChatBackend
+from bulwark.agents.researcher import EVIDENCE_OPEN
 from bulwark.config import Settings
 from bulwark.rag.chunking import Chunk
 from bulwark.rag.embed import Embedder
@@ -313,12 +314,42 @@ class GraphBackend:
         return DEFAULT_REPLIES.get(name, "{}")
 
 
+#: One rendered chunk from the researcher's evidence block: its identifiers,
+#: and the ``about`` line that says which CVEs it may be cited for.
+_EVIDENCE_BLOCK = re.compile(
+    r"chunk_id: (?P<chunk_id>\S+)\n"
+    r"source_url: (?P<source_url>\S+)\n"
+    r"source: [^\n]*\n"
+    r"published: [^\n]*\n"
+    r"about: (?P<about>[^\n]*)\n"
+)
+
+
+def _cve_asked_about(user: str) -> str | None:
+    """The CVE the researcher was asked about, taken from the question only.
+
+    Deliberately not from the whole message: the evidence below names other
+    CVEs constantly, and reading the first identifier anywhere in the prompt is
+    how a stub ends up answering about a vulnerability nobody asked after.
+    """
+    question, _, _ = user.partition(EVIDENCE_OPEN)
+    match = re.search(r"(CVE-\d{4}-\d+)", question)
+    return match.group(1) if match else None
+
+
 class CitingBackend(GraphBackend):
-    """A backend whose researcher cites the first chunk it is shown.
+    """A backend whose researcher cites a chunk that is about the CVE asked.
 
     The difference between a run with a plan in it and a run with nothing to
     plan. Every test about the gate needs the first, because approving an empty
     schedule proves nothing about approval.
+
+    It picks the first chunk whose ``about`` line names the CVE in the
+    question, which is what a competent researcher does and what the
+    validation layer requires. Citing the first chunk shown — the earlier
+    behaviour here — is a real failure mode rather than a shortcut: retrieval
+    ranks an advisory *about* the neighbouring CVE highly, because it names
+    this one. :class:`MiscitingBackend` is that model, kept as a fixture.
     """
 
     def complete(self, *, system: str, user: str) -> str:
@@ -327,20 +358,63 @@ class CitingBackend(GraphBackend):
             return super().complete(system=system, user=user)
 
         self.systems.append(name)
-        found = re.search(r"chunk_id: (\S+)\nsource_url: (\S+)", user)
-        cve = re.search(r"(CVE-\d{4}-\d+)", user)
-        if not found or not cve:
+        cve = _cve_asked_about(user)
+        if cve is None:
+            return DEFAULT_REPLIES["researcher"]
+
+        for block in _EVIDENCE_BLOCK.finditer(user):
+            about = {identifier.strip() for identifier in block["about"].split(",")}
+            if cve in about:
+                return json.dumps(
+                    {
+                        "answer": f"{cve} is described by the cited advisory.",
+                        "abstained": False,
+                        "findings": [
+                            {
+                                "cve_id": cve,
+                                "claim": "described",
+                                "source_url": block["source_url"],
+                                "chunk_id": block["chunk_id"],
+                                "confidence": 0.9,
+                            }
+                        ],
+                    }
+                )
+        # Nothing in the corpus is about this CVE. Abstaining is the answer.
+        return DEFAULT_REPLIES["researcher"]
+
+
+class MiscitingBackend(GraphBackend):
+    """A researcher that cites the top-ranked chunk whatever it is about.
+
+    Not a strawman. Retrieval puts the CVE-2021-45046 advisory near the top of
+    a search for CVE-2021-44228, because its first sentence names CVE-2021-44228
+    — and a model that treats "the identifier is in this text" as "this text is
+    my evidence" produces a finding that quotes real published prose, under a
+    URL that resolves, about the wrong vulnerability. That is what shipped into
+    a drafted ticket before the citation check asked the second question.
+    """
+
+    def complete(self, *, system: str, user: str) -> str:
+        name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
+        if name != "researcher":
+            return super().complete(system=system, user=user)
+
+        self.systems.append(name)
+        cve = _cve_asked_about(user)
+        block = _EVIDENCE_BLOCK.search(user)
+        if cve is None or block is None:
             return DEFAULT_REPLIES["researcher"]
         return json.dumps(
             {
-                "answer": f"{cve.group(1)} is described by the cited advisory.",
+                "answer": f"{cve} is described by the cited advisory.",
                 "abstained": False,
                 "findings": [
                     {
-                        "cve_id": cve.group(1),
+                        "cve_id": cve,
                         "claim": "described",
-                        "source_url": found.group(2),
-                        "chunk_id": found.group(1),
+                        "source_url": block["source_url"],
+                        "chunk_id": block["chunk_id"],
                         "confidence": 0.9,
                     }
                 ],
@@ -372,6 +446,19 @@ def evidenced_deps(graph_deps):
     from dataclasses import replace
 
     backend = CitingBackend()
+    return replace(
+        graph_deps,
+        backend=backend,
+        researcher=replace(graph_deps.researcher, backend=backend),
+    )
+
+
+@pytest.fixture
+def misciting_deps(graph_deps):
+    """The same graph, with a researcher that cites the advisory next door."""
+    from dataclasses import replace
+
+    backend = MiscitingBackend()
     return replace(
         graph_deps,
         backend=backend,

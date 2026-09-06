@@ -21,6 +21,7 @@ from bulwark.agents.critic import (
     Critic,
     Objection,
     Verdict,
+    check_citations_are_on_subject,
     check_effort_present,
     check_every_claim_cited,
     check_nothing_dropped,
@@ -511,6 +512,58 @@ def test_an_uncited_claim_is_objected_to():
 def test_an_item_with_no_claim_and_no_citation_is_not_an_objection():
     # Abstention is a first-class result, not a defect.
     assert check_every_claim_cited([_item(claim="", citations=[])]) == []
+
+
+def test_evidence_from_a_neighbouring_advisory_is_objected_to():
+    # The chunk is real and its URL resolves. It is the advisory for the CVE
+    # next door, which is the whole reason this check reads the identifier out
+    # of the chunk_id rather than trusting the layer above it.
+    item = _item(
+        cve_id="CVE-2021-44228",
+        pair_id="CVE-2021-44228@acme-app-01",
+        citations=[
+            (
+                "CVE-2021-45046#7e715f4b9a756687",
+                "https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            )
+        ],
+    )
+
+    objections = check_citations_are_on_subject([item])
+
+    assert [o.kind for o in objections] == ["citation-off-subject"]
+    assert "advisory for CVE-2021-45046" in objections[0].detail
+
+
+def test_evidence_from_the_cves_own_advisory_is_not_objected_to():
+    item = _item(
+        cve_id="CVE-2021-44228",
+        pair_id="CVE-2021-44228@acme-app-01",
+        citations=[
+            (
+                "CVE-2021-44228#7e715f4b9a756687",
+                "https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+            )
+        ],
+    )
+
+    assert check_citations_are_on_subject([item]) == []
+
+
+def test_an_errata_identifier_decides_nothing_and_raises_nothing():
+    # A GHSA or RHSA identifier says nothing about which CVEs the advisory is
+    # for. An objection stops a plan, so an undecidable case stays quiet.
+    item = _item(
+        cve_id="CVE-2021-44228",
+        citations=[
+            (
+                "GHSA-jfh8-c2jp-5v3q#a1b2c3d4e5f6a7b8",
+                "https://github.com/advisories/GHSA-jfh8-c2jp-5v3q",
+            )
+        ],
+    )
+
+    assert check_citations_are_on_subject([item]) == []
 
 
 def _window(start, items):

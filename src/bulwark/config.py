@@ -678,7 +678,7 @@ class Settings(BaseSettings):
     #: import. One per node that talks to a model; the correlator has one even
     #: though it usually does not call a model at all, because when it does the
     #: prompt is the whole interface.
-    researcher_prompt: str = "researcher.v1.md"
+    researcher_prompt: str = "researcher.v2.md"
     supervisor_prompt: str = "supervisor.v1.md"
     correlator_prompt: str = "correlator.v1.md"
     analyst_prompt: str = "analyst.v3.md"

@@ -50,19 +50,40 @@ class CitedChunk(BaseModel):
     section: str
     published: str
     cve_ids: tuple[str, ...]
+    #: The CVEs this chunk is about, as opposed to the ones it names. Rendered
+    #: separately below, because the difference is invisible in prose: an
+    #: advisory that opens "the fix for CVE-X was incomplete" is about neither
+    #: CVE-X nor obviously about the other one.
+    subject_cve_ids: tuple[str, ...] = ()
     text: str
     relevance: float
 
+    @property
+    def mentioned_cve_ids(self) -> tuple[str, ...]:
+        """CVEs this chunk names without being about them."""
+        subject = {cve.upper() for cve in self.subject_cve_ids}
+        return tuple(cve for cve in self.cve_ids if cve.upper() not in subject)
+
     def render(self) -> str:
-        """Render for a model to read, identifiers first."""
-        return (
-            f"chunk_id: {self.chunk_id}\n"
-            f"source_url: {self.source_url}\n"
-            f"source: {self.source} ({self.published})\n"
-            f"cve_ids: {', '.join(self.cve_ids) or '(none named)'}\n"
-            f"section: {self.title} — {self.section}\n"
-            f"text:\n{self.text}"
-        )
+        """Render for a model to read, identifiers first.
+
+        ``about`` and ``also mentions`` are separate lines rather than one
+        ``cve_ids`` list, because the list was read as permission to cite this
+        chunk for any identifier in it — which is how an advisory about one CVE
+        came to be quoted as the advisory for another.
+        """
+        mentioned = self.mentioned_cve_ids
+        lines = [
+            f"chunk_id: {self.chunk_id}",
+            f"source_url: {self.source_url}",
+            f"source: {self.source} ({self.published})",
+            f"about: {', '.join(self.subject_cve_ids) or '(no CVE named)'}",
+        ]
+        if mentioned:
+            lines.append(f"also mentions (not citable for these): {', '.join(mentioned)}")
+        lines.append(f"section: {self.title} — {self.section}")
+        lines.append(f"text:\n{self.text}")
+        return "\n".join(lines)
 
 
 class AdvisorySearchArgs(BaseModel):
@@ -145,6 +166,7 @@ def search_advisories(
                 section=hit.chunk.section,
                 published=hit.chunk.published.date().isoformat(),
                 cve_ids=hit.chunk.cve_ids,
+                subject_cve_ids=hit.chunk.subject_cve_ids,
                 text=hit.chunk.text,
                 relevance=hit.score,
             )

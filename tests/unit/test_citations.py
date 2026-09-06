@@ -159,7 +159,110 @@ class TestTheValidationLayer:
         findings, discarded = validate_findings([payload], retrieved=retrieved)
 
         assert findings == []
-        assert "does not mention" in discarded[0].reason
+        assert "is about CVE-2021-44228" in discarded[0].reason
+
+    def test_a_chunk_that_merely_names_a_cve_cannot_be_cited_for_it(self):
+        """The failure this check was rewritten for, in its real form.
+
+        NVD's CVE-2021-45046 record opens by saying the fix for CVE-2021-44228
+        was incomplete. So the neighbouring identifier is genuinely in the text,
+        genuinely in ``cve_ids``, and the chunk is genuinely retrievable by it —
+        and a claim about CVE-2021-44228 sourced here quotes the wrong
+        advisory while every citation in it resolves.
+        """
+        chunk = Chunk(
+            chunk_id="CVE-2021-45046#7e715f4b9a756687",
+            advisory_id="CVE-2021-45046",
+            source="nvd",
+            source_url="https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            title="CVE-2021-45046",
+            section="Description",
+            published=datetime(2021, 12, 14, tzinfo=UTC),
+            cve_ids=("CVE-2021-44228", "CVE-2021-45046"),
+            subject_cve_ids=("CVE-2021-45046",),
+            text=(
+                "[nvd · CVE-2021-44228 CVE-2021-45046 · Description]\n"
+                "It was found that the fix to address CVE-2021-44228 in Apache "
+                "Log4j 2.15.0 was incomplete in certain non-default configurations."
+            ),
+        )
+        retrieved = [RetrievedChunk(chunk=chunk, score=1.0, retrieved_by="identifier")]
+        payload = {
+            "cve_id": "CVE-2021-44228",
+            "claim": "The fix in 2.15.0 was incomplete in non-default configurations.",
+            "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            "chunk_id": "CVE-2021-45046#7e715f4b9a756687",
+            "confidence": 0.9,
+        }
+
+        findings, discarded = validate_findings([payload], retrieved=retrieved)
+
+        assert findings == []
+        assert "is about CVE-2021-45046" in discarded[0].reason
+
+    def test_the_same_chunk_is_citable_for_the_cve_it_is_about(self):
+        """The other half: the check must not simply refuse multi-CVE chunks."""
+        chunk = Chunk(
+            chunk_id="CVE-2021-45046#7e715f4b9a756687",
+            advisory_id="CVE-2021-45046",
+            source="nvd",
+            source_url="https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            title="CVE-2021-45046",
+            section="Description",
+            published=datetime(2021, 12, 14, tzinfo=UTC),
+            cve_ids=("CVE-2021-44228", "CVE-2021-45046"),
+            subject_cve_ids=("CVE-2021-45046",),
+            text="It was found that the fix to address CVE-2021-44228 was incomplete.",
+        )
+        retrieved = [RetrievedChunk(chunk=chunk, score=1.0, retrieved_by="identifier")]
+        payload = {
+            "cve_id": "CVE-2021-45046",
+            "claim": "The fix in 2.15.0 was incomplete in non-default configurations.",
+            "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            "chunk_id": "CVE-2021-45046#7e715f4b9a756687",
+            "confidence": 0.9,
+        }
+
+        findings, discarded = validate_findings([payload], retrieved=retrieved)
+
+        assert discarded == []
+        assert [finding.cve_id for finding in findings] == ["CVE-2021-45046"]
+
+    def test_a_chunk_stored_before_subjects_existed_still_has_one(self):
+        """A corpus seeded before the field must not become uncitable.
+
+        The committed eval snapshot is rebuilt rarely and deliberately, so the
+        fix has to work against chunks that carry only the union. An NVD
+        advisory's own identifier is the subject, and that is recovered rather
+        than left empty.
+        """
+        legacy = Chunk(
+            chunk_id="CVE-2021-45046#7e715f4b9a756687",
+            advisory_id="CVE-2021-45046",
+            source="nvd",
+            source_url="https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            title="CVE-2021-45046",
+            section="Description",
+            published=datetime(2021, 12, 14, tzinfo=UTC),
+            cve_ids=("CVE-2021-44228", "CVE-2021-45046"),
+            text="It was found that the fix to address CVE-2021-44228 was incomplete.",
+        )
+
+        assert legacy.subject_cve_ids == ("CVE-2021-45046",)
+
+        retrieved = [RetrievedChunk(chunk=legacy, score=1.0, retrieved_by="identifier")]
+        payload = {
+            "cve_id": "CVE-2021-44228",
+            "claim": "The fix in 2.15.0 was incomplete.",
+            "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            "chunk_id": "CVE-2021-45046#7e715f4b9a756687",
+            "confidence": 0.9,
+        }
+
+        findings, discarded = validate_findings([payload], retrieved=retrieved)
+
+        assert findings == []
+        assert "is about CVE-2021-45046" in discarded[0].reason
 
     def test_a_malformed_cve_identifier_is_dropped(self, retrieved):
         payload = good_finding() | {"cve_id": "log4shell"}

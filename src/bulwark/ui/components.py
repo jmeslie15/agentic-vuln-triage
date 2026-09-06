@@ -73,15 +73,23 @@ def render_chunk(hit: RetrievedChunk, position: int) -> str:
     if len(preview) > _PREVIEW_CHARACTERS:
         preview = f"{preview[:_PREVIEW_CHARACTERS].rstrip()}…"
 
-    cves = ", ".join(f"`{cve}`" for cve in chunk.cve_ids) or "_none named_"
-    return (
-        f"**{position}. [{chunk.title}]({chunk.source_url})** — {chunk.section}\n\n"
+    # Split the same way the researcher sees it. One "CVEs:" list next to a
+    # retrieved chunk reads as "this is evidence for all of these", which is
+    # the reading that put one advisory's prose under another CVE's heading.
+    subject = {cve.upper() for cve in chunk.subject_cve_ids}
+    about = ", ".join(f"`{cve}`" for cve in chunk.subject_cve_ids) or "_none named_"
+    mentioned = ", ".join(f"`{cve}`" for cve in chunk.cve_ids if cve.upper() not in subject)
+    lines = [
+        f"**{position}. [{chunk.title}]({chunk.source_url})** — {chunk.section}\n",
         f"{chunk.source} · published {chunk.published.date().isoformat()} · "
-        f"score {hit.score:.3f} · via {hit.retrieved_by}\n\n"
-        f"CVEs: {cves}  \n"
-        f"`{chunk.chunk_id}`\n\n"
-        f"> {preview.replace(chr(10), chr(10) + '> ')}"
-    )
+        f"score {hit.score:.3f} · via {hit.retrieved_by}\n",
+        f"About: {about}  ",
+    ]
+    if mentioned:
+        lines.append(f"Also mentions: {mentioned}  ")
+    lines.append(f"`{chunk.chunk_id}`\n")
+    lines.append(f"> {preview.replace(chr(10), chr(10) + '> ')}")
+    return "\n".join(lines)
 
 
 def render_finding(finding: Finding, position: int) -> str:

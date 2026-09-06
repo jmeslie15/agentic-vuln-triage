@@ -123,6 +123,10 @@ def _row_to_chunk(row: dict[str, Any]) -> Chunk:
         section=row["section"],
         published=row["published"],
         cve_ids=tuple(row["cve_ids"] or ()),
+        # ``.get``: a row written before this column existed has no key here,
+        # and the model derives a subject from the advisory identifier rather
+        # than leaving it empty. See ``chunking.subject_cve_ids_for``.
+        subject_cve_ids=tuple(row.get("subject_cve_ids") or ()),
         advisory_ids=tuple(row["advisory_ids"] or ()),
         text=row["text"],
     )
@@ -225,6 +229,7 @@ class AdvisoryStore:
                     section      TEXT NOT NULL,
                     published    TIMESTAMPTZ NOT NULL,
                     cve_ids      TEXT[] NOT NULL DEFAULT '{{}}',
+                    subject_cve_ids TEXT[] NOT NULL DEFAULT '{{}}',
                     advisory_ids TEXT[] NOT NULL DEFAULT '{{}}',
                     text         TEXT NOT NULL,
                     embedding    VECTOR({dimensions}) NOT NULL,
@@ -233,6 +238,14 @@ class AdvisoryStore:
                     ) STORED
                 )
                 """
+            )
+            # A corpus seeded before subjects were distinguished from mentions
+            # has the table but not this column, and CREATE TABLE IF NOT EXISTS
+            # will not add it. Rows keep their default until they are re-seeded;
+            # the empty array is what tells the model to derive one.
+            cursor.execute(
+                f"ALTER TABLE {TABLE} "
+                f"ADD COLUMN IF NOT EXISTS subject_cve_ids TEXT[] NOT NULL DEFAULT '{{}}'"
             )
             # HNSW rather than IVFFlat: it needs no training pass, so an empty
             # store and a full one behave the same way, and recall does not
@@ -323,6 +336,7 @@ class AdvisoryStore:
                 chunk.section,
                 chunk.published,
                 list(chunk.cve_ids),
+                list(chunk.subject_cve_ids),
                 list(chunk.advisory_ids),
                 chunk.text,
                 embedding,
@@ -335,9 +349,10 @@ class AdvisoryStore:
                 f"""
                 INSERT INTO {TABLE} (
                     chunk_id, advisory_id, source, source_url, title, section,
-                    published, cve_ids, advisory_ids, text, embedding
+                    published, cve_ids, subject_cve_ids, advisory_ids, text,
+                    embedding
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (chunk_id) DO UPDATE SET
                     advisory_id  = EXCLUDED.advisory_id,
                     source       = EXCLUDED.source,
@@ -346,6 +361,7 @@ class AdvisoryStore:
                     section      = EXCLUDED.section,
                     published    = EXCLUDED.published,
                     cve_ids      = EXCLUDED.cve_ids,
+                    subject_cve_ids = EXCLUDED.subject_cve_ids,
                     advisory_ids = EXCLUDED.advisory_ids,
                     text         = EXCLUDED.text,
                     embedding    = EXCLUDED.embedding

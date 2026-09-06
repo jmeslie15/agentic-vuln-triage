@@ -109,6 +109,68 @@ class TestIdentifiersInChunkText:
         assert "CVE-2021-45046" in chunk.cve_ids
         assert "CVE-2021-45046" in chunk.text
 
+
+class TestSubjectVersusMention:
+    """Findable by an identifier and answerable for it are different questions."""
+
+    def test_the_subject_is_the_advisorys_own_list_not_what_the_prose_names(self):
+        advisory = make_advisory(
+            "## Description\nThis issue is distinct from CVE-2021-45046, which "
+            "was published later and required a different fix entirely."
+        )
+
+        chunk = chunk_advisory(advisory)[0]
+
+        # Retrievable by both: a question about either should reach this text.
+        assert set(chunk.cve_ids) == {"CVE-2021-44228", "CVE-2021-45046"}
+        # Citable for one. The advisory is not about the CVE it contrasts
+        # itself with, however prominently that identifier appears.
+        assert chunk.subject_cve_ids == ("CVE-2021-44228",)
+
+    def test_an_advisory_naming_no_cve_has_no_subject_to_derive(self):
+        advisory = make_advisory(
+            "## Description\nThis errata is distinct from CVE-2021-45046.",
+            cve_ids=(),
+        )
+
+        chunk = chunk_advisory(advisory)[0]
+
+        # A Red Hat errata names no CVE of its own, so the union is all there
+        # is. No worse than before, and re-seeding cannot improve on it.
+        assert chunk.subject_cve_ids == ("CVE-2021-45046",)
+
+    def test_an_nvd_chunk_stored_without_a_subject_recovers_one_exactly(self):
+        legacy = Chunk(
+            chunk_id="CVE-2021-45046#7e715f4b9a756687",
+            advisory_id="CVE-2021-45046",
+            source="nvd",
+            source_url="https://nvd.nist.gov/vuln/detail/CVE-2021-45046",
+            title="CVE-2021-45046",
+            section="Description",
+            published=PUBLISHED,
+            cve_ids=("CVE-2021-44228", "CVE-2021-45046"),
+            text="The fix to address CVE-2021-44228 in Log4j 2.15.0 was incomplete.",
+        )
+
+        assert legacy.subject_cve_ids == ("CVE-2021-45046",)
+
+    def test_a_stored_subject_is_never_overwritten_by_the_derivation(self):
+        stored = Chunk(
+            chunk_id="GHSA-jfh8-c2jp-5v3q#a1b2c3d4e5f6a7b8",
+            advisory_id="GHSA-jfh8-c2jp-5v3q",
+            source="ghsa",
+            source_url="https://github.com/advisories/GHSA-jfh8-c2jp-5v3q",
+            title="Remote code injection in Log4j",
+            section="Description",
+            published=PUBLISHED,
+            cve_ids=("CVE-2021-44228", "CVE-2021-45046"),
+            subject_cve_ids=("CVE-2021-44228",),
+            text="Distinct from CVE-2021-45046.",
+        )
+
+        assert stored.subject_cve_ids == ("CVE-2021-44228",)
+        assert Chunk.model_validate(stored.model_dump()).subject_cve_ids == ("CVE-2021-44228",)
+
     def test_vendor_advisory_identifiers_are_indexed_too(self):
         # Red Hat's feed names no CVE at all, so the RHSA identifier is the
         # only handle a chunk from that source has.

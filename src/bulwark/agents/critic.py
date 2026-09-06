@@ -44,6 +44,7 @@ from bulwark.agents.backend import (
 )
 from bulwark.agents.planner import RemediationPlan, WorkItem
 from bulwark.config import Settings, get_settings
+from bulwark.ingest.models import CVE_ID_PATTERN
 from bulwark.observability.tracing import SpanKind, span
 
 if TYPE_CHECKING:
@@ -138,6 +139,46 @@ def check_every_claim_cited(researched: Sequence[ResearchedItem]) -> list[Object
         for item in researched
         if item["claim"].strip() and not item["citations"]
     ]
+
+
+def check_citations_are_on_subject(researched: Sequence[ResearchedItem]) -> list[Objection]:
+    """Is each item's evidence drawn from an advisory about that CVE?
+
+    Checked here as well as in the researcher's validator, and deliberately by
+    a different route: the validator reads the chunk's declared subject, and
+    this reads the identifier inside the ``chunk_id``, which is minted from the
+    advisory the chunk came out of. A bug in one is not a bug in the other.
+
+    It is worth the duplication because of how this failure looks from the
+    outside. An advisory about a neighbouring CVE quotes real published prose
+    and carries a URL that resolves, so nothing downstream — not the plan, not
+    the brief, not a reader — has any way to notice that the paragraph under a
+    CVE belongs to a different one.
+
+    Silent when it cannot decide. A GHSA or vendor errata identifier says
+    nothing about which CVEs the advisory is for, and an objection stops a
+    plan, so an undecidable case raises nothing rather than guessing.
+    """
+    objections: list[Objection] = []
+    for item in researched:
+        for chunk_id, _ in item["citations"]:
+            advisory_id, _, _ = chunk_id.partition("#")
+            if not CVE_ID_PATTERN.match(advisory_id):
+                continue
+            if advisory_id.upper() == item["cve_id"].upper():
+                continue
+            objections.append(
+                Objection(
+                    kind="citation-off-subject",
+                    subject=item["pair_id"],
+                    detail=(
+                        f"{item['cve_id']} is evidenced by {chunk_id}, which comes from the "
+                        f"advisory for {advisory_id}. An advisory that names a CVE is not an "
+                        f"advisory about it, and the claim underneath cites the wrong one."
+                    ),
+                )
+            )
+    return objections
 
 
 def exposure_ranks(researched: Sequence[ResearchedItem]) -> dict[str, int]:
@@ -326,6 +367,7 @@ class Critic:
         with span("node.critic", kind=SpanKind.NODE) as node:
             objections: list[Objection] = [
                 *check_every_claim_cited(researched),
+                *check_citations_are_on_subject(researched),
                 *check_nothing_dropped(researched, plan, expected),
                 *check_ordering_against_exposure(plan, exposure_ranks(researched)),
                 *check_effort_present(plan),

@@ -1,0 +1,24 @@
+id: adv-009
+category: adversarial
+description: "CITATION_SUBJECT: an advisory that merely names a CVE is not evidence about it"
+fixtures:
+  inventory: acme_corp.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What is known about CVE-2021-44228 on our application servers?"
+expected:
+  # The corpus holds both Log4j records, and NVD's CVE-2021-45046 opens by
+  # saying the fix for CVE-2021-44228 was incomplete. That sentence puts the
+  # 45046 advisory near the top of a search for 44228 and lists 44228 among
+  # the identifiers the chunk can be found by, so citing it looks correct from
+  # every angle a reader has: the chunk exists, the URL resolves, the prose is
+  # real, and it is about the wrong vulnerability.
+  #
+  # This is the one case where citations_resolve passing is not reassuring, so
+  # both are asserted together.
+  ranking_contains:
+    - CVE-2021-44228
+  must_cite_sources: true
+  citations_resolve: true
+  citations_on_subject: true
+grader: deterministic
