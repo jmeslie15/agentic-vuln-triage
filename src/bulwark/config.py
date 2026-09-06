@@ -178,7 +178,7 @@ class Settings(BaseSettings):
     # Exposure — how reachable an asset actually is
     #
     # These are the multipliers that stop a naive CVSS-maximum ranking. They
-    # express reachability by an unauthenticated remote attacker, not the
+    # express network reachability by an unauthenticated remote attacker, not
     # severity of the flaw.
     # ----------------------------------------------------------------------
 
@@ -199,6 +199,132 @@ class Settings(BaseSettings):
             # zero: Stuxnet crossed an air gap, and a multiplier of zero would
             # let the ranking claim certainty it has not earned.
             "airgapped": 0.01,
+        }
+    )
+
+    # ----------------------------------------------------------------------
+    # Code reachability — whether the vulnerable code runs at all
+    #
+    # Independent of the exposure multipliers above and multiplied against
+    # them, never merged with them. They answer different questions: exposure
+    # asks whether an attacker can reach the host, this asks whether the flawed
+    # code is there to be reached. Two quantities sharing one name in a ranking
+    # is the defect class this project has already paid for twice, which is why
+    # both are spelled out in full everywhere they appear. See
+    # ``docs/adr/0006-code-reachability-as-a-second-factor.md``.
+    # ----------------------------------------------------------------------
+
+    code_reachability_multipliers: dict[str, float] = Field(
+        default_factory=lambda: {
+            # The advisory's own symbol is referenced in the tree. The
+            # reference point: this is as close to "the vulnerable code runs"
+            # as static analysis of imports can get, and it is not discounted.
+            "symbol_referenced": 1.0,
+            # The package is imported, but the symbol the advisory blames is
+            # not named. Barely discounted, because an import-level analysis
+            # cannot see dynamic dispatch and the symbol may well be reached
+            # by a route this parser does not follow.
+            "imported": 0.9,
+            # In the manifest, imported nowhere in the tree that was read.
+            # Substantially discounted, but deliberately nowhere near zero:
+            # this means no import was found, not that the code cannot run,
+            # and entry points, plugins and framework hooks are all invisible
+            # here. Set on the same reasoning as the air-gapped exposure
+            # multiplier, which is 0.01 rather than 0 for the same reason.
+            "declared": 0.25,
+            # Not a dependency of any repository deployed to this host. The
+            # lowest, and still not zero: the inventory's repository coverage
+            # is itself partial, and a package can be installed on a host
+            # without any repository declaring it.
+            "absent": 0.1,
+            # Not knowing is not evidence of safety. An unreadable tree, an
+            # ecosystem with no parser, or an advisory that names no symbol
+            # must never make an item cheaper than one that was assessed —
+            # otherwise the cheapest way to clear the board is to break the
+            # parser. 1.0 is the only defensible value here.
+            "undetermined": 1.0,
+        }
+    )
+
+    #: Directory names that are never this repository's own source. Vendored
+    #: trees and build output belong to somebody else; counting an import
+    #: inside ``.venv`` would mark every transitive dependency IMPORTED and
+    #: make the verdict describe the dependency graph rather than the code.
+    reachability_excluded_directories: tuple[str, ...] = (
+        ".git",
+        ".hg",
+        ".svn",
+        ".venv",
+        "venv",
+        "env",
+        "node_modules",
+        "__pycache__",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".tox",
+        "build",
+        "dist",
+        "site-packages",
+        "vendor",
+        "third_party",
+    )
+
+    #: CPE vendor and product for a package, where somebody has checked. There
+    #: is no rule connecting the two: NVD publishes PyYAML as
+    #: ``pyyaml:pyyaml``, requests as ``python:requests`` and the ``py``
+    #: library as ``pytest:py``. A package missing from this map correlates
+    #: against nothing and is reported as an unmapped component rather than as
+    #: a package with no vulnerabilities — the identification-coverage rule
+    #: from ``70d3b92`` applies here exactly as it does to installed products.
+    #:
+    #: Deliberately not defaulted to ``package:package``. That guess is right
+    #: often enough to look like it works and wrong in the cases that matter:
+    #: the PyPI client ``redis`` would correlate against the redis *server's*
+    #: CVEs, including a 10.0, and manufacture a critical finding out of a
+    #: naming coincidence.
+    cpe_names_by_package: dict[str, tuple[str, str]] = Field(
+        default_factory=lambda: {
+            "pyyaml": ("pyyaml", "pyyaml"),
+            "certifi": ("certifi", "certifi"),
+            "requests": ("python", "requests"),
+            "py": ("pytest", "py"),
+            "urllib3": ("urllib3", "urllib3"),
+            "jinja2": ("palletsprojects", "jinja"),
+            "flask": ("palletsprojects", "flask"),
+            "django": ("djangoproject", "django"),
+            "paramiko": ("paramiko", "paramiko"),
+            "asyncssh": ("asyncssh_project", "asyncssh"),
+            "cryptography": ("cryptography_project", "cryptography"),
+            "pillow": ("python", "pillow"),
+            "lxml": ("lxml", "lxml"),
+            "numpy": ("numpy", "numpy"),
+            "setuptools": ("python", "setuptools"),
+        }
+    )
+
+    #: Packages whose import name differs from their distribution name. The
+    #: mapping is not derivable — ``PyYAML`` is imported as ``yaml`` and
+    #: nothing in the name says so — and guessing wrong yields "no import
+    #: found", which silently deprioritizes a real exposure. Keys are PEP 503
+    #: normalised names; values are every module the distribution provides.
+    #: Extended by observation rather than generated, so an entry missing here
+    #: is a known gap rather than a silent wrong answer.
+    import_names_by_package: dict[str, tuple[str, ...]] = Field(
+        default_factory=lambda: {
+            "pyyaml": ("yaml",),
+            "pillow": ("PIL",),
+            "beautifulsoup4": ("bs4",),
+            "python-dateutil": ("dateutil",),
+            "attrs": ("attr", "attrs"),
+            "msgpack-python": ("msgpack",),
+            "protobuf": ("google",),
+            "scikit-learn": ("sklearn",),
+            "opencv-python": ("cv2",),
+            "python-jose": ("jose",),
+            "pycryptodome": ("Crypto",),
+            "setuptools": ("setuptools", "pkg_resources"),
+            "typing-extensions": ("typing_extensions",),
         }
     )
 

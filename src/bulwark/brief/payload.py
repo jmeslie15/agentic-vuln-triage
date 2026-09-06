@@ -390,7 +390,7 @@ def _deprioritized_entries(state: TriageState, settings: Settings) -> list[Depri
             Deprioritized(
                 cve_ids=[breakdown.cve_id],
                 cvss=breakdown.cvss_base_score,
-                reason=_suppressing_factor(breakdown),
+                reason=_suppressing_factor(breakdown, finding.code_reachability, finding.component),
                 effort_hours=effort.total_hours,
                 annual_loss_avoided_usd=estimate_loss(finding, effort, settings).loss_removed_usd,
             )

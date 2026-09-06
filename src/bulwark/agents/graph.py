@@ -102,7 +102,7 @@ from bulwark.agents.supervisor import Supervisor
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
-from bulwark.inventory.loader import load_inventory
+from bulwark.inventory.loader import load_environment, load_inventory
 from bulwark.observability.budget import BudgetExceeded, RunBudget
 from bulwark.observability.metrics import RunMetrics, aggregate
 from bulwark.observability.tracing import SpanKind, current_run, run_trace, span
@@ -371,21 +371,56 @@ class TriageGraph:
         """Identify which published CVEs apply here, and score every pair."""
 
         def work() -> dict[str, Any]:
-            assets = load_inventory(self.deps.inventory_path)
-            report = self.deps.correlator.identify(assets, self.deps.intelligence)
+            environment = load_environment(self.deps.inventory_path)
+            report = self.deps.correlator.identify(
+                environment.assets,
+                self.deps.intelligence,
+                repositories=environment.repositories,
+                inventory_root=environment.root,
+            )
             scored = rank(report.result.findings, self.deps.settings)
             update: dict[str, Any] = {
                 "correlation": report,
                 "scored": scored,
                 "consultations": list(report.consultations),
             }
+            gaps: list[str] = []
             if report.not_consulted:
-                update["gaps"] = [
+                gaps.append(
                     f"{report.not_consulted} ambiguous version comparison(s) were not put to "
                     f"the model this run because the consultation limit was reached. Every one "
                     f"of them is still in the escalation queue, unresolved — they are declined "
                     f"comparisons, not safe ones."
-                ]
+                )
+            # A repository that contributes nothing reads as a repository with
+            # no exposure. Both of these name what was not assessed, for the
+            # same reason `unmatched_products` does: a smaller result is the
+            # most dangerous failure this system has.
+            if report.result.unreadable_repositories:
+                named = ", ".join(report.result.unreadable_repositories)
+                gaps.append(
+                    f"{len(report.result.unreadable_repositories)} repositor(y/ies) are in an "
+                    f"ecosystem this build has no parser for and were not assessed at all: "
+                    f"{named}. Nothing has been established about their dependencies either "
+                    f"way, and they are scored as unknown rather than as clean."
+                )
+            if report.result.unmapped_components:
+                named = ", ".join(
+                    sorted(
+                        {
+                            f"{item.package} ({item.repository})"
+                            for item in report.result.unmapped_components
+                        }
+                    )
+                )
+                gaps.append(
+                    f"{len(report.result.unmapped_components)} dependenc(y/ies) carry no CPE "
+                    f"name in this build's mapping, so no published CVE could be correlated "
+                    f"against them: {named}. That is a gap in the mapping, not a statement "
+                    f"that these packages have no published vulnerabilities."
+                )
+            if gaps:
+                update["gaps"] = gaps
             return update
 
         return _guarded(CORRELATOR, work)

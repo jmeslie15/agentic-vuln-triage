@@ -1,0 +1,22 @@
+id: corr-011
+category: correlation
+description: One advisory, two repositories, two verdicts
+fixtures:
+  inventory: acme_repos.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Case 4, and the one that proves a verdict is a property of the pair rather
+  # than of the package. CVE-2023-37920 is the same advisory in both rows.
+  #
+  # acme-checkout imports certifi and calls certifi.where(). It is still only
+  # IMPORTED, because the advisory names no symbol at all — it is about which
+  # root certificates ship. Promoting this to SYMBOL_REFERENCED would be
+  # inventing precision the advisory does not support, and it is exactly what a
+  # symbol extractor that guessed from prose would do.
+  reachability_verdict_is:
+    certifi@acme-checkout: imported
+    certifi@acme-billing-batch: declared
+  reachability_evidence_resolves: true
+grader: deterministic

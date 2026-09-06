@@ -19,7 +19,10 @@ everything else.
 ## The model
 
 ```
-expected_annual_loss = P(exploit over a year) x P(reachable) x impact_usd
+expected_annual_loss = P(exploit over a year)
+                     x P(attacker reaches the host)     # network reachability
+                     x P(the vulnerable code runs here) # code reachability
+                     x impact_usd
 
 impact_usd = downtime_hours x revenue_dependency_usd_per_hour
            + data_exposure_cost
@@ -40,10 +43,36 @@ occupy — see [No model computes any of this](#no-model-computes-any-of-this).
 
 ### Inputs borrowed rather than redefined
 
-`P(exploit)` and `P(reachable)` are the same figures the composite risk uses —
+`P(exploit)` and the network term are the same figures the composite risk uses —
 `exploitation_probability()` and `exposure_multipliers`. Declaring either again
 here would let the money model and the risk ranking drift apart while both
 looked correct.
+
+The **code** term is `code_reachability_multipliers`, added at M6c, and it is a
+separate factor rather than a blend with the network one. They answer different
+questions — can an attacker reach the machine, and does the flawed code run on
+it — and a single blended figure would be a number nobody could take apart.
+`LossEstimate` reports both, and the verdict behind the second, as three fields.
+
+| Verdict | Multiplier | Reasoning |
+|---|---|---|
+| `symbol_referenced` | 1.0 | The advisory's own symbol is referenced in the tree. Not discounted. |
+| `imported` | 0.9 | Imported, symbol not named. Barely discounted: import-level analysis cannot see dynamic dispatch. |
+| `declared` | 0.25 | In the manifest, no import found. Substantially discounted, nowhere near zero. |
+| `absent` | 0.1 | No repository deployed to this host declares it. Lowest, still not zero. |
+| `undetermined` | 1.0 | Not knowing is not evidence of safety. |
+
+`undetermined` at 1.0 is the load-bearing choice and
+[ADR 0006](adr/0006-code-reachability-as-a-second-factor.md) argues it at
+length: any discount for an unassessed item makes breaking the parser the
+cheapest way to clear the board, and it is what keeps an inventory carrying no
+repositories priced exactly as it was before this existed.
+
+**What the code term cannot see.** Import-level analysis misses dynamic
+imports, reflection, plugin entry points and framework-invoked calls, so
+`declared` means *no import was found* and never *this code cannot run*. The
+caveat is carried in code as `IMPORT_ANALYSIS_CAVEAT` and printed wherever a
+verdict deprioritizes work.
 
 ### The one conversion
 

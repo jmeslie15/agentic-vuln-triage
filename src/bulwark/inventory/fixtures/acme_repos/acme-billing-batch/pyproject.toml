@@ -1,0 +1,18 @@
+[project]
+name = "acme-billing-batch"
+version = "1.0.0"
+description = "Acme Corp acme-billing-batch"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.30.0",
+]
+
+[tool.poetry]
+packages = [{ include = "billing", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "7.4.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

@@ -110,6 +110,16 @@ EXPECTATIONS = frozenset(
         # pass the first and fail the second, and that combination is the one
         # a reader has no way to catch.
         "citations_on_subject",
+        # Added at M6c, with the dependency graph. The first asserts the
+        # verdict for a named CVE-to-repository pair, which is the unit code
+        # reachability reasons about — the same CVE can be SYMBOL_REFERENCED in
+        # one repository and DECLARED in another, and a CVE-level assertion
+        # could not express that. The second is a harness-level re-read of
+        # every ``path:line`` a run cited, on the same pattern as
+        # ``citations_resolve``: the validator and the thing it validates share
+        # a code path, so the harness checks the tree itself.
+        "reachability_verdict_is",
+        "reachability_evidence_resolves",
     }
 )
 

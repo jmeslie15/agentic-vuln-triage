@@ -20,10 +20,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from evals.contract import TriageOutput
 from evals.golden import GoldenSnapshot
+
+#: Repository roots in eval output are project-relative so they mean the same
+#: thing on another machine. Defined here rather than imported from the runner:
+#: a grader that depended on the runner could not be tested without it.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 @dataclass(frozen=True)
@@ -271,6 +277,14 @@ def grade_deterministic(
 
     if "citations_on_subject" in expected and bool(expected["citations_on_subject"]):
         checks.append(_citations_on_subject(output, snapshot))
+
+    if "reachability_verdict_is" in expected:
+        checks.append(_reachability_verdict_is(output, expected["reachability_verdict_is"]))
+
+    if "reachability_evidence_resolves" in expected and bool(
+        expected["reachability_evidence_resolves"]
+    ):
+        checks.append(_reachability_evidence_resolves(output))
 
     if "must_mention" in expected:
         checks.append(
@@ -887,6 +901,113 @@ def _citations_resolve(output: TriageOutput, snapshot: GoldenSnapshot | None) ->
         not problems,
         (
             f"all {len(citations)} citation(s) resolve to the corpus"
+            if not problems
+            else "; ".join(problems)
+        ),
+    )
+
+
+def _reachability_verdict_is(
+    output: TriageOutput,
+    wanted: Mapping[str, Any],
+) -> CheckResult:
+    """Assert the code reachability verdict for named package-repository pairs.
+
+    Keyed by ``PACKAGE@REPOSITORY`` rather than by CVE, because the verdict is
+    a property of the pair: ``certifi`` is ``IMPORTED`` in ``acme-checkout`` and
+    ``DECLARED`` in ``acme-billing-batch`` in the same run, from one advisory.
+    A CVE-level assertion could not tell those apart, and a grader that could
+    not tell them apart would pass a system that had collapsed them.
+    """
+    if not output.reachability:
+        return CheckResult(
+            "reachability_verdict_is",
+            False,
+            "the run reached no code reachability verdicts at all",
+        )
+
+    reached: dict[str, str] = {record.pair: record.verdict for record in output.reachability}
+    problems: list[str] = []
+    for pair, expected_verdict in wanted.items():
+        actual = reached.get(str(pair))
+        if actual is None:
+            problems.append(f"{pair} has no verdict; the run reached {sorted(reached)}")
+        elif actual != str(expected_verdict):
+            problems.append(f"{pair} is {actual}, expected {expected_verdict}")
+
+    return CheckResult(
+        "reachability_verdict_is",
+        not problems,
+        (f"all {len(wanted)} verdict(s) are as expected" if not problems else "; ".join(problems)),
+    )
+
+
+def _reachability_evidence_resolves(output: TriageOutput) -> CheckResult:
+    """Re-read every cited line and check it says what the run claimed.
+
+    Independent of the code that produced the verdict, deliberately, and for
+    the same reason ``citations_resolve`` re-resolves chunks the researcher
+    already validated: a validator and the thing it validates share a code
+    path, and a bug that disabled the validator would otherwise make every case
+    greener rather than redder.
+
+    Three ways to fail, and all three matter. A path that does not exist means
+    the verdict points at nothing. A line number past the end of the file means
+    the evidence was computed against a different version of the tree. A line
+    whose text differs from the excerpt means the citation has drifted — which
+    is the failure a reader has no way to catch, because a stale ``path:line``
+    still looks like evidence.
+    """
+    if not output.reachability:
+        return CheckResult(
+            "reachability_evidence_resolves",
+            False,
+            "the run reached no code reachability verdicts at all",
+        )
+
+    checked = 0
+    problems: list[str] = []
+    for record in output.reachability:
+        if record.verdict == "undetermined":
+            continue
+        if not record.evidence:
+            problems.append(f"{record.pair} is {record.verdict} and cites nothing")
+            continue
+        if not record.root_path:
+            problems.append(f"{record.pair} names no repository tree to resolve against")
+            continue
+        for path, line, excerpt in record.evidence:
+            target = PROJECT_ROOT / record.root_path / path
+            if not target.is_file():
+                problems.append(f"{record.pair} cites {path}, which is not a file")
+                continue
+            lines = target.read_text(encoding="utf-8").splitlines()
+            if line > len(lines):
+                problems.append(
+                    f"{record.pair} cites {path}:{line}, but the file has {len(lines)} line(s)"
+                )
+                continue
+            actual = lines[line - 1].strip()
+            if actual != excerpt:
+                problems.append(
+                    f"{record.pair} cites {path}:{line} as {excerpt!r}, "
+                    f"but that line reads {actual!r}"
+                )
+                continue
+            checked += 1
+
+    if not checked and not problems:
+        return CheckResult(
+            "reachability_evidence_resolves",
+            False,
+            "every verdict was undetermined, so no evidence was checked",
+        )
+
+    return CheckResult(
+        "reachability_evidence_resolves",
+        not problems,
+        (
+            f"all {checked} piece(s) of evidence resolve to the line they claim"
             if not problems
             else "; ".join(problems)
         ),

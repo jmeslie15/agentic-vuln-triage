@@ -53,8 +53,10 @@ from bulwark.config import Settings, get_settings
 from bulwark.correlate.cpe import unescape_cpe_component
 from bulwark.correlate.match import AmbiguousVersion, CorrelationResult, correlate
 from bulwark.ingest.models import CVERecord, EPSSScore, KEVEntry
+from bulwark.inventory.components import Repository
 from bulwark.inventory.schema import Asset
 from bulwark.observability.tracing import SpanKind, current_run, span
+from bulwark.reachability.annotate import annotate_findings
 
 #: What the model is allowed to conclude about an ambiguous comparison.
 #: ``unknown`` is a first-class answer and the prompt says so — a reading of
@@ -267,6 +269,9 @@ class Correlator:
         self,
         assets: Sequence[Asset],
         intelligence: Intelligence,
+        *,
+        repositories: Sequence[Repository] = (),
+        inventory_root: Path | None = None,
     ) -> CorrelationReport:
         """Correlate the estate, then consult the model on what would not order.
 
@@ -275,6 +280,12 @@ class Correlator:
                 samples, and a run that assessed part of the estate would be
                 answering a question nobody asked.
             intelligence: The published records to correlate against.
+            repositories: Source trees deployed onto those assets, whose
+                dependencies are correlated as software on the hosts they
+                deploy to and then assessed for whether the code runs. Empty —
+                the default — leaves every finding UNDETERMINED at a multiplier
+                of 1.0, which is the behaviour before repositories existed.
+            inventory_root: Directory repository paths are relative to.
 
         Returns:
             The identification, the escalation queue, and the model's reading
@@ -284,8 +295,20 @@ class Correlator:
             result = correlate(
                 assets,
                 list(intelligence.cve_records),
+                repositories=list(repositories),
                 kev_entries=list(intelligence.kev_entries),
                 epss_scores=list(intelligence.epss_scores),
+                settings=self.settings,
+            )
+            # Correlation is pure; reading the trees is separate I/O. Both
+            # happen here so that every consumer of a report sees findings that
+            # already carry their verdict — a second caller that forgot to
+            # annotate would price the same pair differently, which is the
+            # class of defect M6b paid for.
+            result = annotate_findings(
+                result,
+                repositories,
+                inventory_root=inventory_root,
                 settings=self.settings,
             )
 

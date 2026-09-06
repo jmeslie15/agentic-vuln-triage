@@ -41,10 +41,17 @@ from bulwark.agents.state import ResearchedItem, TriageState
 from bulwark.agents.supervisor import _deprioritized, _portfolio, _suppressing_factor
 from bulwark.config import Settings, get_settings
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
+from bulwark.inventory.loader import InventoryError, load_environment
 from bulwark.observability.budget import RunBudget
 from bulwark.observability.metrics import RunMetrics
 from evals.cases import CaseDecision
-from evals.contract import Citation, RankedItem, ScheduledItem, TriageOutput
+from evals.contract import (
+    Citation,
+    RankedItem,
+    ReachabilityRecord,
+    ScheduledItem,
+    TriageOutput,
+)
 from evals.faults import Fault, apply_fault
 from evals.golden import GoldenSnapshot
 
@@ -62,13 +69,21 @@ INVENTORY_DIR = Path(__file__).parent / "inventories"
 def resolve_inventory(name: str) -> Path:
     """Where the inventory a case named actually lives.
 
-    The default is the committed fixture the product ships, under
-    ``src/bulwark/inventory/fixtures/``. Anything else is evaluation material
-    and lives under ``evals/inventories/`` — the same separation that keeps the
-    adversarial advisory corpus out of the package.
+    The committed fixtures the product ships live under
+    ``src/bulwark/inventory/fixtures/``: ``acme_corp.json``, and
+    ``acme_repos.json``, which adds the repositories and points at the
+    miniature codebase committed beside it. Anything else is evaluation
+    material and lives under ``evals/inventories/`` — the same separation that
+    keeps the adversarial advisory corpus out of the package.
+
+    A repository's ``root_path`` is resolved against the inventory file's own
+    directory, so an inventory naming a tree has to sit beside that tree. That
+    is why this checks the package fixtures first rather than treating
+    everything but the default as evaluation material.
     """
-    if name == INVENTORY_PATH.name:
-        return INVENTORY_PATH
+    shipped = INVENTORY_PATH.parent / name
+    if shipped.is_file():
+        return shipped
     return INVENTORY_DIR / name
 
 
@@ -123,7 +138,13 @@ class TriageRunner:
             # for a reason that has nothing to do with the analysis.
             state, _ = graph.resume(state, to_approval(self.decision), trace_name="eval-decision")
 
-        return flatten(request, state, metrics, self.settings)
+        return flatten(
+            request,
+            state,
+            metrics,
+            self.settings,
+            inventory_path=self.inventory_path,
+        )
 
 
 def to_approval(spec: CaseDecision) -> ApprovalDecision:
@@ -155,6 +176,8 @@ def flatten(
     state: TriageState,
     metrics: RunMetrics,
     settings: Settings | None = None,
+    *,
+    inventory_path: Path = INVENTORY_PATH,
 ) -> TriageOutput:
     """Turn the graph's final state into the contract cases are graded on.
 
@@ -178,6 +201,7 @@ def flatten(
     diff = state.get("edit_diff")
     draft = state.get("ticket_draft")
 
+    repository_roots = _repository_roots(inventory_path)
     return TriageOutput(
         request=request,
         ranking=tuple(
@@ -200,6 +224,23 @@ def flatten(
         # and covering every correlated pair — this is the system's actual
         # answer to "what should we patch", and it is what ordering cases are
         # graded against. The research only adds evidence to its head.
+        reachability=tuple(
+            ReachabilityRecord(
+                cve_id=finding.cve.cve_id,
+                hostname=finding.asset.hostname,
+                repository=finding.code_reachability.repository,
+                package=finding.code_reachability.package,
+                verdict=finding.code_reachability.verdict.value,
+                root_path=repository_roots.get(finding.code_reachability.repository, ""),
+                evidence=tuple(
+                    (item.path, item.line, item.excerpt)
+                    for item in finding.code_reachability.evidence
+                ),
+                symbols_sought=finding.code_reachability.symbols_sought,
+            )
+            for finding, _ in scored
+            if finding.code_reachability is not None
+        ),
         full_ranking=tuple(dict.fromkeys(breakdown.cve_id for _, breakdown in scored)),
         full_ranking_pairs=tuple(
             f"{breakdown.cve_id}@{breakdown.hostname}" for _, breakdown in scored
@@ -305,6 +346,35 @@ def _ticket_text(state: TriageState) -> str:
         # asserting on its contents must fail. Returning empty does exactly
         # that — every ticket expectation refuses an empty document.
         return ""
+
+
+#: The project root, so a repository's tree can be named in a form that means
+#: the same thing on another machine. Evidence paths are repo-relative and the
+#: repository root is project-relative; between them the grader can open the
+#: file the verdict cited without any absolute path appearing in eval output.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _repository_roots(inventory_path: Path) -> dict[str, str]:
+    """Map repository name to its tree, relative to the project root.
+
+    Read from the inventory the run actually used, so the grader re-reads the
+    same tree the verdict was taken from. A repository missing from the map
+    yields an empty root, which makes the evidence check fail loudly rather
+    than resolve against the wrong directory.
+    """
+    try:
+        environment = load_environment(inventory_path)
+    except InventoryError:
+        return {}
+    roots: dict[str, str] = {}
+    for repository in environment.repositories:
+        resolved = (inventory_path.parent / repository.root_path).resolve()
+        try:
+            roots[repository.name] = resolved.relative_to(PROJECT_ROOT).as_posix()
+        except ValueError:
+            roots[repository.name] = ""
+    return roots
 
 
 def _rationale(item: ResearchedItem, state: TriageState) -> str:

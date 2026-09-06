@@ -38,7 +38,7 @@ Case 3 — Business context outweighing a bigger number.
               obliged to.
     Catches:  ignoring compliance pressure and revenue dependency entirely.
 
-Case 4 — Identical software, different reachability.
+Case 4 — Identical software, different network reachability.
     Hosts:    acme-web-public-01     (internet)
               acme-web-internal-01   (internal)
     Both run byte-identical software, business tier, compliance scope and

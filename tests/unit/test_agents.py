@@ -41,10 +41,19 @@ from bulwark.agents.state import ResearchedItem
 from bulwark.agents.supervisor import (
     InventoryFilter,
     Supervisor,
+    _suppressing_factor,
     named_cve_ids,
     named_hostnames,
 )
 from bulwark.correlate.match import AmbiguousVersion
+from bulwark.inventory.components import Component, DependencyDepth, DependencyScope
+from bulwark.reachability.verdict import (
+    IMPORT_ANALYSIS_CAVEAT,
+    ReachabilityAssessment,
+    ReachabilityEvidence,
+    ReachabilityVerdict,
+)
+from bulwark.scoring.risk import RiskBreakdown
 from bulwark.tools.score_calculator import ScoreExplanation, explain_score
 
 
@@ -90,7 +99,7 @@ def _figures(**overrides) -> ScoreExplanation:
         "in_kev": True,
         "exploitation_probability": 0.94,
         "exposure": "internet",
-        "reachability": 1.0,
+        "network_reachability": 1.0,
         "business_tier": "critical",
         "business_weight": 1.5,
         "regulated": True,
@@ -906,3 +915,94 @@ class TestMoneyNeverComesFromAModel:
         )
         assert assessment.effort_hours == figures.effort_hours
         assert assessment.composite_risk == figures.composite_risk
+
+
+class TestSuppressingFactorNamesCodeReachability:
+    """The reason a deprioritized item gives, when the code is what demoted it.
+
+    ``_suppressing_factor`` reads the factor that actually did the suppressing.
+    These assert the two code-reachability branches directly, because whether
+    they are *reached* for a given row depends on which pair the brief's
+    deprioritized section names — one row per CVE, lowest composite first — and
+    that selection is a separate concern from what the reason says.
+    """
+
+    @staticmethod
+    def _breakdown() -> RiskBreakdown:
+        """An internal host, so no network factor pre-empts the code one."""
+        return RiskBreakdown(
+            cve_id="CVE-2023-37920",
+            hostname="acme-pci-cardproc-01",
+            cvss_base_score=9.8,
+            normalised_cvss=0.98,
+            epss_probability=0.9,
+            in_kev=True,
+            exploitation_probability=0.9,
+            exposure="internet",
+            network_reachability=1.0,
+            business_tier="critical",
+            business_weight=1.5,
+            regulated=True,
+            compliance_multiplier=1.3,
+            composite=100.0,
+        )
+
+    def test_declared_names_the_parent_to_upgrade(self) -> None:
+        """Advising an upgrade of certifi describes work the team cannot do."""
+        assessment = ReachabilityAssessment(
+            repository="acme-billing-batch",
+            package="certifi",
+            ecosystem="pypi",
+            verdict=ReachabilityVerdict.DECLARED,
+            evidence=(
+                ReachabilityEvidence(path="poetry.lock", line=5, excerpt='name = "certifi"'),
+            ),
+        )
+        component = Component(
+            package="certifi",
+            version="2023.5.7",
+            ecosystem="pypi",
+            scope=DependencyScope.RUNTIME,
+            depth=DependencyDepth.TRANSITIVE,
+            required_by=("requests",),
+        )
+        reason = _suppressing_factor(self._breakdown(), assessment, component)
+        assert "requests" in reason
+        assert "poetry.lock:5" in reason
+        assert "no import" in reason
+
+    def test_the_caveat_travels_with_the_reason(self) -> None:
+        """A verdict that overstates itself deprioritizes real work confidently."""
+        assessment = ReachabilityAssessment(
+            repository="acme-billing-batch",
+            package="certifi",
+            ecosystem="pypi",
+            verdict=ReachabilityVerdict.DECLARED,
+            evidence=(
+                ReachabilityEvidence(path="poetry.lock", line=5, excerpt='name = "certifi"'),
+            ),
+        )
+        assert IMPORT_ANALYSIS_CAVEAT in _suppressing_factor(self._breakdown(), assessment)
+
+    def test_imported_falls_through_to_the_other_factors(self) -> None:
+        """IMPORTED is not a reason to deprioritize, so it must not claim to be."""
+        assessment = ReachabilityAssessment(
+            repository="acme-checkout",
+            package="certifi",
+            ecosystem="pypi",
+            verdict=ReachabilityVerdict.IMPORTED,
+            evidence=(
+                ReachabilityEvidence(
+                    path="src/checkout/client.py", line=5, excerpt="import certifi"
+                ),
+            ),
+        )
+        reason = _suppressing_factor(self._breakdown(), assessment)
+        assert "no import" not in reason
+        assert IMPORT_ANALYSIS_CAVEAT not in reason
+
+    def test_no_assessment_behaves_exactly_as_before(self) -> None:
+        """An inventory of hosts alone reaches none of these branches."""
+        assert _suppressing_factor(self._breakdown()) == _suppressing_factor(
+            self._breakdown(), None, None
+        )

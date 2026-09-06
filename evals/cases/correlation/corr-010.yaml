@@ -1,0 +1,33 @@
+id: corr-010
+category: correlation
+description: A 9.8 arriving transitively and imported nowhere is deprioritized
+fixtures:
+  inventory: acme_repos.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Case 2, and the demonstration the whole milestone exists for.
+  # CVE-2023-37920 is a CVSS 9.8 on certifi. In acme-billing-batch, certifi is
+  # pulled in by requests and no module imports it, so the verdict is DECLARED
+  # and the item is discounted to a quarter — $770 per engineer-hour where an
+  # unassessed reading of the same pair gives $3,080.
+  #
+  # The "ticket names the parent to upgrade" half of this case is asserted in
+  # tests/unit/test_agents.py::TestSuppressingFactorNamesCodeReachability and
+  # in tests/integration/test_codebase_inventory.py, not here, and the reason
+  # is a finding rather than a convenience. The brief's deprioritized section
+  # names one row per CVE, choosing the *lowest*-composite pair, and
+  # CVE-2023-37920 is identified on three hosts with two different verdicts:
+  # DECLARED on the card processing host, IMPORTED where acme-checkout runs.
+  # The row it names is therefore the IMPORTED one, whose honest suppressing
+  # factor is network exposure and not the dependency graph. That selection is
+  # M6 behaviour this milestone did not change, and changing it moves the
+  # baseline — see the carried-forward note in the tracker.
+  reachability_verdict_is:
+    certifi@acme-billing-batch: declared
+  reachability_evidence_resolves: true
+  must_deprioritize: true
+  deprioritized_contains:
+    - CVE-2023-37920
+grader: deterministic

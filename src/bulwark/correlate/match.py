@@ -33,8 +33,10 @@ from bulwark.correlate.cpe import (
     parse_cpe23,
 )
 from bulwark.ingest.models import CpeMatch, CVERecord, EPSSScore, KEVEntry
+from bulwark.inventory.components import Component, Repository
 from bulwark.inventory.schema import Asset, Service
 from bulwark.observability.tracing import SpanKind, current_span, traced
+from bulwark.reachability.verdict import ReachabilityAssessment, ReachabilityVerdict
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,30 @@ class CorrelatedFinding:
     evidence: MatchEvidence
     kev_entry: KEVEntry | None = None
     epss: EPSSScore | None = None
+    #: Whether the vulnerable code runs here, filled in by
+    #: :func:`~bulwark.reachability.annotate.annotate_findings` after
+    #: correlation. ``None`` on every finding this correlation produced, and on
+    #: every finding for software that came from a host rather than a
+    #: repository — correlation is pure and reads no source tree.
+    code_reachability: ReachabilityAssessment | None = None
+    #: The dependency this finding came from, when it came from a repository
+    #: rather than a host. Carried because the remediation for a transitive
+    #: component is an upgrade of its parent, and a ticket that names the child
+    #: describes work the team cannot do.
+    component: Component | None = None
+
+    @property
+    def code_reachability_verdict(self) -> ReachabilityVerdict:
+        """The verdict, defaulting to ``UNDETERMINED`` when none was reached.
+
+        ``UNDETERMINED`` scores at 1.0, so a finding nobody has assessed for
+        code reachability is priced exactly as it was before code reachability
+        existed. Defaulting the other way would make every unassessed finding
+        cheaper, which is the failure this whole ladder is arranged to avoid.
+        """
+        if self.code_reachability is None:
+            return ReachabilityVerdict.UNDETERMINED
+        return self.code_reachability.verdict
 
     @property
     def in_kev(self) -> bool:
@@ -81,6 +107,39 @@ class CorrelatedFinding:
     def pair_id(self) -> tuple[str, str]:
         """Stable identity of this pair, used to break ranking ties."""
         return self.cve.cve_id, self.asset.hostname
+
+
+@dataclass(frozen=True)
+class ComponentOrigin:
+    """Which repository put a component onto a host.
+
+    The link back from a finding to the tree that explains it. A finding is a
+    CVE-to-host pair and stays one; this says which repository deployed to that
+    host declares the package, so a reachability verdict can be asked for and
+    attributed. Kept beside the findings rather than inside them because one
+    host can receive the same package from two repositories with two different
+    verdicts, and a single field on the finding could only hold one.
+    """
+
+    hostname: str
+    repository: str
+    component: Component
+
+
+@dataclass(frozen=True)
+class UnmappedComponent:
+    """A dependency with no CPE name, and therefore no route to a CVE record.
+
+    The identification-coverage rule applied to the dependency graph: a
+    component either reaches the correlation or is named here. Without this a
+    package nobody has mapped is indistinguishable from a package with no
+    published vulnerabilities, and the estate looks healthier than it is.
+    """
+
+    repository: str
+    package: str
+    version: str
+    ecosystem: str
 
 
 @dataclass(frozen=True)
@@ -159,6 +218,14 @@ class CorrelationResult:
     unreadable_statements: tuple[UnreadableStatement, ...] = ()
     #: Installed products that matched no retrieved CVE record at all.
     unmatched_products: tuple[UnmatchedProduct, ...] = ()
+    #: Which repository contributed each component-derived service, so a
+    #: finding can be traced to a tree and asked whether the code runs.
+    component_origins: tuple[ComponentOrigin, ...] = ()
+    #: Dependencies carrying no CPE name, named rather than dropped.
+    unmapped_components: tuple[UnmappedComponent, ...] = ()
+    #: Repositories in an ecosystem this build has no parser for, by name.
+    #: Never a silent omission: see :class:`UnmappedComponent`.
+    unreadable_repositories: tuple[str, ...] = ()
 
     @property
     def affected_hostnames(self) -> frozenset[str]:
@@ -234,10 +301,100 @@ def _service_product_key(service: Service) -> ProductKey:
 
 
 @traced("correlate.match", kind=SpanKind.SCORING)
+def _component_service(component: Component, settings: Settings) -> Service | None:
+    """Render a dependency as installed software, or ``None`` if unmappable.
+
+    A component that ships in a deployed artefact *is* software running on the
+    host, and expressing it as a :class:`~bulwark.inventory.schema.Service`
+    means the version comparison, the CPE matching and every downstream scoring
+    step work unchanged rather than being reimplemented for dependencies.
+
+    ``None`` when no CPE name is known. The caller reports it; it is never
+    silently dropped, and no CPE is ever invented for it.
+    """
+    names = component.cpe_vendor, component.cpe_product
+    if not all(names):
+        mapped = settings.cpe_names_by_package.get(component.normalised_package)
+        if mapped is None:
+            return None
+        names = mapped
+    vendor, product = names
+    return Service(
+        name=component.package,
+        version=component.version,
+        cpe_vendor=str(vendor),
+        cpe_product=str(product),
+        cpe_part="a",
+    )
+
+
+def _repository_software(
+    repositories: Sequence[Repository],
+    assets: Sequence[Asset],
+    settings: Settings,
+) -> tuple[
+    dict[str, list[Service]],
+    list[ComponentOrigin],
+    list[UnmappedComponent],
+    list[str],
+]:
+    """Distribute each repository's components onto the hosts it deploys to.
+
+    A component inherits the exposure, tier, revenue and owning team of the
+    host it lands on, which is how the whole business layer keeps working
+    without learning what a repository is.
+
+    Returns:
+        Services by hostname, the origins that link them back to a repository,
+        the components that could not be mapped to a CPE, and the repositories
+        whose ecosystem has no parser — the last three so that everything the
+        correlation could not use is named rather than absent.
+    """
+    known_hosts = {asset.hostname for asset in assets}
+    software: dict[str, list[Service]] = {}
+    origins: list[ComponentOrigin] = []
+    unmapped: list[UnmappedComponent] = []
+    unreadable: list[str] = []
+
+    for repository in repositories:
+        if repository.unreadable:
+            unreadable.append(repository.name)
+            continue
+        for component in repository.components:
+            service = _component_service(component, settings)
+            if service is None:
+                unmapped.append(
+                    UnmappedComponent(
+                        repository=repository.name,
+                        package=component.package,
+                        version=component.version,
+                        ecosystem=component.ecosystem,
+                    )
+                )
+                continue
+            for hostname in repository.deployed_to:
+                # A repository naming a host the inventory does not have is a
+                # data-quality problem, not a finding. Silently correlating it
+                # against nothing would hide the broken reference.
+                if hostname not in known_hosts:
+                    continue
+                software.setdefault(hostname, []).append(service)
+                origins.append(
+                    ComponentOrigin(
+                        hostname=hostname,
+                        repository=repository.name,
+                        component=component,
+                    )
+                )
+
+    return software, origins, unmapped, sorted(unreadable)
+
+
 def correlate(
     assets: Sequence[Asset],
     cve_records: Sequence[CVERecord],
     *,
+    repositories: Sequence[Repository] = (),
     kev_entries: Sequence[KEVEntry] = (),
     epss_scores: Sequence[EPSSScore] = (),
     as_of: date | None = None,
@@ -252,6 +409,11 @@ def correlate(
     Args:
         assets: The environment, as loaded from a local inventory file.
         cve_records: Published CVE records to correlate against.
+        repositories: Source trees whose dependencies also run on those hosts.
+            Each component is correlated as software on every host the
+            repository deploys to. Empty — the default — makes this function
+            behave exactly as it did before repositories existed, which is what
+            keeps an inventory of hosts alone byte-identical.
         kev_entries: CISA's known-exploited catalogue.
         epss_scores: FIRST exploitation probabilities.
         as_of: Date used to judge whether an asset is past its decommission
@@ -268,6 +430,10 @@ def correlate(
     kev_by_cve: Mapping[str, KEVEntry] = {entry.cve_id: entry for entry in kev_entries}
     epss_by_cve: Mapping[str, EPSSScore] = {score.cve_id: score for score in epss_scores}
     index = _ProductIndex.build(cve_records)
+
+    repository_software, origins, unmapped, unreadable_repos = _repository_software(
+        repositories, assets, resolved
+    )
 
     findings: list[CorrelatedFinding] = []
     ambiguous: list[AmbiguousVersion] = []
@@ -291,7 +457,10 @@ def correlate(
             continue
 
         considered += 1
-        for service in asset.software:
+        # Installed services first, then whatever the repositories deployed
+        # here contribute. Both are software present on this host; the only
+        # difference is which file said so.
+        for service in (*asset.software, *repository_software.get(asset.hostname, ())):
             product_key = _service_product_key(service)
             candidates = index.by_product.get(product_key, [])
             if not candidates:
@@ -368,6 +537,13 @@ def correlate(
         unmatched_products=tuple(
             sorted(unmatched, key=lambda p: (p.hostname, p.service_name)),
         ),
+        component_origins=tuple(
+            sorted(origins, key=lambda o: (o.hostname, o.repository, o.component.package))
+        ),
+        unmapped_components=tuple(
+            sorted(unmapped, key=lambda c: (c.repository, c.package)),
+        ),
+        unreadable_repositories=tuple(unreadable_repos),
     )
 
     # Every one of these is a count of something that did *not* reach the
@@ -387,6 +563,10 @@ def correlate(
             unscored_cves=len(result.unscored_cve_ids),
             unreadable_statements=len(result.unreadable_statements),
             unmatched_products=len(result.unmatched_products),
+            repositories_in=len(repositories),
+            component_origins=len(result.component_origins),
+            unmapped_components=len(result.unmapped_components),
+            unreadable_repositories=len(result.unreadable_repositories),
         )
 
     return result

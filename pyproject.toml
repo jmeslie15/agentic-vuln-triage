@@ -91,6 +91,14 @@ line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
 
+# The committed miniature codebase is a test instrument, not this project's
+# source. It is deliberately written the way a third-party repository is —
+# untyped signatures, an unsafe `yaml.full_load` call that CVE-2020-14343 is
+# about — because the reachability analysis has to read code it did not write.
+# Linting it to this project's standard would mean editing the very lines the
+# eval cases cite by `path:line`.
+extend-exclude = ["src/bulwark/inventory/fixtures/acme_repos"]
+
 [tool.ruff.lint]
 select = [
     "E",    # pycodestyle errors
@@ -157,6 +165,9 @@ files = ["src", "evals"]
 strict = true
 warn_unreachable = true
 enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
+# See the ruff exclusion above: the fixture repositories are input data for the
+# reachability parser, not code this project ships.
+exclude = "src/bulwark/inventory/fixtures/acme_repos/"
 
 # Third-party packages that ship no type information. Scoped to the specific
 # modules rather than set globally, so a *first-party* import that stops

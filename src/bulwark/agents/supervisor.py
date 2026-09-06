@@ -46,6 +46,7 @@ from bulwark.agents.backend import (
 )
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
+from bulwark.inventory.components import Component
 from bulwark.inventory.schema import (
     UNSCHEDULED,
     BusinessTier,
@@ -53,6 +54,11 @@ from bulwark.inventory.schema import (
     classify_maintenance_cadence,
 )
 from bulwark.observability.tracing import SpanKind, span
+from bulwark.reachability.verdict import (
+    IMPORT_ANALYSIS_CAVEAT,
+    ReachabilityAssessment,
+    ReachabilityVerdict,
+)
 from bulwark.scoring.effort import EffortEstimate, estimate_effort
 from bulwark.scoring.financial import (
     LossEstimate,
@@ -733,7 +739,11 @@ def _decision_section(state: TriageState) -> list[str]:
     return lines
 
 
-def _suppressing_factor(breakdown: RiskBreakdown) -> str:
+def _suppressing_factor(
+    breakdown: RiskBreakdown,
+    assessment: ReachabilityAssessment | None = None,
+    component: Component | None = None,
+) -> str:
     """Why a severe vulnerability ranked low, computed rather than written.
 
     The reason is read off the factor that actually did the suppressing, by
@@ -746,13 +756,44 @@ def _suppressing_factor(breakdown: RiskBreakdown) -> str:
     on an air-gapped historian is genuinely not this week's work, and saying
     so with the reason attached is what separates triage from a severity
     sort.
+
+    Code reachability is checked first when it applies, because it is the most
+    specific reason available and the only one that can point at a line. It is
+    also the reason most likely to be wrong, so it never states more than the
+    analysis established: the caveat travels with it, every time, because a
+    verdict that overstates itself deprioritizes real work with a confident
+    sentence.
     """
-    if breakdown.reachability <= 0.05:
+    if assessment is not None:
+        if assessment.verdict is ReachabilityVerdict.DECLARED:
+            where = ", ".join(assessment.locations)
+            parent = ""
+            if component is not None and component.required_by:
+                # The fix is an upgrade of whatever pinned it. Naming the child
+                # would describe work the owning team cannot actually perform.
+                parent = (
+                    f", where it is pulled in by "
+                    f"{' and '.join(component.required_by)} rather than asked for "
+                    f"directly — so the fix is an upgrade of "
+                    f"{' and '.join(component.required_by)}"
+                )
+            return (
+                f"the vulnerable package is declared at {where} in {assessment.repository} "
+                f"and no import of it was found anywhere in that tree{parent}. "
+                f"{IMPORT_ANALYSIS_CAVEAT}"
+            )
+        if assessment.verdict is ReachabilityVerdict.ABSENT:
+            return (
+                f"no repository deployed to this host declares the package at all; "
+                f"searched {', '.join(assessment.locations)}. {IMPORT_ANALYSIS_CAVEAT}"
+            )
+
+    if breakdown.network_reachability <= 0.05:
         return (
             "it sits on an isolated network, so reaching it needs physical access or "
             "removable media"
         )
-    if breakdown.reachability < 0.5:
+    if breakdown.network_reachability < 0.5:
         return "it is not reachable from outside, so an attacker needs a foothold first"
     if not breakdown.in_kev and breakdown.exploitation_probability < 0.1:
         return (
@@ -822,10 +863,11 @@ def _deprioritized_section(
         "assessed, not missed.",
         "",
     ]
-    for _finding, breakdown in deprioritized[: settings.deprioritized_items_shown]:
+    for finding, breakdown in deprioritized[: settings.deprioritized_items_shown]:
         lines.append(
             f"- **{breakdown.cve_id}** on {breakdown.hostname} — CVSS "
-            f"{breakdown.cvss_base_score:.1f}, and {_suppressing_factor(breakdown)}. "
+            f"{breakdown.cvss_base_score:.1f}, and "
+            f"{_suppressing_factor(breakdown, finding.code_reachability, finding.component)}. "
             f"Not scheduled."
         )
     remaining = len(deprioritized) - settings.deprioritized_items_shown

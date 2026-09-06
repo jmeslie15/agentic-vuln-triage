@@ -27,12 +27,14 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Sequence
 from enum import StrEnum
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from bulwark.agents.correlator import CorrelationReport, Correlator, Intelligence
 from bulwark.agents.graph import TriageDependencies
 from bulwark.agents.planner import Planner, RemediationPlan, ScheduledWindow
 from bulwark.correlate.match import CorrelatedFinding
+from bulwark.inventory.components import Repository
 from bulwark.inventory.schema import Asset
 
 if TYPE_CHECKING:
@@ -73,6 +75,9 @@ class BrokenCorrelator(Correlator):
         self,
         assets: Sequence[Asset],
         intelligence: Intelligence,
+        *,
+        repositories: Sequence[Repository] = (),
+        inventory_root: Path | None = None,
     ) -> CorrelationReport:
         """Fail the way a malformed feed fails."""
         msg = (

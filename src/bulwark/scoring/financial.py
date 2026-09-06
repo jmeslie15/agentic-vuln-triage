@@ -1,6 +1,9 @@
 """Expected annual loss, and the ratio that allocates a week of engineer time.
 
-    expected_annual_loss = P(exploit over a year) x P(reachable) x impact_usd
+    expected_annual_loss = P(exploit over a year)
+                         x P(attacker reaches the host)
+                         x P(the vulnerable code runs here)
+                         x impact_usd
 
     impact_usd = downtime_hours x revenue_dependency_usd_per_hour
                + data_exposure_cost
@@ -26,12 +29,21 @@ says so at length along with the source for every constant. The distinction is
 not modesty — overclaiming a dollar figure would undercut the parts of this
 system that are actually defensible.
 
-Two inputs are borrowed rather than redefined. ``P(exploit)`` is
+Three inputs are borrowed rather than redefined. ``P(exploit)`` is
 :func:`~bulwark.scoring.risk.exploitation_probability`, the same EPSS-floored-by-KEV
-figure the composite risk uses, and ``P(reachable)`` is
-:func:`~bulwark.scoring.exposure.reachability_multiplier`. Declaring either one
-again here would let the money model and the risk ranking drift apart while
+figure the composite risk uses; the host term is
+:func:`~bulwark.scoring.exposure.network_reachability_multiplier`; and the code term is
+:func:`~bulwark.scoring.exposure.code_reachability_multiplier`. Declaring any of
+them again here would let the money model and the risk ranking drift apart while
 both looked correct.
+
+The two reachability terms are separate factors and are never combined into
+one. They answer different questions — can an attacker reach the machine, and
+does the flawed code run on it — and a single blended figure would be a number
+nobody could take apart, which is the thing this module exists not to produce.
+An item with no repository evidence takes ``UNDETERMINED`` at a multiplier of
+1.0, so an inventory carrying no repositories prices exactly as it did before
+any of this existed.
 
 **The one conversion that is not borrowed is the important one.** EPSS forecasts
 over thirty days and this model is annual, so the probability is annualised
@@ -54,8 +66,12 @@ from dataclasses import dataclass
 from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import Asset, BusinessTier
+from bulwark.reachability.verdict import ReachabilityVerdict
 from bulwark.scoring.effort import EffortEstimate, RemediationType
-from bulwark.scoring.exposure import reachability_multiplier
+from bulwark.scoring.exposure import (
+    code_reachability_multiplier,
+    network_reachability_multiplier,
+)
 from bulwark.scoring.risk import exploitation_probability
 
 #: Days in a year, for the EPSS window conversion. Named rather than written
@@ -223,7 +239,7 @@ class LossEstimate:
     :class:`~bulwark.scoring.risk.RiskBreakdown` is: a row that says "$41,000"
     and nothing else cannot be checked, and an unbudgeable dollar figure in
     front of a stakeholder is a liability. A row that says 0.94 exploitation,
-    1.0 reachability, eight hours of outage against $62,500 an hour and a
+    1.0 network reachability, eight hours of outage against $62,500 an hour
     $9M record exposure is an argument somebody can take apart.
     """
 
@@ -238,8 +254,15 @@ class LossEstimate:
     #: is the figure that multiplies, and showing only one of them would make
     #: the arithmetic impossible to follow.
     exploitation_probability: float
-    #: The exposure tier's reachability multiplier.
-    reachability: float
+    #: The exposure tier's network reachability multiplier: can an attacker
+    #: get to this host.
+    network_reachability: float
+    #: The code reachability multiplier, and the verdict behind it: does the
+    #: flawed code run here at all. ``undetermined`` at 1.0 is what a finding
+    #: with no repository evidence carries, so nothing is made cheaper by an
+    #: absence of analysis.
+    code_reachability: float
+    code_reachability_verdict: str
 
     #: Outage duration if exploited, and what an hour of it costs. The second
     #: is ``None`` when nobody has attributed a revenue figure to the host,
@@ -288,6 +311,8 @@ def estimate_loss(
     finding: CorrelatedFinding,
     effort: EffortEstimate,
     settings: Settings | None = None,
+    *,
+    code_reachability_verdict: ReachabilityVerdict | None = None,
 ) -> LossEstimate:
     """Price one CVE-to-asset pair, and rate the value of fixing it.
 
@@ -299,6 +324,14 @@ def estimate_loss(
             in rather than recomputed, so that the hours in the ranking and
             the hours in the schedule are the same hours.
         settings: Override the process settings, for tests.
+        code_reachability_verdict: Override the verdict the finding already
+            carries. Normally left unset: the verdict is attached to the
+            finding by
+            :func:`~bulwark.reachability.annotate.annotate_findings`, so that
+            the ranking, the schedule and the brief all price the same pair
+            with the same verdict. An unannotated finding is ``UNDETERMINED``
+            at a multiplier of 1.0, so an inventory of hosts alone prices
+            exactly as it did before code reachability existed.
 
     Returns:
         The estimate, with every factor beside the total.
@@ -312,7 +345,9 @@ def estimate_loss(
         settings=resolved,
     )
     probability = annualise(window_probability, resolved)
-    reachability = reachability_multiplier(asset.exposure, resolved)
+    network_reachability = network_reachability_multiplier(asset.exposure, resolved)
+    verdict = code_reachability_verdict or finding.code_reachability_verdict
+    code_reachability = code_reachability_multiplier(verdict, resolved)
 
     hours_down = downtime_hours(finding.cve.base_score, resolved)
     # A host with no attributed revenue contributes no downtime cost. It is
@@ -323,7 +358,7 @@ def estimate_loss(
     exposure_cost = data_exposure_cost(asset, resolved)
 
     impact = downtime_cost + exposure_cost
-    expected_loss = probability * reachability * impact
+    expected_loss = probability * network_reachability * code_reachability * impact
 
     fraction = loss_reduction_fraction(effort.remediation_type, resolved)
     removed = expected_loss * fraction
@@ -338,7 +373,9 @@ def estimate_loss(
         hostname=asset.hostname,
         window_exploitation_probability=window_probability,
         exploitation_probability=probability,
-        reachability=reachability,
+        network_reachability=network_reachability,
+        code_reachability=code_reachability,
+        code_reachability_verdict=verdict.value,
         downtime_hours=hours_down,
         revenue_dependency_usd_per_hour=rate,
         downtime_cost_usd=downtime_cost,
@@ -369,6 +406,11 @@ class PortfolioLoss:
     of its vulnerabilities is exploited in a year is ``1 - Π(1 - p_i)``, and
     that probability multiplies the host's impact once. Hosts are then summed,
     because losing two different hosts really is two losses.
+
+    Code reachability enters ``p_i`` rather than sitting beside the impact,
+    because it is a per-pair quantity: two CVEs on one host can have different
+    verdicts, where the network term is a property of the host and is identical
+    for all of them.
 
     The per-item ratio is untouched by any of this. Ordering asks "what is the
     next hour worth", which is a question about one item at a time; the
@@ -445,19 +487,27 @@ def portfolio_loss(
         # the first, so that a future change making them differ degrades into
         # the most conservative reading instead of an arbitrary one.
         impact = max(estimate.impact_usd for estimate in host_estimates)
-        reachability = max(estimate.reachability for estimate in host_estimates)
+        network_reachability = max(estimate.network_reachability for estimate in host_estimates)
 
         survives = 1.0
         removed_survives = 1.0
         for estimate in host_estimates:
-            survives *= 1.0 - estimate.exploitation_probability
+            # Code reachability is folded into the per-pair probability rather
+            # than hoisted beside the impact, and that is not a shortcut. The
+            # network term is a property of the *host* and is identical for
+            # every pair on it, so it factors out; whether the flawed code runs
+            # is a property of the *pair* and differs from one CVE to the next
+            # on the same box. Hoisting it would apply one CVE's verdict to all
+            # of them, which is the M6b defect in a new place.
+            effective = estimate.exploitation_probability * estimate.code_reachability
+            survives *= 1.0 - effective
             # What remains after remediation: the fix removes its configured
             # fraction of this vulnerability's contribution, not all of it.
-            residual = estimate.exploitation_probability * (1.0 - estimate.loss_reduction_fraction)
+            residual = effective * (1.0 - estimate.loss_reduction_fraction)
             removed_survives *= 1.0 - residual
 
-        host_loss = (1.0 - survives) * reachability * impact
-        host_residual_loss = (1.0 - removed_survives) * reachability * impact
+        host_loss = (1.0 - survives) * network_reachability * impact
+        host_residual_loss = (1.0 - removed_survives) * network_reachability * impact
         total_loss += host_loss
         total_removed += host_loss - host_residual_loss
 

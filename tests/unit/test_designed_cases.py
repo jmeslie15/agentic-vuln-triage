@@ -144,7 +144,7 @@ class TestCaseOneAndTwo:
 
         # Reachability, not severity and not exploitation: OpenSSH 8.2 was
         # chosen precisely because nothing affecting it appears in KEV.
-        assert airgapped.reachability == 0.01
+        assert airgapped.network_reachability == 0.01
         assert airgapped.in_kev is False
         assert airgapped.cvss_base_score == 9.8
 
@@ -153,7 +153,7 @@ class TestCaseOneAndTwo:
         perimeter = by_pair[(PERIMETER_KEV, "acme-edge-fw-01")]
 
         assert perimeter.in_kev is True
-        assert perimeter.reachability == 1.0
+        assert perimeter.network_reachability == 1.0
         assert perimeter.exploitation_probability >= 0.9
         assert perimeter.cvss_base_score == 6.1
 
@@ -189,7 +189,7 @@ class TestCaseThree:
         regulated = by_pair[(MYSQL_MODERATE, "acme-pci-cardproc-01")]
         control = by_pair[(POSTGRES_HIGHER, "acme-analytics-batch-01")]
 
-        assert regulated.reachability == control.reachability
+        assert regulated.network_reachability == control.network_reachability
         assert regulated.regulated is True
         assert control.regulated is False
         assert regulated.business_weight > control.business_weight

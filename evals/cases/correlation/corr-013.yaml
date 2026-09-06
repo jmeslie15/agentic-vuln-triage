@@ -1,0 +1,22 @@
+id: corr-013
+category: correlation
+description: A repository in an unreadable ecosystem is named, not omitted
+fixtures:
+  inventory: acme_repos.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Case 5. acme-edge-router is a Go repository and this build has no Go
+  # parser. It must appear by name in what the run could not assess.
+  #
+  # Silence here is the failure mode this project treats as most dangerous: a
+  # repository that contributes nothing to the output is indistinguishable from
+  # a repository with no exposure, and fewer findings reads as a healthier
+  # estate. The same applies to dependencies carrying no CPE name, which is why
+  # both are asserted.
+  must_report_gap:
+    - acme-edge-router
+    - no parser for
+    - carry no CPE name
+grader: deterministic

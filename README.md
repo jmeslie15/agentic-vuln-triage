@@ -105,6 +105,27 @@ contributing factor already broken out and labelled, in a form whose obvious use
 is to be quoted. There is no argument anywhere that asks a model for a number.
 ([ADR 0003](docs/adr/0003-deterministic-scoring-split.md))
 
+### Most published vulnerabilities are in code that never runs
+
+The inventory is not only a list of hosts. A repository's lockfile or SBOM says
+what the deployed artefact contains, and an `ast` parse of the committed tree
+says whether anything imports it — so a CVSS 9.8 in a library that arrives
+transitively and is imported nowhere can be deprioritized with a `path:line`
+attached rather than by assertion. The verdict ladder runs `ABSENT`,
+`DECLARED`, `IMPORTED`, `SYMBOL_REFERENCED`, `UNDETERMINED`, and no verdict can
+be stated without evidence: there is no constructor that yields one without a
+repo-relative path and a line number.
+
+Two things keep it honest. **`UNDETERMINED` scores at 1.0**, the same as the
+worst verdict, so an unreadable tree, an ecosystem with no parser or a missing
+checkout can never make work disappear — otherwise the cheapest way to clear the
+board is to break the parser. And **`DECLARED` means no import was found**,
+never *this code cannot run*: import-level analysis cannot see dynamic dispatch,
+reflection, entry points or framework-invoked calls, and that caveat is printed
+wherever a verdict deprioritizes work. No model produces a verdict; a test
+asserts nothing under `reachability/` can even import a model backend.
+([ADR 0006](docs/adr/0006-code-reachability-as-a-second-factor.md))
+
 ### The revision loop terminates by construction
 
 The critic can send a plan back to the planner, but the counter is incremented
@@ -190,6 +211,7 @@ Where the interesting arguments live, including the ones that lost.
 - [0003 — Arithmetic never goes to the model](docs/adr/0003-deterministic-scoring-split.md)
 - [0004 — The human gate sits after the critic](docs/adr/0004-human-in-the-loop-placement.md)
 - [0005 — The ranking currency is loss removed per engineer-hour](docs/adr/0005-ranking-by-value-per-engineer-hour.md)
+- [0006 — Code reachability is a second factor, and the unknown case is 1.0](docs/adr/0006-code-reachability-as-a-second-factor.md)
 
 Severity is not a work-ordering signal, so the brief ranks by **expected annual
 loss removed per engineer-hour** and opens with three lines a department head
@@ -253,7 +275,23 @@ less. Full version in [DISCLAIMER.md](DISCLAIMER.md).
 - **This system does not scan, probe or connect to any host.** It correlates
   published vulnerability intelligence against an inventory file you supply and
   reasons about what it finds. It has no network capability directed at your
-  infrastructure.
+  infrastructure. It reads a committed manifest and a committed tree from local
+  paths, read-only, to answer "is this dependency used" — exactly as it reads an
+  inventory file to answer "is this version installed". Nothing is cloned,
+  fetched or executed.
+- **Code reachability reads Python only, and says so where it cannot read.**
+  A repository in any other ecosystem is reported unassessed **by name**, at a
+  multiplier of 1.0 — never omitted, because a repository that silently
+  contributes nothing reads as one with no exposure. The analysis is
+  import-level: it cannot see dynamic dispatch, reflection, plugin entry points,
+  or calls a framework makes on your behalf, so an unimported dependency is one
+  with **no import found** rather than one proven unused.
+- **A dependency correlates only when its CPE name is known.** There is no rule
+  connecting a package name to a CPE — NVD publishes PyYAML as `pyyaml:pyyaml`,
+  requests as `python:requests` — so unmapped packages are named in the run's
+  gaps rather than treated as having no published vulnerabilities. Guessing
+  `package:package` would correlate the PyPI `redis` client against the redis
+  *server's* CVEs, including a 10.0.
 - **The dollar figures are an ordering heuristic, not an actuarial estimate.**
   They exist to put the right work first, not to predict a loss. No figure
   belongs in a budget, a board paper or a filing. Every constant, its source,
@@ -268,8 +306,10 @@ less. Full version in [DISCLAIMER.md](DISCLAIMER.md).
   and a local file demonstrates that exactly as well as an API call would,
   without turning a portfolio piece into something holding production
   credentials.
-- **The bundled inventory is synthetic.** `acme_corp.json` is fabricated. It
-  exists to make the system's reasoning testable.
+- **The bundled inventory is synthetic.** `acme_corp.json` is fabricated, as is
+  `acme_repos.json` and the miniature codebase it points at. They exist to make
+  the system's reasoning testable. The CVE records they are correlated against
+  are real, fetched from NVD.
 
 ---
 
@@ -280,7 +320,8 @@ ingest, correlation, retrieval, the multi-agent graph, the critic loop, the
 human gate, the business layer, tracing and the evaluation harness are all in
 place and measured.
 
-Work continuing: expanding the evaluation suite, hardening the failure paths,
+Work continuing: rewriting the eval baseline against the extended snapshot,
+expanding the evaluation suite, hardening the failure paths,
 and a final pass on documentation and reproducibility. Design notes and the
 reasoning behind each stage are kept as they are written, in
 [docs/](docs/) — including the arguments that were re-measured and lost.

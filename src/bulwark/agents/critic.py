@@ -182,7 +182,7 @@ def check_citations_are_on_subject(researched: Sequence[ResearchedItem]) -> list
 
 
 def exposure_ranks(researched: Sequence[ResearchedItem]) -> dict[str, int]:
-    """Each researched CVE's reachability, as an ordinal.
+    """Each researched CVE's network reachability, as an ordinal.
 
     Built per review pass and passed explicitly rather than held anywhere. A
     module-level cache here would be shared between the Chainlit sessions this
@@ -210,7 +210,7 @@ def check_ordering_against_exposure(
     Only flags a pair when *both* conditions hold. An item ordered ahead of a
     more-exposed one on the strength of a much higher score is a judgement the
     planner is allowed to make and defend; an item ordered ahead of one that
-    beats it on reachability *and* on assessed risk is not a judgement, it is
+    beats it on network reachability *and* on assessed risk is not a judgement,
     an error.
 
     An item whose exposure is unknown reads as least reachable, which makes

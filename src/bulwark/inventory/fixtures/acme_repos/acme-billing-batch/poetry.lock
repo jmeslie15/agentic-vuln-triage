@@ -1,0 +1,67 @@
+# This file is auto-generated and committed. It is a fixture: the
+# versions in it are chosen to exercise specific advisories.
+
+[[package]]
+name = "certifi"
+version = "2023.5.7"
+description = "certifi"
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[[package]]
+name = "charset-normalizer"
+version = "3.1.0"
+description = "charset-normalizer"
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[[package]]
+name = "idna"
+version = "3.4"
+description = "idna"
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[[package]]
+name = "pytest"
+version = "7.4.0"
+description = "pytest"
+optional = false
+python-versions = ">=3.7"
+groups = ["dev"]
+files = []
+
+[[package]]
+name = "requests"
+version = "2.30.0"
+description = "requests"
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[package.dependencies]
+certifi = ">=2017.4.17"
+charset-normalizer = ">=2,<4"
+idna = ">=2.5,<4"
+urllib3 = ">=1.21.1,<3"
+
+[[package]]
+name = "urllib3"
+version = "2.0.3"
+description = "urllib3"
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[metadata]
+lock-version = "2.1"
+python-versions = ">=3.11"
+content-hash = "0000000000000000000000000000000000000000000000000000000000000000"

@@ -26,7 +26,7 @@ from bulwark.scoring.effort import (
     estimate_effort,
     slowest_cadence,
 )
-from bulwark.scoring.exposure import UnknownExposureTierError, reachability_multiplier
+from bulwark.scoring.exposure import UnknownExposureTierError, network_reachability_multiplier
 from bulwark.scoring.risk import (
     UnknownBusinessTierError,
     assess,
@@ -120,25 +120,25 @@ class TestReachability:
         [("internet", 1.0), ("dmz", 0.6), ("internal", 0.15), ("airgapped", 0.01)],
     )
     def test_returns_the_configured_multiplier(self, tier, expected):
-        assert reachability_multiplier(tier, SETTINGS) == expected
+        assert network_reachability_multiplier(tier, SETTINGS) == expected
 
     def test_is_strictly_ordered_from_reachable_to_unreachable(self):
-        values = [reachability_multiplier(tier, SETTINGS) for tier in EXPOSURE_TIERS]
+        values = [network_reachability_multiplier(tier, SETTINGS) for tier in EXPOSURE_TIERS]
         assert values == sorted(values, reverse=True)
         assert len(set(values)) == len(values)
 
     def test_air_gapped_is_small_but_never_zero(self):
         # Stuxnet crossed an air gap. A multiplier of zero would let the ranking
         # claim a certainty it has not earned.
-        assert 0.0 < reachability_multiplier("airgapped", SETTINGS) < 0.05
+        assert 0.0 < network_reachability_multiplier("airgapped", SETTINGS) < 0.05
 
     def test_refuses_an_unconfigured_tier_rather_than_defaulting(self):
         stripped = Settings(exposure_multipliers={"internet": 1.0})
-        with pytest.raises(UnknownExposureTierError, match="no reachability multiplier"):
-            reachability_multiplier("dmz", stripped)
+        with pytest.raises(UnknownExposureTierError, match="no network reachability multiplier"):
+            network_reachability_multiplier("dmz", stripped)
 
     def test_reads_the_process_settings_when_none_are_passed(self):
-        assert reachability_multiplier("internet") == 1.0
+        assert network_reachability_multiplier("internet") == 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -239,7 +239,7 @@ class TestAssess:
         assert breakdown.in_kev
         assert breakdown.regulated
         assert breakdown.compliance_multiplier == pytest.approx(1.3)
-        assert breakdown.reachability == 1.0
+        assert breakdown.network_reachability == 1.0
 
     def test_an_unscored_cve_scores_zero(self):
         breakdown = assess(make_finding(base_score=None, in_kev=True), SETTINGS)

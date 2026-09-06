@@ -52,9 +52,10 @@ from bulwark.ingest import epss, kev, nvd
 from bulwark.ingest.cache import DiskCache, FeedClient, FeedError, build_client
 from bulwark.ingest.models import CVERecord
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH
-from bulwark.inventory.loader import InventoryError, load_inventory
+from bulwark.inventory.loader import InventoryError, load_environment, load_inventory
 from bulwark.inventory.schema import Asset
 from bulwark.rag.store import AdvisoryStore, StoreError
+from bulwark.reachability.annotate import annotate_findings
 from bulwark.scoring.effort import EffortEstimate, estimate_effort
 from bulwark.scoring.risk import RiskBreakdown, rank
 
@@ -192,7 +193,7 @@ def _build_table(
             f"{breakdown.cvss_base_score:.1f}",
             _format_small(breakdown.epss_probability),
             "yes" if breakdown.in_kev else "-",
-            f"{breakdown.reachability:.2f}",
+            f"{breakdown.network_reachability:.2f}",
             f"{business:.2f}",
             f"{breakdown.composite:.2f}",
             effort.remediation_type.value.replace("_", " "),
@@ -340,7 +341,7 @@ def _as_json(
                 "epss_probability": breakdown.epss_probability,
                 "in_kev": breakdown.in_kev,
                 "exploitation_probability": breakdown.exploitation_probability,
-                "reachability": breakdown.reachability,
+                "network_reachability": breakdown.network_reachability,
                 "business_weight": breakdown.business_weight,
                 "compliance_multiplier": breakdown.compliance_multiplier,
                 "composite_risk": breakdown.composite,
@@ -386,10 +387,11 @@ def triage(
     row_limit = top if top is not None else settings.triage_default_row_limit
 
     try:
-        assets = load_inventory(inventory)
+        environment = load_environment(inventory)
     except InventoryError as exc:
         error_console.print(f"[bold red]Inventory error[/bold red]\n{exc}")
         raise typer.Exit(code=2) from exc
+    assets = list(environment.assets)
 
     cache = DiskCache(settings.cache_dir)
     with build_client(settings) as http_client:
@@ -405,8 +407,15 @@ def triage(
     result = correlate(
         assets,
         cve_records,
+        repositories=environment.repositories,
         kev_entries=kev_entries,
         epss_scores=epss_scores,
+        settings=settings,
+    )
+    result = annotate_findings(
+        result,
+        environment.repositories,
+        inventory_root=environment.root,
         settings=settings,
     )
     scored = rank(result.findings, settings)

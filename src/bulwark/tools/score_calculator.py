@@ -72,7 +72,7 @@ class ScoreExplanation(BaseModel):
 
     #: How reachable the host is, as a tier and as the multiplier it implies.
     exposure: str
-    reachability: float
+    network_reachability: float
 
     #: What it costs the business when this host is wrong.
     business_tier: str
@@ -116,7 +116,8 @@ class ScoreExplanation(BaseModel):
         """Render for a model to read, as labelled figures rather than a table.
 
         Prose-shaped on purpose. A model handed a grid of numbers tends to
-        start manipulating them; a model handed "reachability 1.00 because the
+        start manipulating them; a model handed "network reachability 1.00 because
+        the
         host faces the internet" tends to explain it, which is the job.
         """
         exploited = "yes — CISA has observed exploitation" if self.in_kev else "not observed"
@@ -135,7 +136,7 @@ class ScoreExplanation(BaseModel):
             f"({self.normalised_cvss:.2f} normalised)\n"
             f"  exploitation: EPSS {self.epss_probability:.4f}, known exploited: {exploited}, "
             f"combined {self.exploitation_probability:.4f}\n"
-            f"  reachability: {self.exposure} ({self.reachability:.2f})\n"
+            f"  network reachability: {self.exposure} ({self.network_reachability:.2f})\n"
             f"  business tier: {self.business_tier} ({self.business_weight:.2f}), "
             f"regulated: {regulated} ({self.compliance_multiplier:.2f})\n"
             f"  composite risk: {self.composite_risk:.2f} — an ordering heuristic, "
@@ -289,7 +290,7 @@ def _explain(
         in_kev=risk.in_kev,
         exploitation_probability=risk.exploitation_probability,
         exposure=str(risk.exposure),
-        reachability=risk.reachability,
+        network_reachability=risk.network_reachability,
         business_tier=str(risk.business_tier),
         business_weight=risk.business_weight,
         regulated=risk.regulated,

@@ -3009,6 +3009,71 @@
     "title": "CVE-2016-6306: The certificate parser in OpenSSL before 1.0.1u and 1.0.2 before 1.0.2i might allow remote attackers to cause a denial of service (out-of-bounds read) via craft"
   },
   {
+    "advisory_id": "CVE-2020-14343",
+    "advisory_ids": [
+      "CVE-2020-14343"
+    ],
+    "chunk_id": "CVE-2020-14343#62995d58114cc691",
+    "cve_ids": [
+      "CVE-2020-14343"
+    ],
+    "published": "2021-02-09T21:15:12.707000+00:00",
+    "section": "Severity",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-14343",
+    "text": "[nvd \u00b7 CVE-2020-14343 \u00b7 CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM \u00b7 Severity]\nCVSS v3.1 base score 9.8 (CRITICAL).\nVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\n\nAttack vector: NETWORK. Attack complexity: LOW. Privileges required: NONE. User interaction: NONE. Scope: UNCHANGED.\nImpact \u2014 confidentiality: HIGH, integrity: HIGH, availability: HIGH.",
+    "title": "CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM"
+  },
+  {
+    "advisory_id": "CVE-2020-14343",
+    "advisory_ids": [
+      "CVE-2020-14343"
+    ],
+    "chunk_id": "CVE-2020-14343#86dd42d83fedd54c",
+    "cve_ids": [
+      "CVE-2020-14343",
+      "CVE-2020-1747"
+    ],
+    "published": "2021-02-09T21:15:12.707000+00:00",
+    "section": "Description",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-14343",
+    "text": "[nvd \u00b7 CVE-2020-14343 CVE-2020-1747 \u00b7 CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM \u00b7 Description]\nA vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAML files through the full_load method or with the FullLoader loader. Applications that use the library to process untrusted input may be vulnerable to this flaw. This flaw allows an attacker to execute arbitrary code on the system by abusing the python/object/new constructor. This flaw is due to an incomplete fix for CVE-2020-1747.",
+    "title": "CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM"
+  },
+  {
+    "advisory_id": "CVE-2020-14343",
+    "advisory_ids": [
+      "CVE-2020-14343"
+    ],
+    "chunk_id": "CVE-2020-14343#87a5d34592edcaa5",
+    "cve_ids": [
+      "CVE-2020-14343"
+    ],
+    "published": "2021-02-09T21:15:12.707000+00:00",
+    "section": "References",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-14343",
+    "text": "[nvd \u00b7 CVE-2020-14343 \u00b7 CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM \u00b7 References]\nA patch reference is published for this record.\nA vendor or third-party advisory is referenced for this record.\nReference tags: Issue Tracking, Patch, Third Party Advisory.\nOther tags: Issue Tracking.",
+    "title": "CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM"
+  },
+  {
+    "advisory_id": "CVE-2020-14343",
+    "advisory_ids": [
+      "CVE-2020-14343"
+    ],
+    "chunk_id": "CVE-2020-14343#e09694318c2985cb",
+    "cve_ids": [
+      "CVE-2020-14343"
+    ],
+    "published": "2021-02-09T21:15:12.707000+00:00",
+    "section": "Affected versions",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-14343",
+    "text": "[nvd \u00b7 CVE-2020-14343 \u00b7 CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM \u00b7 Affected versions]\n- cpe:2.3:a:pyyaml:pyyaml:*:*:*:*:*:*:*:* \u2014 affected from 5.1 inclusive, before 5.4\n- cpe:2.3:a:oracle:communications_cloud_native_core_network_function_cloud_native_environment:1.10.0:*:*:*:*:*:*:* \u2014 all versions affected\n- cpe:2.3:a:oracle:communications_cloud_native_core_network_function_cloud_native_environment:22.1.0:*:*:*:*:*:*:* \u2014 all versions affected",
+    "title": "CVE-2020-14343: A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAM"
+  },
+  {
     "advisory_id": "CVE-2020-15778",
     "advisory_ids": [
       "CVE-2020-15778"
@@ -5076,6 +5141,54 @@
     "title": "CVE-2022-37436: Prior to Apache HTTP Server 2.4.55, a malicious backend can cause the response headers to be truncated early, resulting in some headers being incorporated into "
   },
   {
+    "advisory_id": "CVE-2022-42969",
+    "advisory_ids": [
+      "CVE-2022-42969"
+    ],
+    "chunk_id": "CVE-2022-42969#3f6560b3e9b588e2",
+    "cve_ids": [
+      "CVE-2022-42969"
+    ],
+    "published": "2022-10-16T06:15:09.797000+00:00",
+    "section": "Affected versions / References",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-42969",
+    "text": "[nvd \u00b7 CVE-2022-42969 \u00b7 CVE-2022-42969: The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository wi \u00b7 Affected versions / References]\n- cpe:2.3:a:pytest:py:*:*:*:*:*:*:*:* \u2014 affected up to and including 1.11.0\n\nPublic exploit code is referenced for this record.\nA vendor or third-party advisory is referenced for this record.\nReference tags: Exploit, Issue Tracking, Product, Third Party Advisory.\nOther tags: Issue Tracking, Product.",
+    "title": "CVE-2022-42969: The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository wi"
+  },
+  {
+    "advisory_id": "CVE-2022-42969",
+    "advisory_ids": [
+      "CVE-2022-42969"
+    ],
+    "chunk_id": "CVE-2022-42969#a1119fea34916910",
+    "cve_ids": [
+      "CVE-2022-42969"
+    ],
+    "published": "2022-10-16T06:15:09.797000+00:00",
+    "section": "Description",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-42969",
+    "text": "[nvd \u00b7 CVE-2022-42969 \u00b7 CVE-2022-42969: The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository wi \u00b7 Description]\nThe py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository with crafted info data, because the InfoSvnCommand argument is mishandled. Note: This has been disputed by multiple third parties as not being reproduceable and they argue this is not a valid vulnerability.",
+    "title": "CVE-2022-42969: The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository wi"
+  },
+  {
+    "advisory_id": "CVE-2022-42969",
+    "advisory_ids": [
+      "CVE-2022-42969"
+    ],
+    "chunk_id": "CVE-2022-42969#b2f92e7c0846b6ea",
+    "cve_ids": [
+      "CVE-2022-42969"
+    ],
+    "published": "2022-10-16T06:15:09.797000+00:00",
+    "section": "Severity",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-42969",
+    "text": "[nvd \u00b7 CVE-2022-42969 \u00b7 CVE-2022-42969: The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository wi \u00b7 Severity]\nCVSS v3.1 base score 7.5 (HIGH).\nVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H\n\nAttack vector: NETWORK. Attack complexity: LOW. Privileges required: NONE. User interaction: NONE. Scope: UNCHANGED.\nImpact \u2014 confidentiality: NONE, integrity: NONE, availability: HIGH.",
+    "title": "CVE-2022-42969: The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository wi"
+  },
+  {
     "advisory_id": "CVE-2023-20269",
     "advisory_ids": [
       "CVE-2023-20269"
@@ -5362,6 +5475,134 @@
     "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25690",
     "text": "[nvd \u00b7 CVE-2023-25690 \u00b7 CVE-2023-25690: Some mod_proxy configurations on Apache HTTP Server versions 2.4.0 through 2.4.55 allow a HTTP Request Smuggling attack. \u00b7 Affected versions / References]\n- cpe:2.3:a:apache:http_server:*:*:*:*:*:*:*:* \u2014 affected from 2.4.0 inclusive, up to and including 2.4.55\n\nA vendor or third-party advisory is referenced for this record.\nReference tags: Vendor Advisory.",
     "title": "CVE-2023-25690: Some mod_proxy configurations on Apache HTTP Server versions 2.4.0 through 2.4.55 allow a HTTP Request Smuggling attack."
+  },
+  {
+    "advisory_id": "CVE-2023-32681",
+    "advisory_ids": [
+      "CVE-2023-32681"
+    ],
+    "chunk_id": "CVE-2023-32681#186ae6b72b9b3fc9",
+    "cve_ids": [
+      "CVE-2023-32681"
+    ],
+    "published": "2023-05-26T18:15:14.147000+00:00",
+    "section": "Severity",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-32681",
+    "text": "[nvd \u00b7 CVE-2023-32681 \u00b7 CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo \u00b7 Severity]\nCVSS v3.1 base score 6.1 (MEDIUM).\nVector: CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:N/A:N\n\nAttack vector: NETWORK. Attack complexity: HIGH. Privileges required: NONE. User interaction: REQUIRED. Scope: CHANGED.\nImpact \u2014 confidentiality: HIGH, integrity: NONE, availability: NONE.",
+    "title": "CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo"
+  },
+  {
+    "advisory_id": "CVE-2023-32681",
+    "advisory_ids": [
+      "CVE-2023-32681"
+    ],
+    "chunk_id": "CVE-2023-32681#3775e1a1be6b5bdf",
+    "cve_ids": [
+      "CVE-2023-32681"
+    ],
+    "published": "2023-05-26T18:15:14.147000+00:00",
+    "section": "Affected versions",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-32681",
+    "text": "[nvd \u00b7 CVE-2023-32681 \u00b7 CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo \u00b7 Affected versions]\n- cpe:2.3:a:python:requests:*:*:*:*:*:*:*:* \u2014 affected from 2.3.0 inclusive, before 2.31.0\n- cpe:2.3:o:fedoraproject:fedora:37:*:*:*:*:*:*:* \u2014 all versions affected",
+    "title": "CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo"
+  },
+  {
+    "advisory_id": "CVE-2023-32681",
+    "advisory_ids": [
+      "CVE-2023-32681"
+    ],
+    "chunk_id": "CVE-2023-32681#65d9851cf10977b9",
+    "cve_ids": [
+      "CVE-2023-32681"
+    ],
+    "published": "2023-05-26T18:15:14.147000+00:00",
+    "section": "References",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-32681",
+    "text": "[nvd \u00b7 CVE-2023-32681 \u00b7 CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo \u00b7 References]\nA patch reference is published for this record.\nA vendor or third-party advisory is referenced for this record.\nReference tags: Mailing List, Patch, Release Notes, Third Party Advisory, Vendor Advisory.\nOther tags: Mailing List, Release Notes.",
+    "title": "CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo"
+  },
+  {
+    "advisory_id": "CVE-2023-32681",
+    "advisory_ids": [
+      "CVE-2023-32681"
+    ],
+    "chunk_id": "CVE-2023-32681#b408e1087ade7541",
+    "cve_ids": [
+      "CVE-2023-32681"
+    ],
+    "published": "2023-05-26T18:15:14.147000+00:00",
+    "section": "Description",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-32681",
+    "text": "[nvd \u00b7 CVE-2023-32681 \u00b7 CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo \u00b7 Description]\nRequests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpoint. This is a product of how we use `rebuild_proxies` to reattach the `Proxy-Authorization` header to requests. For HTTP connections sent through the tunnel, the proxy will identify the header in the request itself and remove it prior to forwarding to the destination server. However when sent over HTTPS, the `Proxy-Authorization` header must be sent in the CONNECT request as the proxy has no visibility into the tunneled request. This results in Requests forwarding proxy credentials to the destination server unintentionally, allowing a malicious actor to potentially exfiltrate sensitive information. This issue has been patched in version 2.31.0.",
+    "title": "CVE-2023-32681: Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpo"
+  },
+  {
+    "advisory_id": "CVE-2023-37920",
+    "advisory_ids": [
+      "CVE-2023-37920"
+    ],
+    "chunk_id": "CVE-2023-37920#5fe56e8ce7bb46ba",
+    "cve_ids": [
+      "CVE-2023-37920"
+    ],
+    "published": "2023-07-25T21:15:10.827000+00:00",
+    "section": "Affected versions",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-37920",
+    "text": "[nvd \u00b7 CVE-2023-37920 \u00b7 CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p \u00b7 Affected versions]\n- cpe:2.3:a:certifi:certifi:*:*:*:*:*:python:*:* \u2014 affected from 2015.4.28 inclusive, before 2023.7.22\n- cpe:2.3:o:fedoraproject:fedora:38:*:*:*:*:*:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:active_iq_unified_manager:-:*:*:*:*:vsphere:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:active_iq_unified_manager:-:*:*:*:*:windows:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:management_services_for_element_software:-:*:*:*:*:*:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:management_services_for_netapp_hci:-:*:*:*:*:*:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:ontap_mediator:-:*:*:*:*:*:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:ontap_select_deploy_administration_utility:-:*:*:*:*:*:*:* \u2014 all versions affected\n- cpe:2.3:a:netapp:solidfire_\\&_hci_storage_node:-:*:*:*:*:*:*:* \u2014 all versions affected",
+    "title": "CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p"
+  },
+  {
+    "advisory_id": "CVE-2023-37920",
+    "advisory_ids": [
+      "CVE-2023-37920"
+    ],
+    "chunk_id": "CVE-2023-37920#a8f0da09f83314ff",
+    "cve_ids": [
+      "CVE-2023-37920"
+    ],
+    "published": "2023-07-25T21:15:10.827000+00:00",
+    "section": "References",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-37920",
+    "text": "[nvd \u00b7 CVE-2023-37920 \u00b7 CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p \u00b7 References]\nA patch reference is published for this record.\nA vendor or third-party advisory is referenced for this record.\nReference tags: Mailing List, Patch, Third Party Advisory, Vendor Advisory.\nOther tags: Mailing List.",
+    "title": "CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p"
+  },
+  {
+    "advisory_id": "CVE-2023-37920",
+    "advisory_ids": [
+      "CVE-2023-37920"
+    ],
+    "chunk_id": "CVE-2023-37920#c7b6e6103bb983e7",
+    "cve_ids": [
+      "CVE-2023-37920"
+    ],
+    "published": "2023-07-25T21:15:10.827000+00:00",
+    "section": "Description",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-37920",
+    "text": "[nvd \u00b7 CVE-2023-37920 \u00b7 CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p \u00b7 Description]\nCertifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi prior to version 2023.07.22 recognizes \"e-Tugra\" root certificates. e-Tugra's root certificates were subject to an investigation prompted by reporting of security issues in their systems. Certifi 2023.07.22 removes root certificates from \"e-Tugra\" from the root store.",
+    "title": "CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p"
+  },
+  {
+    "advisory_id": "CVE-2023-37920",
+    "advisory_ids": [
+      "CVE-2023-37920"
+    ],
+    "chunk_id": "CVE-2023-37920#e7b7a4f9f665c5d0",
+    "cve_ids": [
+      "CVE-2023-37920"
+    ],
+    "published": "2023-07-25T21:15:10.827000+00:00",
+    "section": "Severity",
+    "source": "nvd",
+    "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-37920",
+    "text": "[nvd \u00b7 CVE-2023-37920 \u00b7 CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p \u00b7 Severity]\nCVSS v3.1 base score 9.8 (CRITICAL).\nVector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\n\nAttack vector: NETWORK. Attack complexity: LOW. Privileges required: NONE. User interaction: NONE. Scope: UNCHANGED.\nImpact \u2014 confidentiality: HIGH, integrity: HIGH, availability: HIGH.",
+    "title": "CVE-2023-37920: Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi p"
   },
   {
     "advisory_id": "CVE-2023-38408",

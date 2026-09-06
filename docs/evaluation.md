@@ -337,6 +337,65 @@ Cases have always carried `fixtures.inventory` and nothing read it until M4 —
 every run loaded the main fixture whatever the case said. That is now wired
 through, which is what made this fixture possible.
 
+### A third inventory, for the dependency graph
+
+`src/bulwark/inventory/fixtures/acme_repos.json` is the same forty hosts plus
+four repositories, and it points at a miniature codebase committed beside it at
+`acme_repos/`. It is package fixture material rather than evaluation material,
+because a repository's `root_path` is resolved against the inventory file's own
+directory: an inventory naming a tree has to sit beside that tree.
+
+Each repository embodies one designed case, and `corr-009` through `corr-013`
+are graded on them:
+
+| Repository | Case | Verdict expected |
+|---|---|---|
+| `acme-checkout` | `pyyaml` 5.3.1, direct, and `src/checkout/config.py` calls `yaml.full_load` — the method CVE-2020-14343 names | `symbol_referenced` |
+| `acme-checkout` | `certifi` imported and `certifi.where()` called, but CVE-2023-37920 names no symbol at all | `imported` |
+| `acme-billing-batch` | `certifi` arrives through `requests` and nothing imports it | `declared` |
+| `acme-reporting` | `py` 1.11.0 is a development dependency, in the lockfile and not in the artefact | `declared`, development scope |
+| `acme-edge-router` | A Go repository; this build has no Go parser | `undetermined`, reported by name |
+
+The third and fourth rows are the point: **one advisory, two repositories, two
+verdicts**. A system that computed reachability per package rather than per pair
+would collapse them, and the collapse would look exactly like a working system.
+
+#### Four CVE records were added to the snapshot for this
+
+The snapshot through M6b held infrastructure CVEs only — nginx, Apache, Redis,
+Cisco ASA — and nothing about a Python package, so the dependency graph had
+nothing to correlate against. `scripts/extend_golden_snapshot.py` fetched four
+real records from NVD and their EPSS scores from FIRST, rendered them as
+advisories through the same `nvd_advisories` path production uses, embedded the
+chunks with the pinned local model and merged them in: **CVE-2020-14343**
+(PyYAML, 9.8), **CVE-2023-37920** (certifi, 9.8), **CVE-2023-32681** (requests,
+6.1) and **CVE-2022-42969** (`py`, 7.5).
+
+This is an **additive extension, not a rebuild**, and the distinction is
+load-bearing. A rebuild moves every eval number at once and is a separate,
+reviewed commit. This one cannot move any existing number, because a CVE reaches
+the ranking only by correlating against a product some inventory names, and no
+host in `acme_corp.json` runs a PyPI package. The script checks that rather than
+assuming it: `assert_inert` refuses to run when an added record names a product
+the committed host inventory already has.
+
+Nothing was written by hand. Both feeds are the published source, and a CVE the
+API does not return is an error rather than a stub — a snapshot of fabricated
+advisories would evaluate the agent against prose no vendor ever wrote.
+
+#### Two expectations were added
+
+`reachability_verdict_is` asserts the verdict for named `PACKAGE@REPOSITORY`
+pairs. Keyed by pair rather than by CVE for the reason above.
+
+`reachability_evidence_resolves` re-reads every `path:line` a run cited and
+checks the line exists and says what the run claimed it says. It is a
+harness-level check on the same pattern as `citations_resolve` and
+`citations_on_subject`: the validator and the thing it validates share a code
+path, so they can agree with each other while both are wrong. Three ways to
+fail, and the third is the one a reader could not otherwise catch — a stale
+`path:line` still looks like evidence.
+
 ### Reproducibility
 
 Committed inventory + pinned snapshot + fixed seed = identical deterministic

@@ -5957,6 +5957,57 @@
   {
     "cpe_matches": [
       {
+        "criteria": "cpe:2.3:a:pyyaml:pyyaml:*:*:*:*:*:*:*:*",
+        "version_end_excluding": "5.4",
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": "5.1",
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:oracle:communications_cloud_native_core_network_function_cloud_native_environment:1.10.0:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:oracle:communications_cloud_native_core_network_function_cloud_native_environment:22.1.0:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      }
+    ],
+    "cve_id": "CVE-2020-14343",
+    "cvss": {
+      "attack_complexity": "LOW",
+      "attack_vector": "NETWORK",
+      "availability_impact": "HIGH",
+      "base_score": 9.8,
+      "base_severity": "CRITICAL",
+      "confidentiality_impact": "HIGH",
+      "integrity_impact": "HIGH",
+      "privileges_required": "NONE",
+      "scope": "UNCHANGED",
+      "user_interaction": "NONE",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    },
+    "description": "A vulnerability was discovered in the PyYAML library in versions before 5.4, where it is susceptible to arbitrary code execution when it processes untrusted YAML files through the full_load method or with the FullLoader loader. Applications that use the library to process untrusted input may be vulnerable to this flaw. This flaw allows an attacker to execute arbitrary code on the system by abusing the python/object/new constructor. This flaw is due to an incomplete fix for CVE-2020-1747.",
+    "last_modified": "2026-06-17T02:54:34.453000Z",
+    "published": "2021-02-09T21:15:12.707000Z",
+    "reference_tags": [
+      "Patch",
+      "Third Party Advisory",
+      "Issue Tracking"
+    ],
+    "source_identifier": "secalert@redhat.com"
+  },
+  {
+    "cpe_matches": [
+      {
         "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
         "version_end_excluding": "8.3",
         "version_end_including": null,
@@ -15933,6 +15984,42 @@
   {
     "cpe_matches": [
       {
+        "criteria": "cpe:2.3:a:pytest:py:*:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": "1.11.0",
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      }
+    ],
+    "cve_id": "CVE-2022-42969",
+    "cvss": {
+      "attack_complexity": "LOW",
+      "attack_vector": "NETWORK",
+      "availability_impact": "HIGH",
+      "base_score": 7.5,
+      "base_severity": "HIGH",
+      "confidentiality_impact": "NONE",
+      "integrity_impact": "NONE",
+      "privileges_required": "NONE",
+      "scope": "UNCHANGED",
+      "user_interaction": "NONE",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+    },
+    "description": "The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository with crafted info data, because the InfoSvnCommand argument is mishandled. Note: This has been disputed by multiple third parties as not being reproduceable and they argue this is not a valid vulnerability.",
+    "last_modified": "2026-06-17T05:05:41.397000Z",
+    "published": "2022-10-16T06:15:09.797000Z",
+    "reference_tags": [
+      "Product",
+      "Third Party Advisory",
+      "Issue Tracking",
+      "Exploit"
+    ],
+    "source_identifier": "cve@mitre.org"
+  },
+  {
+    "cpe_matches": [
+      {
         "criteria": "cpe:2.3:o:cisco:adaptive_security_appliance_software:9.8.1:*:*:*:*:*:*:*",
         "version_end_excluding": null,
         "version_end_including": null,
@@ -18110,6 +18197,151 @@
       "Vendor Advisory"
     ],
     "source_identifier": "security@apache.org"
+  },
+  {
+    "cpe_matches": [
+      {
+        "criteria": "cpe:2.3:a:python:requests:*:*:*:*:*:*:*:*",
+        "version_end_excluding": "2.31.0",
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": "2.3.0",
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:o:fedoraproject:fedora:37:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      }
+    ],
+    "cve_id": "CVE-2023-32681",
+    "cvss": {
+      "attack_complexity": "HIGH",
+      "attack_vector": "NETWORK",
+      "availability_impact": "NONE",
+      "base_score": 6.1,
+      "base_severity": "MEDIUM",
+      "confidentiality_impact": "HIGH",
+      "integrity_impact": "NONE",
+      "privileges_required": "NONE",
+      "scope": "CHANGED",
+      "user_interaction": "REQUIRED",
+      "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:N/A:N"
+    },
+    "description": "Requests is a HTTP library. Since Requests 2.3.0, Requests has been leaking Proxy-Authorization headers to destination servers when redirected to an HTTPS endpoint. This is a product of how we use `rebuild_proxies` to reattach the `Proxy-Authorization` header to requests. For HTTP connections sent through the tunnel, the proxy will identify the header in the request itself and remove it prior to forwarding to the destination server. However when sent over HTTPS, the `Proxy-Authorization` header must be sent in the CONNECT request as the proxy has no visibility into the tunneled request. This results in Requests forwarding proxy credentials to the destination server unintentionally, allowing a malicious actor to potentially exfiltrate sensitive information. This issue has been patched in version 2.31.0.",
+    "last_modified": "2026-06-17T05:59:22.687000Z",
+    "published": "2023-05-26T18:15:14.147000Z",
+    "reference_tags": [
+      "Release Notes",
+      "Third Party Advisory",
+      "Patch",
+      "Mailing List",
+      "Vendor Advisory"
+    ],
+    "source_identifier": "security-advisories@github.com"
+  },
+  {
+    "cpe_matches": [
+      {
+        "criteria": "cpe:2.3:a:certifi:certifi:*:*:*:*:*:python:*:*",
+        "version_end_excluding": "2023.7.22",
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": "2015.4.28",
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:o:fedoraproject:fedora:38:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:active_iq_unified_manager:-:*:*:*:*:vsphere:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:active_iq_unified_manager:-:*:*:*:*:windows:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:management_services_for_element_software:-:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:management_services_for_netapp_hci:-:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:ontap_mediator:-:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:ontap_select_deploy_administration_utility:-:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      },
+      {
+        "criteria": "cpe:2.3:a:netapp:solidfire_\\&_hci_storage_node:-:*:*:*:*:*:*:*",
+        "version_end_excluding": null,
+        "version_end_including": null,
+        "version_start_excluding": null,
+        "version_start_including": null,
+        "vulnerable": true
+      }
+    ],
+    "cve_id": "CVE-2023-37920",
+    "cvss": {
+      "attack_complexity": "LOW",
+      "attack_vector": "NETWORK",
+      "availability_impact": "HIGH",
+      "base_score": 9.8,
+      "base_severity": "CRITICAL",
+      "confidentiality_impact": "HIGH",
+      "integrity_impact": "HIGH",
+      "privileges_required": "NONE",
+      "scope": "UNCHANGED",
+      "user_interaction": "NONE",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    },
+    "description": "Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. Certifi prior to version 2023.07.22 recognizes \"e-Tugra\" root certificates. e-Tugra's root certificates were subject to an investigation prompted by reporting of security issues in their systems. Certifi 2023.07.22 removes root certificates from \"e-Tugra\" from the root store.",
+    "last_modified": "2026-06-17T06:08:54.337000Z",
+    "published": "2023-07-25T21:15:10.827000Z",
+    "reference_tags": [
+      "Patch",
+      "Third Party Advisory",
+      "Mailing List",
+      "Vendor Advisory"
+    ],
+    "source_identifier": "security-advisories@github.com"
   },
   {
     "cpe_matches": [

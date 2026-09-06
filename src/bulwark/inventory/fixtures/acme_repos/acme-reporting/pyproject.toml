@@ -1,0 +1,19 @@
+[project]
+name = "acme-reporting"
+version = "1.0.0"
+description = "Acme Corp acme-reporting"
+requires-python = ">=3.11"
+dependencies = [
+    "jinja2>=3.1.2",
+]
+
+[tool.poetry]
+packages = [{ include = "reporting", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+py = "1.11.0"
+pytest = "7.4.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,20 @@
+id: corr-009
+category: correlation
+description: The vulnerable symbol is called, so the 9.8 stays at the top with a line number
+fixtures:
+  inventory: acme_repos.json
+  advisory_snapshot: 2026-08-01
+input:
+  request: "What should we patch this week?"
+expected:
+  # Case 3. acme-checkout depends on pyyaml 5.3.1 directly, and
+  # src/checkout/config.py calls yaml.full_load — which is the method
+  # CVE-2020-14343 names in its own prose, without backticks. This is the
+  # verdict that must not be reachable by guessing: it requires the advisory to
+  # name a symbol and the tree to reference it, bound to that package.
+  reachability_verdict_is:
+    pyyaml@acme-checkout: symbol_referenced
+  reachability_evidence_resolves: true
+  ranking_contains:
+    - CVE-2020-14343
+grader: deterministic

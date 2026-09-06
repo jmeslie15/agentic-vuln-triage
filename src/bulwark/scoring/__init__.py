@@ -16,7 +16,7 @@ from bulwark.scoring.effort import (
     classify_remediation,
     estimate_effort,
 )
-from bulwark.scoring.exposure import reachability_multiplier
+from bulwark.scoring.exposure import network_reachability_multiplier
 from bulwark.scoring.financial import (
     LossEstimate,
     PortfolioLoss,
@@ -44,8 +44,8 @@ __all__ = [
     "estimate_effort",
     "estimate_loss",
     "loss_reduction_fraction",
+    "network_reachability_multiplier",
     "portfolio_loss",
     "rank",
-    "reachability_multiplier",
     "severity_band",
 ]

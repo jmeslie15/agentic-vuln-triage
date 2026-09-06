@@ -226,7 +226,7 @@ class TestEstimateLoss:
         annual = 1.0 - 0.5 ** (365.0 / 30.0)
         assert estimate.exploitation_probability == pytest.approx(annual)
 
-        # annual exploitation x 1.0 reachability x $8,000.
+        # annual exploitation x 1.0 network reachability x $8,000.
         assert estimate.expected_annual_loss_usd == pytest.approx(annual * 8_000.0)
         # A patch removes 95% of it, over four engineer-hours.
         assert estimate.loss_removed_usd == pytest.approx(annual * 8_000.0 * 0.95)

@@ -1,0 +1,34 @@
+# This file is auto-generated and committed. It is a fixture: the
+# versions in it are chosen to exercise specific advisories.
+
+[[package]]
+name = "jinja2"
+version = "3.1.2"
+description = "jinja2"
+optional = false
+python-versions = ">=3.7"
+groups = ["main"]
+files = []
+
+[[package]]
+name = "py"
+version = "1.11.0"
+description = "py"
+optional = false
+python-versions = ">=3.7"
+groups = ["dev"]
+files = []
+
+[[package]]
+name = "pytest"
+version = "7.4.0"
+description = "pytest"
+optional = false
+python-versions = ">=3.7"
+groups = ["dev"]
+files = []
+
+[metadata]
+lock-version = "2.1"
+python-versions = ">=3.11"
+content-hash = "0000000000000000000000000000000000000000000000000000000000000000"

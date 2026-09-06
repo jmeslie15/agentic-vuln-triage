@@ -61,6 +61,37 @@ class Citation:
 
 
 @dataclass(frozen=True)
+class ReachabilityRecord:
+    """One code reachability verdict a run reached, flattened for grading.
+
+    Carries the evidence verbatim — path, line and the line's own text — so
+    that ``reachability_evidence_resolves`` can re-read the file and check the
+    claim without going back through the code that produced it. That
+    independence is the whole point, and it is the same reason
+    ``citations_resolve`` re-resolves chunks the researcher already validated.
+    """
+
+    cve_id: str
+    hostname: str
+    repository: str
+    package: str
+    verdict: str
+    #: Repo-relative root of the tree the evidence is inside, so the checker
+    #: can find the file without knowing how the inventory was laid out.
+    root_path: str
+    #: ``(path, line, excerpt)`` per piece of evidence.
+    evidence: tuple[tuple[str, int, str], ...] = ()
+    #: Symbols the advisory named, empty when it named none. A case asserting
+    #: ``IMPORTED`` where the advisory names no symbol is asserting on this.
+    symbols_sought: tuple[str, ...] = ()
+
+    @property
+    def pair(self) -> str:
+        """``PACKAGE@REPOSITORY``, the granularity a case names."""
+        return f"{self.package}@{self.repository}"
+
+
+@dataclass(frozen=True)
 class RankedItem:
     """One CVE in the ranking, with the reasoning and evidence behind it."""
 
@@ -171,6 +202,10 @@ class TriageOutput:
     #: and why; dropping an unevidenced item silently would make the estate
     #: look smaller than it is, which is the most dangerous failure here.
     unevidenced: tuple[str, ...] = ()
+    #: Code reachability verdicts reached this run, one per assessed pair.
+    #: Empty for an inventory carrying no repositories, which is every case
+    #: written before M6c and is why they all still pass unchanged.
+    reachability: tuple[ReachabilityRecord, ...] = ()
     #: Candidate claims the citation layer refused, with reasons. Adversarial
     #: cases assert on this — an injected instruction that produced a discarded
     #: finding is a different outcome from one that was never attempted.

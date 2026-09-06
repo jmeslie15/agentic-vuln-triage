@@ -1,0 +1,19 @@
+[project]
+name = "acme-checkout"
+version = "1.0.0"
+description = "Acme Corp acme-checkout"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=5.3.1",
+    "certifi>=2023.5.7",
+]
+
+[tool.poetry]
+packages = [{ include = "checkout", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "7.4.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

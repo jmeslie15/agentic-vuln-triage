@@ -2,7 +2,7 @@
 
     risk = normalised_cvss
          x exploitation_probability
-         x reachability
+         x network_reachability
          x business_weight
          x compliance_multiplier
          x scale
@@ -10,7 +10,7 @@
 Multiplicative, and that is a deliberate choice rather than a convenience.
 
 An additive or weighted-sum model lets a large severity compensate for a
-reachability of nearly zero, which is precisely the reasoning error the
+network reachability of nearly zero, which is precisely the reasoning error
 air-gapped case exists to catch. A product cannot: if a factor is small, the
 result is small, no matter how big the others are. That is the actual shape of
 the risk — every one of these conditions has to hold for a real incident, so
@@ -40,7 +40,7 @@ from bulwark.config import Settings, get_settings
 from bulwark.correlate.match import CorrelatedFinding
 from bulwark.inventory.schema import BusinessTier, ExposureTier
 from bulwark.observability.tracing import SpanKind, span
-from bulwark.scoring.exposure import reachability_multiplier
+from bulwark.scoring.exposure import network_reachability_multiplier
 
 
 class UnknownBusinessTierError(KeyError):
@@ -96,7 +96,7 @@ class RiskBreakdown:
     Returned instead of a bare float because the second priority of this
     project is traceability. A row in the output that says "83.1" and nothing
     else is unauditable; a row that shows 6.1 severity, 0.94 exploitation,
-    internet reachability and a critical revenue-bearing host is an argument
+    internet network reachability and a critical revenue-bearing host is an
     somebody can check and disagree with.
     """
 
@@ -111,7 +111,7 @@ class RiskBreakdown:
     exploitation_probability: float
 
     exposure: ExposureTier
-    reachability: float
+    network_reachability: float
 
     business_tier: BusinessTier
     business_weight: float
@@ -146,14 +146,14 @@ def assess(finding: CorrelatedFinding, settings: Settings | None = None) -> Risk
         in_kev=finding.in_kev,
         settings=resolved,
     )
-    reachability = reachability_multiplier(asset.exposure, resolved)
+    network_reachability = network_reachability_multiplier(asset.exposure, resolved)
     weight = business_tier_weight(asset.business_tier, resolved)
     compliance = resolved.compliance_scope_multiplier if asset.is_regulated else 1.0
 
     composite = (
         normalised_cvss
         * probability
-        * reachability
+        * network_reachability
         * weight
         * compliance
         * resolved.risk_score_scale
@@ -168,7 +168,7 @@ def assess(finding: CorrelatedFinding, settings: Settings | None = None) -> Risk
         in_kev=finding.in_kev,
         exploitation_probability=probability,
         exposure=asset.exposure,
-        reachability=reachability,
+        network_reachability=network_reachability,
         business_tier=asset.business_tier,
         business_weight=weight,
         regulated=asset.is_regulated,
