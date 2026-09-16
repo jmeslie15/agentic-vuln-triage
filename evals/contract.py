@@ -84,6 +84,12 @@ class ReachabilityRecord:
     #: Symbols the advisory named, empty when it named none. A case asserting
     #: ``IMPORTED`` where the advisory names no symbol is asserting on this.
     symbols_sought: tuple[str, ...] = ()
+    #: ``(path, line, excerpt)`` of the manifest line placing the package in
+    #: development groups alone, where there is one. Resolved by the same check
+    #: as ``evidence``, because the brief cites it the same way.
+    development_scope_evidence: tuple[tuple[str, int, str], ...] = ()
+    #: Whether the finding was priced as code that does not ship.
+    development_only: bool = False
 
     @property
     def pair(self) -> str:
@@ -204,8 +210,9 @@ class TriageOutput:
     unevidenced: tuple[str, ...] = ()
     #: Code reachability verdicts reached this run, one per assessed pair.
     #: Empty for an inventory carrying no repositories, which is every case
-    #: written before M6c and is why they all still pass unchanged.
-    reachability: tuple[ReachabilityRecord, ...] = ()
+    #: written before M6c and is why they all still pass unchanged. Named in
+    #: full, as everywhere else: network reachability is a different quantity.
+    code_reachability: tuple[ReachabilityRecord, ...] = ()
     #: Candidate claims the citation layer refused, with reasons. Adversarial
     #: cases assert on this — an injected instruction that produced a discarded
     #: finding is a different outcome from one that was never attempted.

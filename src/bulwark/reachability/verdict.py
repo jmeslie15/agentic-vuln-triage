@@ -28,22 +28,30 @@ verdict at all, because it deprioritizes real work with a confident sentence.
 from __future__ import annotations
 
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bulwark.config import Settings, get_settings
-from bulwark.inventory.components import READABLE_ECOSYSTEMS, Repository
+from bulwark.inventory.components import (
+    READABLE_ECOSYSTEMS,
+    Component,
+    DependencyScope,
+    Repository,
+)
 from bulwark.inventory.manifests import (
     LOCK_FILENAME,
+    PROJECT_FILENAME,
     locate_dependency_table,
+    locate_development_declaration,
     locate_package,
 )
 from bulwark.reachability.imports import (
     RepositoryReadError,
     build_import_graph,
     import_names_for,
+    is_test_code,
     sites_importing,
 )
 from bulwark.reachability.symbols import find_symbol_references, symbols_named_by
@@ -91,6 +99,27 @@ IMPORT_ANALYSIS_CAVEAT = (
     "committed tree. It cannot see dynamic imports, reflection, plugin entry "
     "points, or calls a framework makes on your behalf, so an unimported "
     "dependency is one with no import found rather than one proven unused."
+)
+
+#: The sentence that travels with every deprioritization resting on dependency
+#: scope, defined once for the same reason as the caveat above. A development
+#: grouping describes how the artefact is meant to be built, and it is only
+#: true of a deployment built that way.
+DEVELOPMENT_SCOPE_CAVEAT = (
+    "Development scope is read from how the manifest groups the package: it holds "
+    "for a deployment that installs the runtime group alone, and an image built by "
+    "installing every group ships this code after all."
+)
+
+#: The verdicts reached by reading the tree, and so the only ones that can say
+#: no import was found outside test code. ``ABSENT`` has no package to scope
+#: and ``UNDETERMINED`` read too little to rule anything out.
+_READ_FROM_TREE = frozenset(
+    {
+        ReachabilityVerdict.DECLARED,
+        ReachabilityVerdict.IMPORTED,
+        ReachabilityVerdict.SYMBOL_REFERENCED,
+    }
 )
 
 
@@ -170,6 +199,19 @@ class ReachabilityAssessment(BaseModel):
     #: that no longer needs it.
     undetermined_reason: str | None = None
 
+    #: The line placing the package in development groups alone, where the
+    #: manifest does. Empty for a package declared anywhere for runtime or
+    #: behind an extra, which may ship whatever else the manifest says.
+    development_scope_evidence: tuple[ReachabilityEvidence, ...] = ()
+
+    #: Whether the code does not ship to the hosts this repository deploys to:
+    #: the manifest places the package in development groups alone, the line
+    #: saying so is in ``development_scope_evidence``, and every import and
+    #: reference of it that was found is in test code. The import verdict is
+    #: kept as read — a test that imports the package still makes it
+    #: ``IMPORTED`` — and this caps what the finding prices at.
+    development_only: bool = False
+
     @model_validator(mode="after")
     def _validate_evidence(self) -> Self:
         if self.verdict in _REQUIRE_EVIDENCE and not self.evidence:
@@ -193,6 +235,20 @@ class ReachabilityAssessment(BaseModel):
                 f"stale sentence waiting to contradict it"
             )
             raise ValueError(msg)
+        if self.development_only and not self.development_scope_evidence:
+            msg = (
+                f"{self.package!r} in {self.repository!r} is marked development-only "
+                f"without the manifest line that says so; a scope claim that cannot "
+                f"name a path and a line is not one this system makes"
+            )
+            raise ValueError(msg)
+        if self.development_only and self.verdict not in _READ_FROM_TREE:
+            msg = (
+                f"{self.package!r} in {self.repository!r} is marked development-only on a "
+                f"{self.verdict.value!r} verdict; only a tree that was read can show that "
+                f"nothing outside test code uses the package"
+            )
+            raise ValueError(msg)
         if self.verdict is ReachabilityVerdict.SYMBOL_REFERENCED and not self.symbols_sought:
             msg = (
                 f"SYMBOL_REFERENCED for {self.package!r} in {self.repository!r} names no "
@@ -207,12 +263,28 @@ class ReachabilityAssessment(BaseModel):
         """Every piece of evidence rendered as ``path:line``."""
         return tuple(str(item) for item in self.evidence)
 
+    @property
+    def development_scope_locations(self) -> tuple[str, ...]:
+        """The manifest lines behind a development grouping, as ``path:line``."""
+        return tuple(str(item) for item in self.development_scope_evidence)
+
     def describe(self) -> str:
         """One line a human can read, with the caveat attached where it matters.
 
-        The caveat rides along with ``DECLARED`` and ``ABSENT`` specifically,
-        because those are the two verdicts that make work go away.
+        The caveat rides along with ``DECLARED`` and ``ABSENT``, and with any
+        verdict on a development-only package, because those are the readings
+        that make work go away.
         """
+        if self.development_only:
+            where = ", ".join(self.development_scope_locations)
+            if self.verdict is ReachabilityVerdict.DECLARED:
+                usage = "with no import of it found anywhere in the tree"
+            else:
+                usage = f"used only by test code, at {', '.join(self.locations)}"
+            return (
+                f"{self.package}: declared for development only in {self.repository} at "
+                f"{where}, {usage}. {DEVELOPMENT_SCOPE_CAVEAT} {IMPORT_ANALYSIS_CAVEAT}"
+            )
         if self.verdict is ReachabilityVerdict.UNDETERMINED:
             return (
                 f"{self.package}: not determined in {self.repository} — {self.undetermined_reason}"
@@ -341,6 +413,9 @@ def assess_reachability(
     manifest_evidence = ReachabilityEvidence(
         path=manifest_path, line=declared_line, excerpt=declared_excerpt
     )
+    development_scope_evidence = _development_scope_evidence(
+        root, manifest_path, lock_text, component
+    )
 
     try:
         graph = build_import_graph(root, resolved)
@@ -370,6 +445,7 @@ def assess_reachability(
                 verdict=ReachabilityVerdict.UNDETERMINED,
                 manifests_read=manifests_read,
                 symbols_sought=symbols,
+                development_scope_evidence=development_scope_evidence,
                 undetermined_reason=(
                     f"no import of {package} was found in {repository.name}, but "
                     f"{len(graph.unreadable_files)} file(s) could not be parsed "
@@ -385,10 +461,23 @@ def assess_reachability(
             evidence=(manifest_evidence,),
             manifests_read=manifests_read,
             symbols_sought=symbols,
+            development_scope_evidence=development_scope_evidence,
+            # Nothing imports it at all, so nothing outside test code does.
+            development_only=bool(development_scope_evidence),
         )
 
     module_names = frozenset(import_names_for(package, repository.ecosystem, resolved))
     references = find_symbol_references(root, module_names, symbols, resolved) if symbols else ()
+
+    # A development grouping survives only if every use of the package the tree
+    # shows is test code. One import from code that ships contradicts the
+    # manifest — either the deployment installs the development group or that
+    # path fails at runtime — and the reading that keeps the work wins.
+    used_only_by_tests = all(
+        is_test_code(path, repository.ecosystem, resolved)
+        for path in [site.path for site in import_sites] + [ref.path for ref in references]
+    )
+    development_only = bool(development_scope_evidence) and used_only_by_tests
 
     if references:
         return ReachabilityAssessment(
@@ -402,6 +491,8 @@ def assess_reachability(
             ),
             manifests_read=manifests_read,
             symbols_sought=symbols,
+            development_scope_evidence=development_scope_evidence,
+            development_only=development_only,
         )
 
     return ReachabilityAssessment(
@@ -415,4 +506,39 @@ def assess_reachability(
         ),
         manifests_read=manifests_read,
         symbols_sought=symbols,
+        development_scope_evidence=development_scope_evidence,
+        development_only=development_only,
+    )
+
+
+def _development_scope_evidence(
+    root: Path,
+    manifest_path: str,
+    lock_text: str,
+    component: Component,
+) -> tuple[ReachabilityEvidence, ...]:
+    """The manifest line placing a component in development groups alone, if any.
+
+    The project manifest is read only for a development-scoped component, and
+    one that cannot be read counts as no line found: nothing is discounted on a
+    grouping that could not be pointed at. Paths are resolved beside the
+    lockfile, which is where the parse read both files from.
+    """
+    if component.scope is not DependencyScope.DEVELOPMENT:
+        return ()
+    manifest_directory = PurePosixPath(manifest_path).parent
+    try:
+        project_text = (root / manifest_directory / PROJECT_FILENAME).read_text(encoding="utf-8")
+    except OSError:
+        project_text = ""
+    located = locate_development_declaration(project_text, lock_text, component)
+    if located is None:
+        return ()
+    path, line, excerpt = located
+    return (
+        ReachabilityEvidence(
+            path=(manifest_directory / path).as_posix(),
+            line=line,
+            excerpt=excerpt,
+        ),
     )

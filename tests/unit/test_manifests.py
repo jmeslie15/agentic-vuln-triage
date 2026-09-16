@@ -18,6 +18,7 @@ from bulwark.inventory.components import Component, DependencyDepth, DependencyS
 from bulwark.inventory.manifests import (
     ManifestError,
     locate_dependency_table,
+    locate_development_declaration,
     locate_package,
     parse_poetry_lock,
     scope_for_group,
@@ -99,6 +100,27 @@ class TestPoetryLock:
         with pytest.raises(ManifestError, match="not valid TOML"):
             parse_poetry_lock("[[package]\nname =", PROJECT)
 
+    def test_a_package_named_for_runtime_and_in_a_development_group_ships(self) -> None:
+        """The widest declaration governs.
+
+        The development group used to be read last and overwrite the runtime
+        declaration. That priced nothing while scope was only recorded, and it
+        became a discount on shipped code the moment scope counted.
+        """
+        both = PROJECT + 'requests = "2.30.0"\n'
+        components = by_package(parse_poetry_lock(LOCK, both))
+        assert components["requests"].scope is DependencyScope.RUNTIME
+
+    def test_an_extra_that_is_also_a_development_dependency_may_ship(self) -> None:
+        """Nobody can say from the manifest whether the extra is installed."""
+        project = PROJECT.replace(
+            'dependencies = ["requests>=2.30.0"]',
+            'dependencies = ["requests>=2.30.0"]\n\n[project.optional-dependencies]\n'
+            'testing = ["pytest>=7.4.0"]',
+        )
+        components = by_package(parse_poetry_lock(LOCK, project))
+        assert components["pytest"].scope is DependencyScope.OPTIONAL
+
     @pytest.mark.parametrize("group", ["dev", "test", "lint", "docs", "DEVELOPMENT"])
     def test_development_group_names(self, group: str) -> None:
         assert scope_for_group(group) is DependencyScope.DEVELOPMENT
@@ -124,6 +146,65 @@ class TestManifestLocations:
         """A negative is unfalsifiable without saying where you looked."""
         found = locate_dependency_table(LOCK)
         assert found == (1, "[[package]]")
+
+
+class TestDevelopmentDeclarations:
+    """The line behind a development grouping, cited from where the scope was read."""
+
+    @staticmethod
+    def _transitive(package: str = "iniconfig") -> Component:
+        return Component(
+            package=package,
+            version="2.0.0",
+            ecosystem="pypi",
+            scope=DependencyScope.DEVELOPMENT,
+            depth=DependencyDepth.TRANSITIVE,
+            required_by=("pytest",),
+        )
+
+    def test_a_direct_dependency_cites_its_entry_in_the_group_table(self) -> None:
+        pytest_component = by_package(parse_poetry_lock(LOCK, PROJECT))["pytest"]
+        found = locate_development_declaration(PROJECT, LOCK, pytest_component)
+        assert found == ("pyproject.toml", 7, 'pytest = "7.4.0"')
+
+    def test_a_transitive_dependency_cites_its_own_lock_entry(self) -> None:
+        """Not the first ``groups = ["dev"]`` in the file, which is pytest's."""
+        lock = LOCK + '\n[[package]]\nname = "iniconfig"\nversion = "2.0.0"\ngroups = ["dev"]\n'
+        found = locate_development_declaration(PROJECT, lock, self._transitive())
+        assert found is not None
+        path, line, excerpt = found
+        assert (path, excerpt) == ("poetry.lock", 'groups = ["dev"]')
+        assert lock.splitlines()[line - 2] == 'version = "2.0.0"'
+
+    def test_the_old_category_spelling_is_cited_too(self) -> None:
+        lock = '[[package]]\nname = "iniconfig"\nversion = "2.0.0"\ncategory = "dev"\n'
+        assert locate_development_declaration(PROJECT, lock, self._transitive()) == (
+            "poetry.lock",
+            4,
+            'category = "dev"',
+        )
+
+    def test_an_entry_also_in_a_runtime_group_has_no_such_line(self) -> None:
+        """Checked by the locator itself, not only by the scope the caller passes."""
+        lock = '[[package]]\nname = "iniconfig"\nversion = "2.0.0"\ngroups = ["main", "dev"]\n'
+        assert locate_development_declaration(PROJECT, lock, self._transitive()) is None
+
+    def test_a_runtime_component_has_no_such_line(self) -> None:
+        requests_component = by_package(parse_poetry_lock(LOCK, PROJECT))["requests"]
+        assert locate_development_declaration(PROJECT, LOCK, requests_component) is None
+
+    def test_a_field_inside_a_sub_table_is_not_the_entry_s_own(self) -> None:
+        """``[package.dependencies]`` lists packages, not the entry's groups."""
+        lock = (
+            '[[package]]\nname = "iniconfig"\nversion = "2.0.0"\n\n'
+            '[package.dependencies]\ngroups = "dev"\n'
+        )
+        assert locate_development_declaration(PROJECT, lock, self._transitive()) is None
+
+    def test_a_multi_line_array_is_not_cited_and_does_not_raise(self) -> None:
+        """Not locating the line only means nothing is discounted."""
+        lock = '[[package]]\nname = "iniconfig"\nversion = "2.0.0"\ngroups = [\n  "dev",\n]\n'
+        assert locate_development_declaration(PROJECT, lock, self._transitive()) is None
 
 
 def cyclonedx_for(components: tuple[Component, ...]) -> str:

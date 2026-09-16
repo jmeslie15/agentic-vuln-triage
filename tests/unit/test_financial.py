@@ -17,6 +17,8 @@ milestone reduced to one assertion.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from hypothesis import given
 from hypothesis import settings as hypothesis_settings
@@ -24,6 +26,11 @@ from hypothesis import strategies as st
 
 from bulwark.config import Settings
 from bulwark.inventory.schema import BusinessTier, ExposureTier
+from bulwark.reachability.verdict import (
+    ReachabilityAssessment,
+    ReachabilityEvidence,
+    ReachabilityVerdict,
+)
 from bulwark.scoring.effort import EffortEstimate, RemediationType
 from bulwark.scoring.financial import (
     UnknownRemediationTypeError,
@@ -233,6 +240,66 @@ class TestEstimateLoss:
         assert estimate.risk_reduction_per_engineer_hour == pytest.approx(
             annual * 8_000.0 * 0.95 / 4.0
         )
+
+    def test_code_that_does_not_ship_prices_at_the_development_ceiling(self):
+        # Imported, but only by tests, and grouped for development: priced at
+        # the ceiling rather than at IMPORTED's 0.9, with the flag beside the
+        # verdict so that `imported` at 0.1 is a figure a reader can follow.
+        assessment = ReachabilityAssessment(
+            repository="acme-reporting",
+            package="py",
+            ecosystem="pypi",
+            verdict=ReachabilityVerdict.IMPORTED,
+            evidence=(ReachabilityEvidence(path="tests/test_render.py", line=3, excerpt="x"),),
+            development_scope_evidence=(
+                ReachabilityEvidence(path="pyproject.toml", line=14, excerpt="y"),
+            ),
+            development_only=True,
+        )
+        finding = replace(
+            make_finding(base_score=9.8, epss=0.5, revenue=1_000.0),
+            code_reachability=assessment,
+        )
+        estimate = estimate_loss(finding, make_effort(), SETTINGS)
+        shipped = estimate_loss(
+            finding,
+            make_effort(),
+            SETTINGS,
+            code_reachability_verdict=ReachabilityVerdict.IMPORTED,
+        )
+
+        assert estimate.code_reachability == SETTINGS.development_scope_code_reachability_ceiling
+        assert estimate.code_reachability_verdict == "imported"
+        assert estimate.code_reachability_development_only is True
+        assert estimate.expected_annual_loss_usd == pytest.approx(
+            shipped.expected_annual_loss_usd
+            * SETTINGS.development_scope_code_reachability_ceiling
+            / shipped.code_reachability
+        )
+
+    def test_a_verdict_override_prices_the_verdict_alone(self):
+        # The override asks what the pair would cost at that reading. The
+        # assessment's grouping belongs to the reading being replaced.
+        assessment = ReachabilityAssessment(
+            repository="acme-reporting",
+            package="py",
+            ecosystem="pypi",
+            verdict=ReachabilityVerdict.DECLARED,
+            evidence=(ReachabilityEvidence(path="poetry.lock", line=14, excerpt="x"),),
+            development_scope_evidence=(
+                ReachabilityEvidence(path="pyproject.toml", line=14, excerpt="y"),
+            ),
+            development_only=True,
+        )
+        finding = replace(make_finding(revenue=1_000.0), code_reachability=assessment)
+        unassessed = estimate_loss(
+            finding,
+            make_effort(),
+            SETTINGS,
+            code_reachability_verdict=ReachabilityVerdict.UNDETERMINED,
+        )
+        assert unassessed.code_reachability == 1.0
+        assert unassessed.code_reachability_development_only is False
 
     def test_an_uncosted_host_is_not_a_free_host(self):
         # `None` means nobody has attributed a revenue figure. The dollar

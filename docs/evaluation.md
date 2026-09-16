@@ -353,7 +353,7 @@ are graded on them:
 | `acme-checkout` | `pyyaml` 5.3.1, direct, and `src/checkout/config.py` calls `yaml.full_load` — the method CVE-2020-14343 names | `symbol_referenced` |
 | `acme-checkout` | `certifi` imported and `certifi.where()` called, but CVE-2023-37920 names no symbol at all | `imported` |
 | `acme-billing-batch` | `certifi` arrives through `requests` and nothing imports it | `declared` |
-| `acme-reporting` | `py` 1.11.0 is a development dependency, in the lockfile and not in the artefact | `declared`, development scope |
+| `acme-reporting` | `py` 1.11.0 is a development dependency, in the lockfile and not in the artefact, and `tests/test_render.py` imports it | `imported`, priced as development-only |
 | `acme-edge-router` | A Go repository; this build has no Go parser | `undetermined`, reported by name |
 
 The third and fourth rows are the point: **one advisory, two repositories, two
@@ -382,6 +382,30 @@ the committed host inventory already has.
 Nothing was written by hand. Both feeds are the published source, and a CVE the
 API does not return is an error rather than a stub — a snapshot of fabricated
 advisories would evaluate the agent against prose no vendor ever wrote.
+
+#### The development-scope case passed for the wrong reason
+
+Found walking the acceptance criteria against the code, not by a run failing,
+which is the first time that route has found one here. `corr-012` asserted
+`DECLARED` and that `py` stayed out of the top three, and both held while
+dependency scope priced nothing at all. `py` was imported nowhere, so the
+discount came from the import verdict; and the top three is composite risk,
+which code reachability does not enter. Neither assertion could fail for the
+reason the case exists. One test module importing `py` — what every real
+repository's tests do with their tooling — read `IMPORTED` at 0.9.
+
+The fixture now carries that module, so the verdict is `imported` and only the
+development grouping can deprioritize the item; the case asserts the reason
+against its CVE. Asserting the reason exposed a second defect: `evals/runner.py`
+rebuilt each deprioritized reason from the risk breakdown alone, so the contract
+never carried a code reachability reason that the brief and the page both
+printed. It now makes the brief's own call, and an integration test grades all
+five dependency-graph cases against a scripted run so the two cannot drift
+apart unnoticed. [ADR 0006](adr/0006-code-reachability-as-a-second-factor.md)
+records the pricing decision and what it gives up.
+
+This is the fourth time a case here has been found asserting something
+incidental, after `abst-002`, `adv-004`, and `prio-008` with `prio-010`.
 
 #### Two expectations were added
 

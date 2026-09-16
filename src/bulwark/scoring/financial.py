@@ -69,6 +69,7 @@ from bulwark.inventory.schema import Asset, BusinessTier
 from bulwark.reachability.verdict import ReachabilityVerdict
 from bulwark.scoring.effort import EffortEstimate, RemediationType
 from bulwark.scoring.exposure import (
+    assessed_code_reachability_multiplier,
     code_reachability_multiplier,
     network_reachability_multiplier,
 )
@@ -263,6 +264,11 @@ class LossEstimate:
     #: absence of analysis.
     code_reachability: float
     code_reachability_verdict: str
+    #: Whether the multiplier was lowered because the manifest places the
+    #: package in development groups alone and only test code uses it. Carried
+    #: beside the verdict because ``imported`` at 0.1 is otherwise a figure no
+    #: reader could reconstruct.
+    code_reachability_development_only: bool
 
     #: Outage duration if exploited, and what an hour of it costs. The second
     #: is ``None`` when nobody has attributed a revenue figure to the host,
@@ -331,7 +337,10 @@ def estimate_loss(
             the ranking, the schedule and the brief all price the same pair
             with the same verdict. An unannotated finding is ``UNDETERMINED``
             at a multiplier of 1.0, so an inventory of hosts alone prices
-            exactly as it did before code reachability existed.
+            exactly as it did before code reachability existed. An override
+            prices the verdict alone: it asks what the pair would cost at that
+            reading, and the assessment's development grouping belongs to the
+            reading it replaces.
 
     Returns:
         The estimate, with every factor beside the total.
@@ -346,8 +355,18 @@ def estimate_loss(
     )
     probability = annualise(window_probability, resolved)
     network_reachability = network_reachability_multiplier(asset.exposure, resolved)
-    verdict = code_reachability_verdict or finding.code_reachability_verdict
-    code_reachability = code_reachability_multiplier(verdict, resolved)
+    if code_reachability_verdict is not None:
+        verdict = code_reachability_verdict
+        code_reachability = code_reachability_multiplier(verdict, resolved)
+        development_only = False
+    else:
+        verdict = finding.code_reachability_verdict
+        code_reachability = assessed_code_reachability_multiplier(
+            finding.code_reachability, resolved
+        )
+        development_only = (
+            finding.code_reachability is not None and finding.code_reachability.development_only
+        )
 
     hours_down = downtime_hours(finding.cve.base_score, resolved)
     # A host with no attributed revenue contributes no downtime cost. It is
@@ -376,6 +395,7 @@ def estimate_loss(
         network_reachability=network_reachability,
         code_reachability=code_reachability,
         code_reachability_verdict=verdict.value,
+        code_reachability_development_only=development_only,
         downtime_hours=hours_down,
         revenue_dependency_usd_per_hour=rate,
         downtime_cost_usd=downtime_cost,

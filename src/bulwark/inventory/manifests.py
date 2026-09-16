@@ -62,34 +62,56 @@ def scope_for_group(group: str) -> DependencyScope:
     )
 
 
+#: How much of a deployment each scope may reach, widest first. Where a package
+#: is declared more than once the widest declaration governs: named for runtime
+#: and again in a development group, it ships; behind an extra and in a
+#: development group, it may ship. Taking the narrower reading deletes real work.
+_SCOPE_BREADTH = {
+    DependencyScope.RUNTIME: 2,
+    DependencyScope.OPTIONAL: 1,
+    DependencyScope.DEVELOPMENT: 0,
+}
+
+
+def _widest(current: DependencyScope | None, declared: DependencyScope) -> DependencyScope:
+    """Combine a new declaration of a package with what was already read."""
+    if current is None or _SCOPE_BREADTH[declared] > _SCOPE_BREADTH[current]:
+        return declared
+    return current
+
+
 def _direct_dependencies(project: dict[str, object]) -> dict[str, DependencyScope]:
     """Return the packages the project itself names, and the scope of each.
 
     Reads both spellings, because a repository may use either: PEP 621's
     ``[project] dependencies`` plus ``optional-dependencies``, and Poetry's own
     ``[tool.poetry.group.<name>.dependencies``. A project using both is read as
-    the union, which is what a resolver would do.
+    the union, which is what a resolver would do, and a package declared in
+    more than one place takes its widest scope.
     """
     direct: dict[str, DependencyScope] = {}
+
+    def declare(name: str, scope: DependencyScope) -> None:
+        direct[name] = _widest(direct.get(name), scope)
 
     project_table = project.get("project")
     if isinstance(project_table, dict):
         for requirement in project_table.get("dependencies", []) or []:
             if isinstance(requirement, str):
-                direct[_requirement_name(requirement)] = DependencyScope.RUNTIME
+                declare(_requirement_name(requirement), DependencyScope.RUNTIME)
         optional = project_table.get("optional-dependencies")
         if isinstance(optional, dict):
             for requirements in optional.values():
                 for requirement in requirements or []:
                     if isinstance(requirement, str):
-                        direct.setdefault(_requirement_name(requirement), DependencyScope.OPTIONAL)
+                        declare(_requirement_name(requirement), DependencyScope.OPTIONAL)
 
     tool = project.get("tool")
     poetry = tool.get("poetry") if isinstance(tool, dict) else None
     if isinstance(poetry, dict):
         for name in poetry.get("dependencies", {}) or {}:
             if name.lower() != "python":
-                direct[normalise_package_name(str(name), PYPI)] = DependencyScope.RUNTIME
+                declare(normalise_package_name(str(name), PYPI), DependencyScope.RUNTIME)
         groups = poetry.get("group")
         if isinstance(groups, dict):
             for group_name, group in groups.items():
@@ -97,7 +119,7 @@ def _direct_dependencies(project: dict[str, object]) -> dict[str, DependencyScop
                     continue
                 scope = scope_for_group(str(group_name))
                 for name in group.get("dependencies", {}) or {}:
-                    direct[normalise_package_name(str(name), PYPI)] = scope
+                    declare(normalise_package_name(str(name), PYPI), scope)
 
     return direct
 
@@ -312,3 +334,124 @@ def locate_dependency_table(lock_text: str) -> tuple[int, str] | None:
         if line.strip() == "[[package]]":
             return number, line.strip()
     return None
+
+
+def locate_development_declaration(
+    project_text: str,
+    lock_text: str,
+    component: Component,
+) -> tuple[str, int, str] | None:
+    """Find the line that places a package in development groups alone.
+
+    Cites the file the scope was actually read from, so that the evidence and
+    the parse cannot describe two different things: the project manifest for a
+    direct dependency, where its entry sits in a development group's table, and
+    the lockfile for a transitive one, where its entry's ``groups`` line — or
+    ``category`` in a lock written before Poetry 1.5 — names development groups
+    only.
+
+    Returns ``None`` for everything else: a runtime or optional package, or a
+    declaration spelled in a form this does not read. The caller then discounts
+    nothing. A scope claim that cannot be pointed at is not one this system
+    makes.
+
+    Returns:
+        The repo-relative path, the one-based line number and the stripped line.
+    """
+    if component.scope is not DependencyScope.DEVELOPMENT:
+        return None
+    wanted = normalise_package_name(component.package, PYPI)
+    if component.depth is DependencyDepth.DIRECT:
+        in_table = _locate_in_development_table(project_text, wanted)
+        return None if in_table is None else (PROJECT_FILENAME, *in_table)
+    in_lock = _locate_development_groups(lock_text, wanted)
+    return None if in_lock is None else (LOCK_FILENAME, *in_lock)
+
+
+def _locate_in_development_table(project_text: str, wanted: str) -> tuple[int, str] | None:
+    """The entry for a package inside a development group's dependency table."""
+    in_development_table = False
+    for number, line in enumerate(project_text.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            parts = [part.strip().strip('"').strip("'") for part in stripped.strip("[]").split(".")]
+            in_development_table = (
+                not stripped.startswith("[[")
+                and len(parts) == 5
+                and parts[:3] == ["tool", "poetry", "group"]
+                and parts[4] == "dependencies"
+                and scope_for_group(parts[3]) is DependencyScope.DEVELOPMENT
+            )
+            continue
+        if not in_development_table or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key = stripped.split("=", 1)[0].strip().strip('"').strip("'")
+        if key and normalise_package_name(key, PYPI) == wanted:
+            return number, stripped
+    return None
+
+
+def _locate_development_groups(lock_text: str, wanted: str) -> tuple[int, str] | None:
+    """The line of a lock entry naming its groups, when every one is a development group.
+
+    Reads the same fields, in the same order of preference, as
+    :func:`_lock_groups`: ``groups`` where the entry has one, ``category``
+    otherwise.
+    """
+    entry: list[tuple[int, str]] = []
+    entries: list[list[tuple[int, str]]] = []
+    for number, line in enumerate(lock_text.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped == "[[package]]":
+            entry = []
+            entries.append(entry)
+            continue
+        if stripped.startswith("[") and not stripped.startswith("[package."):
+            entry = []
+            continue
+        entry.append((number, stripped))
+
+    for lines in entries:
+        fields: dict[str, tuple[int, str]] = {}
+        for number, stripped in lines:
+            if stripped.startswith("["):
+                # A sub-table such as ``[package.dependencies]``: the entry's
+                # own fields are all above it.
+                break
+            key, separator, _ = stripped.partition("=")
+            if separator:
+                fields.setdefault(key.strip(), (number, stripped))
+        name = fields.get("name")
+        if name is None:
+            continue
+        value = _single_line_value(name[1], "name")
+        if not isinstance(value, str) or normalise_package_name(value, PYPI) != wanted:
+            continue
+        for key in ("groups", "category"):
+            if key not in fields:
+                continue
+            number, stripped = fields[key]
+            declared = _single_line_value(stripped, key)
+            groups = declared if isinstance(declared, list) else [declared]
+            if groups and all(
+                isinstance(group, str) and scope_for_group(group) is DependencyScope.DEVELOPMENT
+                for group in groups
+            ):
+                return number, stripped
+            return None
+        return None
+    return None
+
+
+def _single_line_value(line: str, key: str) -> object:
+    """Parse one ``key = value`` line, or return ``None`` if it does not stand alone.
+
+    A value spread over several lines — a hand-edited multi-line array — does
+    not parse on its own. That is reported as "no line found" rather than
+    raised: the whole lock has already parsed, so the file is sound, and the
+    only consequence of not locating the line is that nothing is discounted.
+    """
+    try:
+        return tomllib.loads(line).get(key)
+    except tomllib.TOMLDecodeError:
+        return None

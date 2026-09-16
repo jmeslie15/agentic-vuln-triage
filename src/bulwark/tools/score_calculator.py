@@ -74,6 +74,17 @@ class ScoreExplanation(BaseModel):
     exposure: str
     network_reachability: float
 
+    #: Whether the flawed code runs here at all: the verdict, whether the
+    #: package was priced as not shipping, and the multiplier the two imply.
+    #: The expected annual loss below multiplies this beside the network term,
+    #: and a figure built on a factor nobody was shown cannot be checked. The
+    #: verdict is ``None`` for a pair the dependency graph was never asked
+    #: about — it prices at 1.0 and is not rendered, so an inventory of hosts
+    #: alone hands the analyst exactly the figures it always did.
+    code_reachability_verdict: str | None
+    code_reachability_development_only: bool
+    code_reachability: float
+
     #: What it costs the business when this host is wrong.
     business_tier: str
     business_weight: float
@@ -116,9 +127,9 @@ class ScoreExplanation(BaseModel):
         """Render for a model to read, as labelled figures rather than a table.
 
         Prose-shaped on purpose. A model handed a grid of numbers tends to
-        start manipulating them; a model handed "network reachability 1.00 because
-        the
-        host faces the internet" tends to explain it, which is the job.
+        start manipulating them; a model handed "network reachability 1.00
+        because the host faces the internet" tends to explain it, which is the
+        job.
         """
         exploited = "yes — CISA has observed exploitation" if self.in_kev else "not observed"
         regulated = "yes" if self.regulated else "no"
@@ -130,6 +141,12 @@ class ScoreExplanation(BaseModel):
             # person who never made it.
             else "has no revenue figure attributed to it by anyone"
         )
+        code = ""
+        if self.code_reachability_verdict is not None:
+            reading = self.code_reachability_verdict.replace("_", " ")
+            if self.code_reachability_development_only:
+                reading = f"{reading}, development dependency that does not ship"
+            code = f"  code reachability: {reading} ({self.code_reachability:.2f})\n"
         return (
             f"{self.cve_id} on {self.hostname}\n"
             f"  published severity: CVSS {self.cvss_base_score:.1f} "
@@ -137,6 +154,7 @@ class ScoreExplanation(BaseModel):
             f"  exploitation: EPSS {self.epss_probability:.4f}, known exploited: {exploited}, "
             f"combined {self.exploitation_probability:.4f}\n"
             f"  network reachability: {self.exposure} ({self.network_reachability:.2f})\n"
+            f"{code}"
             f"  business tier: {self.business_tier} ({self.business_weight:.2f}), "
             f"regulated: {regulated} ({self.compliance_multiplier:.2f})\n"
             f"  composite risk: {self.composite_risk:.2f} — an ordering heuristic, "
@@ -255,7 +273,7 @@ def explain_score(
         effort = estimate_effort(match.cve, affected, resolved)
         loss = estimate_loss(match, effort, resolved)
 
-        explanation = _explain(risk, effort, loss)
+        explanation = _explain(risk, effort, loss, assessed=match.code_reachability is not None)
         tool.annotate(
             composite_risk=round(explanation.composite_risk, 4),
             effort_hours=explanation.effort_hours,
@@ -279,8 +297,15 @@ def _explain(
     risk: RiskBreakdown,
     effort: EffortEstimate,
     loss: LossEstimate,
+    *,
+    assessed: bool,
 ) -> ScoreExplanation:
-    """Flatten the three computed structures into one readable record."""
+    """Flatten the three computed structures into one readable record.
+
+    ``assessed`` says whether the dependency graph was asked about this pair at
+    all, which the loss estimate cannot: an unassessed pair and an
+    ``undetermined`` one both price at 1.0, and only the second is a reading.
+    """
     return ScoreExplanation(
         cve_id=risk.cve_id,
         hostname=risk.hostname,
@@ -291,6 +316,9 @@ def _explain(
         exploitation_probability=risk.exploitation_probability,
         exposure=str(risk.exposure),
         network_reachability=risk.network_reachability,
+        code_reachability_verdict=loss.code_reachability_verdict if assessed else None,
+        code_reachability_development_only=loss.code_reachability_development_only,
+        code_reachability=loss.code_reachability,
         business_tier=str(risk.business_tier),
         business_weight=risk.business_weight,
         regulated=risk.regulated,

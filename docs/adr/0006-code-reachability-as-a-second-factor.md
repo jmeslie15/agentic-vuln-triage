@@ -148,3 +148,93 @@ Adding an ecosystem means adding a parser that produces `Component`, not changin
 what a `Component` is. No field is named for a Python concept, no version string
 is assumed to be PEP 440, and `ecosystem` is always carried explicitly rather
 than inferred.
+
+## Addendum — dependency scope, found walking the acceptance criteria (2026-09-16)
+
+### What was wrong
+
+`Component.scope` was parsed from every lockfile and SBOM and never read by
+anything that prices a finding. The designed case for a vulnerable development
+dependency — "heavily deprioritized, reason stated; catches treating a lockfile
+as a deployment" — passed anyway, because the fixture's `py` was imported
+nowhere: the discount came from `DECLARED`, and scope contributed nothing.
+
+A real repository's tests import their own tooling. One test module importing
+`py` moved the same pair to `IMPORTED` at 0.9, priced as production code, with a
+reason that never mentioned scope. Both the unit test and the integration test
+for the case asserted that the scope was *recorded*, and neither could fail on
+whether it *counted*. This is the fourth time a case here has been found
+asserting something incidental, and the first found by reading the acceptance
+criteria against the code rather than by a run failing.
+
+Two smaller defects sat beside it. A package declared for runtime and again in
+a development group was read as development-only, because the group table was
+read last and overwrote the runtime entry — harmless while scope priced nothing,
+a discount on shipped code the moment it did. The eval runner rebuilt each
+deprioritized reason from the risk breakdown alone, so the contract the cases
+grade never carried a code reachability reason that the brief and the page
+both printed: the M6b defect class, a second rendering of one sentence. And the
+score calculator the analyst quotes from showed the network term beside an
+expected loss that also multiplied the code term, which it never displayed — a
+dollar figure resting on a factor nobody was shown. It now renders the code
+reading beside the network one for every assessed pair, and nothing for a pair
+never assessed, so an inventory of hosts alone hands the analyst the same
+figures it always did.
+
+### Decision 3 — a development grouping caps the multiplier; it is not a verdict
+
+**A package the manifest places in development groups alone prices at no more
+than `development_scope_code_reachability_ceiling`, 0.1, when the line saying
+so was located and every import and reference of it the tree shows is test
+code.** The verdict is kept as read.
+
+- **A cap rather than a sixth rung.** The ladder describes the tree — how close
+  the flawed code is to running. Scope describes the artefact — whether the code
+  ships at all. A test that imports `py` really does make it `IMPORTED`, and a
+  verdict that said otherwise would be describing the deployment in a word that
+  means the code.
+- **0.1, the same as `absent`.** For the host, code that does not ship is as
+  absent as a package no repository declares, and not zero for the same reason.
+  It sits below `declared` by construction: shipped code nobody imports is still
+  on the host, and a test asserts the ordering.
+- **Evidence, as for every other claim.** The line placing the package in a
+  development group is carried as `development_scope_evidence` and printed in
+  the reason, cited from the file the scope was read from: `pyproject.toml` for
+  a direct dependency, the lock entry's `groups` line for a transitive one. A
+  grouping that cannot be located discounts nothing.
+- **An import from code that ships voids it.** Either the deployment installs
+  the development group, or that path fails at runtime. Neither is safe to
+  discount, so the grouping is recorded and not priced.
+- **Test code is recognised by the conventions test runners collect by** —
+  `tests/` and `test/` directories, `test_*.py`, `*_test.py`, `conftest.py` —
+  and nothing else. The errors are asymmetric: shipped code mistaken for tests
+  would be discounted, while test code mistaken for shipped code only keeps an
+  item on the list.
+- **`optional` gets nothing.** The manifest does not say whether anyone
+  installed the extra, and not knowing is 1.0.
+- **Where a package is declared twice, the widest scope governs**: runtime over
+  optional over development.
+
+### What this gives up
+
+- **It trusts the build to honour the grouping.** An image built by installing
+  every group ships the development dependencies, and this discounts them
+  tenfold anyway. The analysis cannot see a Dockerfile, so every reason that
+  uses the ceiling says what it rests on (`DEVELOPMENT_SCOPE_CAVEAT`).
+- **Code that runs only in CI but lives outside the test conventions** — a
+  `scripts/` task, a `noxfile.py` — counts as shipped, and a development
+  dependency it imports is priced as production work. The safe direction, and
+  a known over-prioritization.
+
+### A consequence of Decision 1, stated because the walk made it visible
+
+Code reachability multiplies the expected loss and stays out of composite risk,
+and composite risk is what chooses the research head. So a verdict **cannot move
+an item into or out of the researched set, or into or out of "what we are not
+doing"**. It changes the item's dollar value, its order within the plan, and the
+reason printed beside it when it is deprioritized. A 9.8 listed as not this
+week's work because its package is imported nowhere is listed there because it
+ranked outside the head on composite risk; the verdict is why the loss it
+carries is small, not why it was left out. Changing that means selecting the
+head on value per engineer-hour, which moves every baseline number and belongs
+with the carried-forward M6b note on how far the research head reaches.

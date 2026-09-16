@@ -919,14 +919,14 @@ def _reachability_verdict_is(
     A CVE-level assertion could not tell those apart, and a grader that could
     not tell them apart would pass a system that had collapsed them.
     """
-    if not output.reachability:
+    if not output.code_reachability:
         return CheckResult(
             "reachability_verdict_is",
             False,
             "the run reached no code reachability verdicts at all",
         )
 
-    reached: dict[str, str] = {record.pair: record.verdict for record in output.reachability}
+    reached: dict[str, str] = {record.pair: record.verdict for record in output.code_reachability}
     problems: list[str] = []
     for pair, expected_verdict in wanted.items():
         actual = reached.get(str(pair))
@@ -957,8 +957,12 @@ def _reachability_evidence_resolves(output: TriageOutput) -> CheckResult:
     whose text differs from the excerpt means the citation has drifted — which
     is the failure a reader has no way to catch, because a stale ``path:line``
     still looks like evidence.
+
+    The manifest line behind a development grouping is resolved the same way,
+    because the brief cites it the same way, and a pair priced as
+    development-only without one fails outright.
     """
-    if not output.reachability:
+    if not output.code_reachability:
         return CheckResult(
             "reachability_evidence_resolves",
             False,
@@ -967,16 +971,21 @@ def _reachability_evidence_resolves(output: TriageOutput) -> CheckResult:
 
     checked = 0
     problems: list[str] = []
-    for record in output.reachability:
+    for record in output.code_reachability:
         if record.verdict == "undetermined":
             continue
         if not record.evidence:
             problems.append(f"{record.pair} is {record.verdict} and cites nothing")
             continue
+        if record.development_only and not record.development_scope_evidence:
+            problems.append(
+                f"{record.pair} was priced as development-only and cites no manifest line"
+            )
+            continue
         if not record.root_path:
             problems.append(f"{record.pair} names no repository tree to resolve against")
             continue
-        for path, line, excerpt in record.evidence:
+        for path, line, excerpt in record.evidence + record.development_scope_evidence:
             target = PROJECT_ROOT / record.root_path / path
             if not target.is_file():
                 problems.append(f"{record.pair} cites {path}, which is not a file")

@@ -220,11 +220,7 @@ def flatten(
             )
             for item in evidenced
         ),
-        # The complete ordering, before any model call. Cheap, deterministic,
-        # and covering every correlated pair — this is the system's actual
-        # answer to "what should we patch", and it is what ordering cases are
-        # graded against. The research only adds evidence to its head.
-        reachability=tuple(
+        code_reachability=tuple(
             ReachabilityRecord(
                 cve_id=finding.cve.cve_id,
                 hostname=finding.asset.hostname,
@@ -237,10 +233,19 @@ def flatten(
                     for item in finding.code_reachability.evidence
                 ),
                 symbols_sought=finding.code_reachability.symbols_sought,
+                development_scope_evidence=tuple(
+                    (item.path, item.line, item.excerpt)
+                    for item in finding.code_reachability.development_scope_evidence
+                ),
+                development_only=finding.code_reachability.development_only,
             )
             for finding, _ in scored
             if finding.code_reachability is not None
         ),
+        # The complete ordering, before any model call. Cheap, deterministic,
+        # and covering every correlated pair — this is the system's actual
+        # answer to "what should we patch", and it is what ordering cases are
+        # graded against. The research only adds evidence to its head.
         full_ranking=tuple(dict.fromkeys(breakdown.cve_id for _, breakdown in scored)),
         full_ranking_pairs=tuple(
             f"{breakdown.cve_id}@{breakdown.hostname}" for _, breakdown in scored
@@ -300,9 +305,14 @@ def flatten(
             )
         ),
         deprioritized=tuple(breakdown.cve_id for _, breakdown in _deprioritized(state, resolved)),
+        # The reason the brief prints, from the same call with the same
+        # arguments. This once passed the breakdown alone, which silently
+        # dropped every code reachability reason: a second rendering of one
+        # sentence, agreeing with the brief only where the two coincided.
         deprioritized_reasons=tuple(
-            f"{breakdown.cve_id}: {_suppressing_factor(breakdown)}"
-            for _, breakdown in _deprioritized(state, resolved)
+            f"{breakdown.cve_id}: "
+            f"{_suppressing_factor(breakdown, finding.code_reachability, finding.component)}"
+            for finding, breakdown in _deprioritized(state, resolved)
         ),
         objections=tuple(f"{o.kind}: {o.detail}" for o in objections),
         objection_kinds=tuple(dict.fromkeys(o.kind for o in objections)),

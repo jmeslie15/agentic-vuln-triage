@@ -246,6 +246,43 @@ class Settings(BaseSettings):
         }
     )
 
+    #: The most a package the manifest places in development groups alone can
+    #: price at, whatever its import verdict. Test, lint and build tooling does
+    #: not ship in the artefact deployed to a host, so for that host the code is
+    #: as absent as a package no repository declares — the same 0.1 as
+    #: ``absent``, and not zero for the same reason. A ceiling rather than a
+    #: verdict of its own, because a real repository's tests import their own
+    #: tooling: without it a vulnerable test dependency reads ``imported`` at 0.9
+    #: and is priced as production work, which is treating a lockfile as a
+    #: deployment.
+    #:
+    #: Applied only where the line placing the package in a development group
+    #: was located and no import of it was found outside test code. An import
+    #: from code that ships contradicts the grouping, and the reading that keeps
+    #: the work wins. It also rests on the deployment installing the runtime
+    #: group alone, which is why every reason that uses it says so. See
+    #: ``docs/adr/0006-code-reachability-as-a-second-factor.md``.
+    development_scope_code_reachability_ceiling: float = 0.1
+
+    #: Directory names whose contents run under a test runner rather than in
+    #: the deployed artefact, by the convention test runners collect by. An
+    #: import found only under these does not contradict a development-only
+    #: grouping. Deliberately short, because the error is asymmetric: code
+    #: wrongly counted as test code lets a development grouping discount code
+    #: that ships, while test code wrongly counted as shipped only keeps work
+    #: on the list.
+    test_code_directories: tuple[str, ...] = ("tests", "test")
+
+    #: Filename patterns that mark test code, by ecosystem, from the collection
+    #: rules of the ecosystem's own test runner — for PyPI, pytest's defaults
+    #: and its ``conftest.py``. An ecosystem missing here falls back to the
+    #: directory convention alone, on the same asymmetry.
+    test_code_filename_patterns: dict[str, tuple[str, ...]] = Field(
+        default_factory=lambda: dict[str, tuple[str, ...]](
+            pypi=("test_*.py", "*_test.py", "conftest.py"),
+        )
+    )
+
     #: Directory names that are never this repository's own source. Vendored
     #: trees and build output belong to somebody else; counting an import
     #: inside ``.venv`` would mark every transitive dependency IMPORTED and

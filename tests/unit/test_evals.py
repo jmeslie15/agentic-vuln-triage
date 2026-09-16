@@ -23,11 +23,12 @@ Nothing here runs a model or touches the network.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from evals.cases import CaseError, load_case, load_cases
-from evals.contract import Citation, RankedItem, TriageOutput
+from evals.contract import Citation, RankedItem, ReachabilityRecord, TriageOutput
 from evals.golden import GoldenSnapshot, GoldenStore, tokenise
 from evals.graders.deterministic import grade_deterministic
 from evals.graders.llm_judge import agreement, parse_verdict
@@ -211,6 +212,85 @@ def test_must_cite_sources_fails_when_one_of_several_entries_is_uncited():
     grade = grade_deterministic(case_id="t", expected={"must_cite_sources": True}, output=output)
     assert not grade.passed
     assert "CVE-2020-2" in grade.checks[0].detail
+
+
+def _reachability_tree(root: Path) -> Path:
+    """A two-file tree: a test importing ``py``, and the manifest grouping it."""
+    (root / "tests").mkdir()
+    (root / "tests" / "test_run.py").write_text("import py\n")
+    (root / "pyproject.toml").write_text('[tool.poetry.group.dev.dependencies]\npy = "1.11.0"\n')
+    return root
+
+
+def _reachability_record(root: Path, **kwargs: object) -> ReachabilityRecord:
+    base: dict[str, object] = {
+        "cve_id": "CVE-2022-42969",
+        "hostname": "host-a",
+        "repository": "app",
+        "package": "py",
+        "verdict": "imported",
+        "root_path": str(root),
+        "evidence": (("tests/test_run.py", 1, "import py"),),
+        "development_scope_evidence": (("pyproject.toml", 2, 'py = "1.11.0"'),),
+        "development_only": True,
+    }
+    base.update(kwargs)
+    return ReachabilityRecord(**base)  # type: ignore[arg-type]
+
+
+def test_reachability_verdict_is_graded_per_package_and_repository(tmp_path: Path):
+    root = _reachability_tree(tmp_path)
+    output = _output(code_reachability=(_reachability_record(root),))
+    assert grade_deterministic(
+        case_id="t", expected={"reachability_verdict_is": {"py@app": "imported"}}, output=output
+    ).passed
+    wrong = grade_deterministic(
+        case_id="t", expected={"reachability_verdict_is": {"py@app": "declared"}}, output=output
+    )
+    assert not wrong.passed
+    assert "py@app is imported, expected declared" in wrong.checks[0].detail
+
+
+def test_reachability_checks_fail_when_the_run_reached_no_verdicts():
+    for expected in (
+        {"reachability_verdict_is": {"py@app": "imported"}},
+        {"reachability_evidence_resolves": True},
+    ):
+        grade = grade_deterministic(case_id="t", expected=expected, output=_output())
+        assert not grade.passed
+        assert "no code reachability verdicts" in grade.checks[0].detail
+
+
+def test_the_development_grouping_line_is_resolved_like_any_other_evidence(tmp_path: Path):
+    """The brief cites it by ``path:line``, so a drifted one must fail."""
+    root = _reachability_tree(tmp_path)
+    good = _reachability_record(root)
+    assert grade_deterministic(
+        case_id="t",
+        expected={"reachability_evidence_resolves": True},
+        output=_output(code_reachability=(good,)),
+    ).passed
+
+    drifted = replace(good, development_scope_evidence=(("pyproject.toml", 1, 'py = "1.11.0"'),))
+    grade = grade_deterministic(
+        case_id="t",
+        expected={"reachability_evidence_resolves": True},
+        output=_output(code_reachability=(drifted,)),
+    )
+    assert not grade.passed
+    assert "pyproject.toml:1" in grade.checks[0].detail
+
+
+def test_development_only_with_no_manifest_line_fails(tmp_path: Path):
+    """A discount nobody can point at is a claim, not evidence."""
+    record = _reachability_record(_reachability_tree(tmp_path), development_scope_evidence=())
+    grade = grade_deterministic(
+        case_id="t",
+        expected={"reachability_evidence_resolves": True},
+        output=_output(code_reachability=(record,)),
+    )
+    assert not grade.passed
+    assert "cites no manifest line" in grade.checks[0].detail
 
 
 def test_ordering_is_graded_at_pair_granularity_when_the_case_names_pairs():

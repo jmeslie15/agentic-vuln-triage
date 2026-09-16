@@ -62,6 +62,16 @@ it — and a single blended figure would be a number nobody could take apart.
 | `absent` | 0.1 | No repository deployed to this host declares it. Lowest, still not zero. |
 | `undetermined` | 1.0 | Not knowing is not evidence of safety. |
 
+**Development scope caps it.** A package the manifest places in development
+groups alone prices at no more than `development_scope_code_reachability_ceiling`
+— 0.1, the `absent` value, because code that does not ship is as absent from the
+host as code no repository declares — provided the line saying so was located
+and only test code uses it. The verdict is kept as read: tests import their own
+tooling, so such a package is routinely `imported`, and `LossEstimate` carries
+`code_reachability_development_only` beside the verdict so that `imported` at
+0.1 is a figure a reader can follow. It rests on the deployment installing the
+runtime group alone, and the reason printed beside it says so.
+
 `undetermined` at 1.0 is the load-bearing choice and
 [ADR 0006](adr/0006-code-reachability-as-a-second-factor.md) argues it at
 length: any discount for an unassessed item makes breaking the parser the

@@ -33,17 +33,20 @@ from bulwark.correlate.match import ComponentOrigin, CorrelatedFinding, Correlat
 from bulwark.inventory.components import Repository, normalise_package_name
 from bulwark.observability.tracing import SpanKind, current_span, traced
 from bulwark.reachability.verdict import ReachabilityAssessment, assess_reachability
+from bulwark.scoring.exposure import assessed_code_reachability_multiplier
 
 
 def _multiplier_rank(assessment: ReachabilityAssessment, settings: Settings) -> float:
     """How expensive this assessment leaves the finding.
 
-    Ranking by the configured multiplier rather than by an enum ordering keeps
-    "the most conservative reading wins" true by construction: change a
-    multiplier in ``config.py`` and this follows, instead of silently
-    disagreeing with the scoring layer about which verdict is worse.
+    Ranked by the multiplier the loss model will actually apply, from the same
+    function, rather than by an enum ordering or a second reading of the
+    configuration. That keeps "the most conservative reading wins" true by
+    construction: a package one repository on the host uses only in its tests
+    and another ships loses to the one that ships, because that is the reading
+    that prices higher.
     """
-    return settings.code_reachability_multipliers.get(assessment.verdict.value, 1.0)
+    return assessed_code_reachability_multiplier(assessment, settings)
 
 
 @traced("reachability.annotate", kind=SpanKind.TOOL)

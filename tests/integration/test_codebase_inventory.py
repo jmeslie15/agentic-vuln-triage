@@ -24,15 +24,21 @@ from pathlib import Path
 import pytest
 from evals.golden import GoldenSnapshot
 
+from bulwark.agents.supervisor import _suppressing_factor
 from bulwark.correlate.match import correlate
 from bulwark.inventory.fixtures import repos
 from bulwark.inventory.fixtures.generator import INVENTORY_PATH, build_inventory
 from bulwark.inventory.loader import load_environment, load_inventory
 from bulwark.reachability.annotate import annotate_findings
-from bulwark.reachability.verdict import ReachabilityVerdict
+from bulwark.reachability.verdict import (
+    DEVELOPMENT_SCOPE_CAVEAT,
+    IMPORT_ANALYSIS_CAVEAT,
+    ReachabilityVerdict,
+)
 from bulwark.scoring.effort import estimate_effort
 from bulwark.scoring.financial import estimate_loss
 from bulwark.scoring.risk import rank
+from bulwark.tools.score_calculator import explain_score
 
 SNAPSHOT_ID = "2026-08-01"
 
@@ -99,6 +105,16 @@ class TestTheHostOnlyInventoryIsUnchanged:
         assert [b.cve_id for _, b in rank(plain.findings)] == [
             b.cve_id for _, b in rank(annotated.findings)
         ]
+
+    def test_the_analyst_is_handed_the_same_figures(self, snapshot: GoldenSnapshot) -> None:
+        """No code reachability line reaches the analyst for a pair nobody assessed."""
+        _, result = correlated(snapshot, INVENTORY_PATH)
+        for finding in result.findings:
+            explanation = explain_score(
+                finding.cve.cve_id, finding.asset.hostname, findings=result.findings
+            )
+            assert explanation is not None
+            assert "code reachability" not in explanation.render()
 
     def test_the_shipped_inventory_still_loads_as_assets(self) -> None:
         """``load_inventory`` is unchanged for every caller that wanted hosts."""
@@ -169,12 +185,54 @@ class TestTheFiveDesignedCases:
         assert imported.code_reachability is not None
         assert imported.code_reachability.symbols_sought == ()
 
-    def test_case_1_development_scope_is_visible(self, snapshot: GoldenSnapshot) -> None:
+    def test_case_1_development_scope_is_priced_not_merely_recorded(
+        self, snapshot: GoldenSnapshot
+    ) -> None:
+        """Imported by its own tests, and still not production work.
+
+        Until the M6c acceptance walk this asserted only that the scope was
+        visible, beside a DECLARED verdict. That passed because nothing in the
+        fixture imported ``py`` — the discount came from the import verdict and
+        the scope priced nothing. One test module importing it read IMPORTED at
+        0.9. The fixture now carries that module, so this can only pass on the
+        grouping.
+        """
         _, result = correlated(snapshot, repos.INVENTORY_PATH)
         finding = finding_for(result, PY, "acme-analytics-batch-01")
         assert finding.component is not None
         assert finding.component.scope.value == "development"
-        assert finding.code_reachability_verdict is ReachabilityVerdict.DECLARED
+        assert finding.code_reachability_verdict is ReachabilityVerdict.IMPORTED
+        assessment = finding.code_reachability
+        assert assessment is not None
+        assert assessment.development_only
+        assert assessment.locations == ("tests/test_render.py:3",)
+        assert assessment.development_scope_locations == ("pyproject.toml:14",)
+
+        estimate = estimate_loss(finding, estimate_effort(finding.cve, [finding.asset]))
+        assert estimate.code_reachability == 0.1
+        assert estimate.code_reachability_development_only
+
+    def test_case_1_the_analyst_is_shown_the_factor_behind_the_price(
+        self, snapshot: GoldenSnapshot
+    ) -> None:
+        _, result = correlated(snapshot, repos.INVENTORY_PATH)
+        explanation = explain_score(PY, "acme-analytics-batch-01", findings=result.findings)
+        assert explanation is not None
+        assert (
+            "code reachability: imported, development dependency that does not ship (0.10)"
+            in explanation.render()
+        )
+
+    def test_case_1_the_brief_says_why(self, snapshot: GoldenSnapshot) -> None:
+        """The reason names the grouping, the test import, and both caveats."""
+        _, result = correlated(snapshot, repos.INVENTORY_PATH)
+        finding = finding_for(result, PY, "acme-analytics-batch-01")
+        (breakdown,) = [b for _, b in rank([finding])]
+        reason = _suppressing_factor(breakdown, finding.code_reachability, finding.component)
+        assert "development only at pyproject.toml:14" in reason
+        assert "tests/test_render.py:3" in reason
+        assert DEVELOPMENT_SCOPE_CAVEAT in reason
+        assert IMPORT_ANALYSIS_CAVEAT in reason
 
     def test_case_5_the_unreadable_repository_is_named(self, snapshot: GoldenSnapshot) -> None:
         _, result = correlated(snapshot, repos.INVENTORY_PATH)
@@ -206,7 +264,7 @@ class TestEvidenceResolvesAgainstTheTree:
                 continue
             assert assessment.evidence, assessment
             root = environment.root / roots[assessment.repository]
-            for evidence in assessment.evidence:
+            for evidence in assessment.evidence + assessment.development_scope_evidence:
                 lines = (root / evidence.path).read_text(encoding="utf-8").splitlines()
                 assert lines[evidence.line - 1].strip() == evidence.excerpt
                 checked += 1
@@ -222,3 +280,54 @@ class TestEvidenceResolvesAgainstTheTree:
                 continue
             assert finding.component is not None
             assert finding.component.package == finding.service.name
+
+
+class TestTheCasesHoldAgainstAScriptedRun:
+    def test_every_code_reachability_case_holds_offline(self, golden_snapshot, graph_settings):
+        """Dry-run the dependency-graph cases with a scripted model.
+
+        Everything these five cases assert — verdicts, cited lines, the
+        deprioritized set and its reasons, the gaps — is computed without a
+        model, so a scripted backend exercises all of it honestly, in seconds
+        rather than the ~400 a live run of the group takes.
+
+        It also holds the runner to the brief. ``flatten`` rebuilt each
+        deprioritized reason from the breakdown alone, which silently dropped
+        every code reachability reason from the contract the cases grade, while
+        the brief and the page printed them. ``corr-012`` asserts one of those
+        reasons, so a runner that drifts from the brief again fails here.
+        """
+        from evals.cases import load_cases
+        from evals.graders.deterministic import grade_deterministic
+        from evals.runner import TriageRunner, resolve_inventory
+
+        from tests.integration.conftest import CitingBackend
+
+        cases = [case for case in load_cases() if case.inventory == "acme_repos.json"]
+        assert {case.id for case in cases} == {
+            "corr-009",
+            "corr-010",
+            "corr-011",
+            "corr-012",
+            "corr-013",
+        }
+        (request,) = {case.request for case in cases}
+
+        output = TriageRunner(
+            snapshot=golden_snapshot,
+            backend=CitingBackend(),
+            settings=graph_settings,
+            inventory_path=resolve_inventory("acme_repos.json"),
+        ).run(request)
+
+        failures = [
+            f"{case.id}/{check.name}: {check.detail}"
+            for case in cases
+            for check in grade_deterministic(
+                case_id=case.id,
+                expected=case.expected,
+                output=output,
+                snapshot=golden_snapshot,
+            ).failures
+        ]
+        assert not failures, "cases failing against a scripted run:\n" + "\n".join(failures)

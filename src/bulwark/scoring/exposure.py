@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from bulwark.config import Settings, get_settings
 from bulwark.inventory.schema import ExposureTier
-from bulwark.reachability.verdict import ReachabilityVerdict
+from bulwark.reachability.verdict import ReachabilityAssessment, ReachabilityVerdict
 
 
 class UnknownExposureTierError(KeyError):
@@ -106,3 +106,35 @@ def code_reachability_multiplier(
             f"known verdicts are {sorted(resolved.code_reachability_multipliers)}"
         )
         raise UnknownReachabilityVerdictError(msg) from exc
+
+
+def assessed_code_reachability_multiplier(
+    assessment: ReachabilityAssessment | None,
+    settings: Settings | None = None,
+) -> float:
+    """Return the code reachability multiplier a finding actually prices at.
+
+    The verdict's multiplier, lowered to the development-scope ceiling where the
+    assessment established that the code does not ship. One function, called
+    by the loss model and by the choice between repositories on one host alike,
+    so that the reading chosen as most conservative is the reading that is
+    priced — two copies of this rule would be the defect class this module
+    exists to prevent.
+
+    Args:
+        assessment: The finding's assessment. ``None`` — a finding the
+            dependency graph was never asked about — is ``UNDETERMINED``.
+        settings: Override the process settings, for tests.
+
+    Returns:
+        A factor in ``(0, 1]``. A ceiling never raises a multiplier: a
+        development-only package that nothing imports already prices below
+        one that is imported.
+    """
+    resolved = settings or get_settings()
+    if assessment is None:
+        return code_reachability_multiplier(ReachabilityVerdict.UNDETERMINED, resolved)
+    multiplier = code_reachability_multiplier(assessment.verdict, resolved)
+    if assessment.development_only:
+        return min(multiplier, resolved.development_scope_code_reachability_ceiling)
+    return multiplier

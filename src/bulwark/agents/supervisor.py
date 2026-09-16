@@ -55,6 +55,7 @@ from bulwark.inventory.schema import (
 )
 from bulwark.observability.tracing import SpanKind, span
 from bulwark.reachability.verdict import (
+    DEVELOPMENT_SCOPE_CAVEAT,
     IMPORT_ANALYSIS_CAVEAT,
     ReachabilityAssessment,
     ReachabilityVerdict,
@@ -739,6 +740,22 @@ def _decision_section(state: TriageState) -> list[str]:
     return lines
 
 
+def _parent_clause(component: Component | None) -> str:
+    """Name what pulled a transitive dependency in, since that is what gets upgraded.
+
+    Naming the child alone would describe work the owning team cannot actually
+    perform: the fix for a pinned transitive dependency is an upgrade of
+    whatever pinned it.
+    """
+    if component is None or not component.required_by:
+        return ""
+    parents = " and ".join(component.required_by)
+    return (
+        f", where it is pulled in by {parents} rather than asked for directly — so the "
+        f"fix is an upgrade of {parents}"
+    )
+
+
 def _suppressing_factor(
     breakdown: RiskBreakdown,
     assessment: ReachabilityAssessment | None = None,
@@ -762,25 +779,29 @@ def _suppressing_factor(
     also the reason most likely to be wrong, so it never states more than the
     analysis established: the caveat travels with it, every time, because a
     verdict that overstates itself deprioritizes real work with a confident
-    sentence.
+    sentence. A development grouping is checked before the verdict, because it
+    is the stronger reason — the code does not ship at all — and it carries its
+    own caveat as well as the import one it also rests on.
     """
     if assessment is not None:
+        if assessment.development_only:
+            if assessment.verdict is ReachabilityVerdict.DECLARED:
+                usage = "nothing in that tree imports it"
+            else:
+                usage = f"the only code using it is test code, at {', '.join(assessment.locations)}"
+            return (
+                f"the vulnerable package is declared for development only at "
+                f"{', '.join(assessment.development_scope_locations)} in "
+                f"{assessment.repository} — test, lint or build tooling that does not ship "
+                f"to this host — and {usage}{_parent_clause(component)}. "
+                f"{DEVELOPMENT_SCOPE_CAVEAT} {IMPORT_ANALYSIS_CAVEAT}"
+            )
         if assessment.verdict is ReachabilityVerdict.DECLARED:
             where = ", ".join(assessment.locations)
-            parent = ""
-            if component is not None and component.required_by:
-                # The fix is an upgrade of whatever pinned it. Naming the child
-                # would describe work the owning team cannot actually perform.
-                parent = (
-                    f", where it is pulled in by "
-                    f"{' and '.join(component.required_by)} rather than asked for "
-                    f"directly — so the fix is an upgrade of "
-                    f"{' and '.join(component.required_by)}"
-                )
             return (
                 f"the vulnerable package is declared at {where} in {assessment.repository} "
-                f"and no import of it was found anywhere in that tree{parent}. "
-                f"{IMPORT_ANALYSIS_CAVEAT}"
+                f"and no import of it was found anywhere in that tree"
+                f"{_parent_clause(component)}. {IMPORT_ANALYSIS_CAVEAT}"
             )
         if assessment.verdict is ReachabilityVerdict.ABSENT:
             return (

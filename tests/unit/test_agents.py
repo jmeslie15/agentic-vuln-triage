@@ -48,6 +48,7 @@ from bulwark.agents.supervisor import (
 from bulwark.correlate.match import AmbiguousVersion
 from bulwark.inventory.components import Component, DependencyDepth, DependencyScope
 from bulwark.reachability.verdict import (
+    DEVELOPMENT_SCOPE_CAVEAT,
     IMPORT_ANALYSIS_CAVEAT,
     ReachabilityAssessment,
     ReachabilityEvidence,
@@ -100,6 +101,9 @@ def _figures(**overrides) -> ScoreExplanation:
         "exploitation_probability": 0.94,
         "exposure": "internet",
         "network_reachability": 1.0,
+        "code_reachability_verdict": None,
+        "code_reachability_development_only": False,
+        "code_reachability": 1.0,
         "business_tier": "critical",
         "business_weight": 1.5,
         "regulated": True,
@@ -702,6 +706,24 @@ def test_the_rendered_figures_name_every_factor():
     assert "not a probability" in rendered
 
 
+def test_a_pair_never_assessed_renders_no_code_reachability_line():
+    """An inventory of hosts alone hands the analyst exactly what it did before M6c."""
+    assert "code reachability" not in _figures().render()
+
+
+def test_the_code_factor_behind_the_loss_is_shown_beside_the_network_one():
+    """The expected loss multiplies both; a factor nobody was shown cannot be checked."""
+    rendered = _figures(
+        code_reachability_verdict="imported",
+        code_reachability_development_only=True,
+        code_reachability=0.1,
+    ).render()
+    assert "code reachability: imported, development dependency that does not ship (0.10)" in (
+        rendered
+    )
+    assert rendered.index("network reachability") < rendered.index("code reachability")
+
+
 # ---------------------------------------------------------------------------
 # CPE escaping in the consultation question
 # ---------------------------------------------------------------------------
@@ -1000,6 +1022,53 @@ class TestSuppressingFactorNamesCodeReachability:
         reason = _suppressing_factor(self._breakdown(), assessment)
         assert "no import" not in reason
         assert IMPORT_ANALYSIS_CAVEAT not in reason
+
+    @staticmethod
+    def _development_only(verdict: ReachabilityVerdict) -> ReachabilityAssessment:
+        return ReachabilityAssessment(
+            repository="acme-reporting",
+            package="py",
+            ecosystem="pypi",
+            verdict=verdict,
+            evidence=(
+                ReachabilityEvidence(path="tests/test_render.py", line=3, excerpt="import py"),
+            ),
+            development_scope_evidence=(
+                ReachabilityEvidence(path="pyproject.toml", line=14, excerpt='py = "1.11.0"'),
+            ),
+            development_only=True,
+        )
+
+    def test_development_only_names_the_grouping_and_the_test_imports(self) -> None:
+        """The stronger reason, with both of the things it rests on stated."""
+        reason = _suppressing_factor(
+            self._breakdown(), self._development_only(ReachabilityVerdict.IMPORTED)
+        )
+        assert "development only at pyproject.toml:14 in acme-reporting" in reason
+        assert "test code, at tests/test_render.py:3" in reason
+        assert DEVELOPMENT_SCOPE_CAVEAT in reason
+        assert IMPORT_ANALYSIS_CAVEAT in reason
+
+    def test_development_only_is_checked_before_the_verdict(self) -> None:
+        """A grouping on a DECLARED package says it does not ship, not only that it is unused."""
+        declared = self._development_only(ReachabilityVerdict.DECLARED)
+        reason = _suppressing_factor(self._breakdown(), declared)
+        assert "development only" in reason
+        assert "nothing in that tree imports it" in reason
+
+    def test_a_transitive_development_dependency_names_its_parent(self) -> None:
+        component = Component(
+            package="py",
+            version="1.11.0",
+            ecosystem="pypi",
+            scope=DependencyScope.DEVELOPMENT,
+            depth=DependencyDepth.TRANSITIVE,
+            required_by=("pytest",),
+        )
+        reason = _suppressing_factor(
+            self._breakdown(), self._development_only(ReachabilityVerdict.IMPORTED), component
+        )
+        assert "the fix is an upgrade of pytest" in reason
 
     def test_no_assessment_behaves_exactly_as_before(self) -> None:
         """An inventory of hosts alone reaches none of these branches."""

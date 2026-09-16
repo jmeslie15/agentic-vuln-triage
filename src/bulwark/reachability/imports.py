@@ -19,7 +19,8 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 from dataclasses import dataclass
-from pathlib import Path
+from fnmatch import fnmatchcase
+from pathlib import Path, PurePosixPath
 
 from bulwark.config import Settings, get_settings
 from bulwark.inventory.components import normalise_package_name
@@ -221,3 +222,22 @@ def sites_importing(
     """Every place a tree imports a given package, under any of its module names."""
     names = set(import_names_for(package, ecosystem, settings))
     return tuple(site for site in graph.sites if site.module in names)
+
+
+def is_test_code(path: str, ecosystem: str, settings: Settings | None = None) -> bool:
+    """Whether a repo-relative path holds code that runs under a test runner.
+
+    Decided by the conventions the ecosystem's own test runner collects by, as
+    configured in ``config.py``: a directory named for tests anywhere above the
+    file, or a filename the runner would collect. Nothing else counts, because
+    the two errors are not symmetric. Shipped code mistaken for test code lets
+    a development grouping discount work that runs in production; test code
+    mistaken for shipped code only keeps an item on the list.
+    """
+    resolved = settings or get_settings()
+    relative = PurePosixPath(path)
+    directories = set(resolved.test_code_directories)
+    if any(part in directories for part in relative.parts[:-1]):
+        return True
+    patterns = resolved.test_code_filename_patterns.get(ecosystem, ())
+    return any(fnmatchcase(relative.name, pattern) for pattern in patterns)

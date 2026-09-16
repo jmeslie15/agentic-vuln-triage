@@ -30,14 +30,17 @@ import bulwark.reachability
 from bulwark.config import get_settings
 from bulwark.inventory.components import Repository
 from bulwark.inventory.fixtures import repos
+from bulwark.inventory.manifests import read_python_manifest
 from bulwark.reachability.imports import (
     RepositoryReadError,
     build_import_graph,
     import_names_for,
+    is_test_code,
     sites_importing,
 )
 from bulwark.reachability.symbols import symbols_named_by
 from bulwark.reachability.verdict import (
+    DEVELOPMENT_SCOPE_CAVEAT,
     IMPORT_ANALYSIS_CAVEAT,
     ReachabilityAssessment,
     ReachabilityEvidence,
@@ -46,6 +49,7 @@ from bulwark.reachability.verdict import (
 )
 from bulwark.scoring.exposure import (
     UnknownReachabilityVerdictError,
+    assessed_code_reachability_multiplier,
     code_reachability_multiplier,
 )
 
@@ -86,6 +90,63 @@ def assess(
         package,
         advisory_text=advisory,
         inventory_root=repos.FIXTURES_DIR,
+    )
+
+
+def development_only(verdict: ReachabilityVerdict) -> ReachabilityAssessment:
+    """An assessment of a package only test code uses, on a given verdict."""
+    return ReachabilityAssessment(
+        repository="r",
+        package="p",
+        ecosystem="pypi",
+        verdict=verdict,
+        evidence=(ReachabilityEvidence(path="tests/test_p.py", line=1, excerpt="import p"),),
+        symbols_sought=("f",) if verdict is ReachabilityVerdict.SYMBOL_REFERENCED else (),
+        development_scope_evidence=(
+            ReachabilityEvidence(path="pyproject.toml", line=8, excerpt='p = "1.0"'),
+        ),
+        development_only=True,
+    )
+
+
+def python_repository(
+    root: Path,
+    *,
+    sources: dict[str, str],
+    runtime: dict[str, str] | None = None,
+    development: dict[str, str] | None = None,
+) -> Repository:
+    """Write a one-repository Poetry tree under ``root`` and read it back."""
+    runtime = runtime or {}
+    development = development or {}
+    project = (
+        '[project]\nname = "app"\nversion = "1.0.0"\ndependencies = [\n'
+        + "".join(f'    "{package}>={version}",\n' for package, version in runtime.items())
+        + "]\n\n[tool.poetry.group.dev.dependencies]\n"
+        + "".join(f'{package} = "{version}"\n' for package, version in development.items())
+    )
+    lock = "".join(
+        f'[[package]]\nname = "{package}"\nversion = "{version}"\ngroups = ["{group}"]\n\n'
+        for group, packages in (("main", runtime), ("dev", development))
+        for package, version in packages.items()
+    )
+    tree = root / "app"
+    tree.mkdir()
+    (tree / "pyproject.toml").write_text(project)
+    (tree / "poetry.lock").write_text(lock)
+    for relative, content in sources.items():
+        path = tree / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    manifest_path, components = read_python_manifest(tree)
+    return Repository(
+        name="app",
+        root_path="app",
+        manifest_path=manifest_path,
+        ecosystem="pypi",
+        components=components,
+        deployed_to=("host-01",),
+        owner_team="team",
     )
 
 
@@ -151,6 +212,33 @@ class TestEvidenceIsStructural:
                 undetermined_reason="something",
             )
 
+    def test_development_only_cannot_be_claimed_without_the_manifest_line(self) -> None:
+        """A grouping nobody can point at would discount work on an assertion."""
+        with pytest.raises(ValidationError, match="without the manifest line"):
+            ReachabilityAssessment(
+                repository="r",
+                package="p",
+                ecosystem="pypi",
+                verdict=ReachabilityVerdict.DECLARED,
+                evidence=(ReachabilityEvidence(path="poetry.lock", line=1, excerpt="x"),),
+                development_only=True,
+            )
+
+    def test_development_only_needs_a_tree_that_was_read(self) -> None:
+        """A tree that could not be read cannot show that only tests use the package."""
+        with pytest.raises(ValidationError, match="only a tree that was read"):
+            ReachabilityAssessment(
+                repository="r",
+                package="p",
+                ecosystem="pypi",
+                verdict=ReachabilityVerdict.UNDETERMINED,
+                undetermined_reason="a file could not be parsed",
+                development_scope_evidence=(
+                    ReachabilityEvidence(path="pyproject.toml", line=8, excerpt='p = "1.0"'),
+                ),
+                development_only=True,
+            )
+
     def test_symbol_referenced_needs_a_symbol(self) -> None:
         """Without one the honest verdict is IMPORTED."""
         with pytest.raises(ValidationError, match="names no symbol"):
@@ -194,6 +282,36 @@ class TestMultipliers:
         stripped = get_settings().model_copy(update={"code_reachability_multipliers": {}})
         with pytest.raises(UnknownReachabilityVerdictError, match="no code reachability"):
             code_reachability_multiplier(ReachabilityVerdict.DECLARED, stripped)
+
+    @pytest.mark.parametrize(
+        "verdict",
+        [
+            ReachabilityVerdict.DECLARED,
+            ReachabilityVerdict.IMPORTED,
+            ReachabilityVerdict.SYMBOL_REFERENCED,
+        ],
+    )
+    def test_development_only_prices_at_the_ceiling(self, verdict: ReachabilityVerdict) -> None:
+        """A test runner's import is not production use, whatever the verdict."""
+        ceiling = get_settings().development_scope_code_reachability_ceiling
+        assert assessed_code_reachability_multiplier(development_only(verdict)) == ceiling
+
+    def test_the_ceiling_never_raises_a_multiplier(self) -> None:
+        raised = get_settings().model_copy(
+            update={"development_scope_code_reachability_ceiling": 0.5}
+        )
+        assessment = development_only(ReachabilityVerdict.DECLARED)
+        assert assessed_code_reachability_multiplier(
+            assessment, raised
+        ) == code_reachability_multiplier(ReachabilityVerdict.DECLARED, raised)
+
+    def test_the_ceiling_is_below_shipped_code_nobody_imports_and_above_zero(self) -> None:
+        """Code that does not ship is never dearer than code that does, and never free."""
+        ceiling = get_settings().development_scope_code_reachability_ceiling
+        assert 0.0 < ceiling <= code_reachability_multiplier(ReachabilityVerdict.DECLARED)
+
+    def test_a_finding_never_assessed_prices_as_undetermined(self) -> None:
+        assert assessed_code_reachability_multiplier(None) == 1.0
 
 
 class TestSymbolExtraction:
@@ -287,8 +405,12 @@ class TestVerdictsOnTheFixture:
         assert assessment.locations == ("poetry.lock:5",)
 
     def test_case_1_development_scope_package(self, repositories: dict[str, Repository]) -> None:
+        """Its own tests import it, so only the grouping can deprioritize it."""
         assessment = assess(repositories, "acme-reporting", "py")
-        assert assessment.verdict is ReachabilityVerdict.DECLARED
+        assert assessment.verdict is ReachabilityVerdict.IMPORTED
+        assert assessment.locations == ("tests/test_render.py:3",)
+        assert assessment.development_only
+        assert assessment.development_scope_locations == ("pyproject.toml:14",)
         component = repositories["acme-reporting"].component_for("py")
         assert component is not None
         assert component.scope.value == "development"
@@ -333,10 +455,11 @@ class TestVerdictsOnTheFixture:
                 ("pyyaml", PYYAML_ADVISORY),
                 ("certifi", CERTIFI_ADVISORY),
                 ("requests", REQUESTS_ADVISORY),
+                ("py", ""),
             ):
                 assessment = assess(repositories, repository.name, package, advisory)
                 root = repos.FIXTURES_DIR / repository.root_path
-                for evidence in assessment.evidence:
+                for evidence in assessment.evidence + assessment.development_scope_evidence:
                     lines = (root / evidence.path).read_text().splitlines()
                     assert lines[evidence.line - 1].strip() == evidence.excerpt
 
@@ -352,6 +475,107 @@ class TestTheCaveatTravelsWithTheVerdict:
     def test_the_caveat_names_what_it_cannot_see(self) -> None:
         for missed in ("dynamic imports", "reflection", "plugin entry", "framework"):
             assert missed in IMPORT_ANALYSIS_CAVEAT
+
+    def test_development_only_carries_both_caveats(
+        self, repositories: dict[str, Repository]
+    ) -> None:
+        """The grouping rests on how the image is built and on imports the parser can see."""
+        described = assess(repositories, "acme-reporting", "py").describe()
+        assert "development only" in described
+        assert "tests/test_render.py:3" in described
+        assert DEVELOPMENT_SCOPE_CAVEAT in described
+        assert IMPORT_ANALYSIS_CAVEAT in described
+
+
+class TestDevelopmentScope:
+    """A package the manifest keeps out of the deployed artefact.
+
+    The verdict stays what the tree shows — tests import their own tooling, so a
+    development dependency is routinely ``IMPORTED`` — and the grouping caps what
+    the finding prices at, for as long as nothing outside test code uses it.
+    """
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "tests/test_render.py",
+            "tests/unit/helpers.py",
+            "src/app/test/fixtures.py",
+            "conftest.py",
+            "src/app/test_models.py",
+            "src/app/models_test.py",
+        ],
+    )
+    def test_test_code_by_the_runner_s_own_conventions(self, path: str) -> None:
+        assert is_test_code(path, "pypi")
+
+    @pytest.mark.parametrize(
+        "path", ["src/app/render.py", "src/testing_utils.py", "scripts/contest.py", "docs/conf.py"]
+    )
+    def test_everything_else_counts_as_code_that_ships(self, path: str) -> None:
+        """The safe direction: shipped code mistaken for tests would be discounted."""
+        assert not is_test_code(path, "pypi")
+
+    def test_an_ecosystem_with_no_filename_patterns_uses_directories_alone(self) -> None:
+        assert is_test_code("tests/router.go", "go")
+        assert not is_test_code("router_test.go", "go")
+
+    def test_a_package_only_tests_import_is_development_only(self, tmp_path: Path) -> None:
+        repository = python_repository(
+            tmp_path,
+            development={"py": "1.11.0"},
+            sources={"src/app/run.py": "import json\n", "tests/test_run.py": "import py\n"},
+        )
+        assessment = assess_reachability(repository, "py", inventory_root=tmp_path)
+        assert assessment.verdict is ReachabilityVerdict.IMPORTED
+        assert assessment.locations == ("tests/test_run.py:1",)
+        assert assessment.development_only
+        assert assessment.development_scope_locations == ("pyproject.toml:8",)
+
+    def test_an_import_from_code_that_ships_keeps_the_work(self, tmp_path: Path) -> None:
+        """Either the deployment installs the development group, or that path fails.
+
+        Neither is safe to discount, so the grouping is still recorded and no
+        longer priced.
+        """
+        repository = python_repository(
+            tmp_path,
+            development={"py": "1.11.0"},
+            sources={"src/app/run.py": "import py\n", "tests/test_run.py": "import py\n"},
+        )
+        assessment = assess_reachability(repository, "py", inventory_root=tmp_path)
+        assert assessment.verdict is ReachabilityVerdict.IMPORTED
+        assert not assessment.development_only
+        assert assessment.development_scope_locations == ("pyproject.toml:8",)
+        assert assessed_code_reachability_multiplier(assessment) == (
+            code_reachability_multiplier(ReachabilityVerdict.IMPORTED)
+        )
+
+    def test_a_runtime_package_only_tests_import_is_not_development_only(
+        self, tmp_path: Path
+    ) -> None:
+        """Where a package is used says nothing about whether it ships."""
+        repository = python_repository(
+            tmp_path,
+            runtime={"pyyaml": "5.3.1"},
+            sources={"tests/test_config.py": "import yaml\n"},
+        )
+        assessment = assess_reachability(repository, "pyyaml", inventory_root=tmp_path)
+        assert assessment.verdict is ReachabilityVerdict.IMPORTED
+        assert not assessment.development_only
+        assert assessment.development_scope_evidence == ()
+
+    def test_a_tree_that_could_not_be_read_is_never_development_only(self, tmp_path: Path) -> None:
+        """The unparseable file may be the shipped module that imports it."""
+        repository = python_repository(
+            tmp_path,
+            development={"py": "1.11.0"},
+            sources={"src/app/broken.py": "def f(\n"},
+        )
+        assessment = assess_reachability(repository, "py", inventory_root=tmp_path)
+        assert assessment.verdict is ReachabilityVerdict.UNDETERMINED
+        assert not assessment.development_only
+        assert assessed_code_reachability_multiplier(assessment) == 1.0
 
 
 class TestNoModelIsReachable:

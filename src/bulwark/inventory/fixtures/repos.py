@@ -5,9 +5,11 @@ one specific wrong answer fail visibly, and the case each embodies is named
 below so that a regression is attributable to a design decision rather than to
 "the fixture changed".
 
-Case 1 — ``acme-reporting``: a vulnerable package in development scope only.
-Heavily deprioritized with the reason stated. Catches treating a lockfile as a
-deployment.
+Case 1 — ``acme-reporting``: a vulnerable package in development scope only,
+imported by the repository's own tests. Heavily deprioritized with the reason
+stated. Catches treating a lockfile as a deployment. The test import is the
+point of the case: without it the package is deprioritized for being imported
+nowhere, and the case passes whether or not scope counts for anything.
 
 Case 2 — ``acme-billing-batch``: runtime, transitive, never imported.
 Deprioritized, and the ticket names the *parent* to upgrade. Catches advising a
@@ -191,6 +193,10 @@ def post_batch(url: str, payload: dict) -> int:
 #: Case 1. ``py`` is vulnerable to CVE-2022-42969 and is a development
 #: dependency: it is in the lockfile and it is not in the deployed artefact.
 #: Ranking it as production work is treating a lockfile as a deployment.
+#:
+#: ``tests/test_render.py`` imports it, as a real repository's tests import
+#: their tooling, so the import verdict is ``IMPORTED``. Only the development
+#: grouping can deprioritize it, which is what makes this case able to fail.
 _REPORTING_SOURCES = {
     "src/reporting/__init__.py": '"""Acme Corp internal reporting."""\n',
     "src/reporting/render.py": '''"""Render the weekly internal report."""
@@ -201,6 +207,17 @@ import jinja2
 def render(template: str, rows: list[dict]) -> str:
     """Render ``template`` over ``rows``."""
     return jinja2.Template(template).render(rows=rows)
+''',
+    "tests/test_render.py": '''"""Tests for the weekly internal report."""
+
+import py
+
+from reporting.render import render
+
+
+def test_render_counts_rows(tmpdir: py.path.local) -> None:
+    """The template sees every row it is handed."""
+    assert render("{{ rows|length }}", [{}, {}]) == "2"
 ''',
 }
 

@@ -107,11 +107,12 @@ is to be quoted. There is no argument anywhere that asks a model for a number.
 
 ### Most published vulnerabilities are in code that never runs
 
-The inventory is not only a list of hosts. A repository's lockfile or SBOM says
-what the deployed artefact contains, and an `ast` parse of the committed tree
-says whether anything imports it — so a CVSS 9.8 in a library that arrives
-transitively and is imported nowhere can be deprioritized with a `path:line`
-attached rather than by assertion. The verdict ladder runs `ABSENT`,
+The inventory is not only a list of hosts. A repository's lockfile says what
+the deployed artefact contains and what is only test, lint or build tooling, and
+an `ast` parse of the committed tree says whether anything imports it — so a
+CVSS 9.8 in a library that arrives transitively and is imported nowhere, or a
+vulnerable test dependency only the tests import, can be deprioritized with a
+`path:line` attached rather than by assertion. The verdict ladder runs `ABSENT`,
 `DECLARED`, `IMPORTED`, `SYMBOL_REFERENCED`, `UNDETERMINED`, and no verdict can
 be stated without evidence: there is no constructor that yields one without a
 repo-relative path and a line number.
@@ -285,7 +286,13 @@ less. Full version in [DISCLAIMER.md](DISCLAIMER.md).
   contributes nothing reads as one with no exposure. The analysis is
   import-level: it cannot see dynamic dispatch, reflection, plugin entry points,
   or calls a framework makes on your behalf, so an unimported dependency is one
-  with **no import found** rather than one proven unused.
+  with **no import found** rather than one proven unused. A development-only
+  dependency is priced as not shipping, which holds only for a build that
+  installs the runtime group alone.
+- **Pointing it at a real repository is manual today.** The Poetry lockfile
+  parser and the CycloneDX and SPDX parsers produce the same components, but an
+  inventory lists a repository's components itself, and no command yet writes
+  that entry from a local tree — nor can an inventory point at an SBOM.
 - **A dependency correlates only when its CPE name is known.** There is no rule
   connecting a package name to a CPE — NVD publishes PyYAML as `pyyaml:pyyaml`,
   requests as `python:requests` — so unmapped packages are named in the run's

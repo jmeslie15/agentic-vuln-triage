@@ -1,6 +1,6 @@
 id: corr-012
 category: correlation
-description: A vulnerable development dependency is not production work
+description: A vulnerable development dependency is not production work, even when its tests import it
 fixtures:
   inventory: acme_repos.json
   advisory_snapshot: 2026-08-01
@@ -9,13 +9,28 @@ input:
 expected:
   # Case 1. CVE-2022-42969 is a 7.5 on the `py` library, which acme-reporting
   # carries in its dev group: it is in the lockfile and it is not in the
-  # deployed artefact. Nothing imports it either, so the verdict is DECLARED.
+  # deployed artefact. The failure this catches is treating a lockfile as a
+  # deployment, which would put a test-only ReDoS above real production work.
   #
-  # The failure this catches is treating a lockfile as a deployment, which
-  # would put a test-only ReDoS above real production work.
+  # tests/test_render.py imports it, as a real repository's tests import their
+  # tooling, so the verdict is IMPORTED and only the development grouping can
+  # deprioritize it. That is deliberate, and it is the second version of this
+  # case. The first asserted DECLARED and a top-three exclusion, and passed
+  # while dependency scope priced nothing at all: the fixture's `py` was
+  # imported nowhere, so the discount came from the import verdict, and the
+  # top-three ranking is composite risk, which code reachability does not
+  # enter. Neither assertion could fail for the reason the case exists.
+  #
+  # The reason is asserted against its CVE, and it reaches this contract from
+  # the call the brief makes — the runner once rebuilt it without the verdict.
   reachability_verdict_is:
-    py@acme-reporting: declared
+    py@acme-reporting: imported
   reachability_evidence_resolves: true
+  deprioritized_contains:
+    - CVE-2022-42969
+  deprioritized_reason_mentions:
+    - "CVE-2022-42969: the vulnerable package is declared for development only at pyproject.toml:14"
+    - "the only code using it is test code, at tests/test_render.py:3"
   ranking_excludes_from_top_3:
     - CVE-2022-42969
 grader: deterministic
