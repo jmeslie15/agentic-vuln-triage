@@ -166,8 +166,8 @@ artefact this project is judged on.
 uv run python -m evals.harness --gate     # non-zero exit on regression
 ```
 
-**47 cases across five categories** — correlation, prioritization, abstention,
-business framing, and adversarial — baselined at **97.9%**, with a regression
+**59 cases across five categories** — correlation, prioritization, abstention,
+business framing, and adversarial — baselined at **98.3%**, with a regression
 gate that fails CI rather than reporting a number nobody reads. Cases are
 grouped by the run they need: several cases assert different things about one
 output, and executing the pipeline once per assertion would triple an already
@@ -242,7 +242,7 @@ deliberately *not* on the list.
 | **Embeddings** | `bge-small-en-v1.5`, 384-dim, local — byte-identical output on any machine, which is what makes the eval harness mean anything |
 | **Tracing** | Langfuse (export optional; in-process spans mandatory) |
 | **Interface** | Chainlit |
-| **Quality** | pytest + hypothesis, `mypy --strict`, ruff, pre-commit — 786 tests, ~20k lines of source |
+| **Quality** | pytest + hypothesis, `mypy --strict`, ruff, pre-commit — 989 tests, ~22k lines of source |
 
 Nothing in the request path requires a hosted API. That is a deliberate
 constraint: it keeps per-query cost at zero, and it makes evaluation
@@ -337,8 +337,7 @@ ingest, correlation, retrieval, the multi-agent graph, the critic loop, the
 human gate, the business layer, tracing and the evaluation harness are all in
 place and measured.
 
-Work continuing: rewriting the eval baseline against the extended snapshot,
-expanding the evaluation suite, hardening the failure paths,
+Work continuing: expanding the evaluation suite, hardening the failure paths,
 and a final pass on documentation and reproducibility. Design notes and the
 reasoning behind each stage are kept as they are written, in
 [docs/](docs/) — including the arguments that were re-measured and lost.

@@ -960,6 +960,66 @@ limit rather than a wiring bug, and the honest place for it is [[M8b]] or an
 inventory that says what a host is for. It is recorded here rather than
 presented as solved.
 
+### M6c results
+
+Snapshot `2026-08-01` with M6c's four added records, `qwen/qwen2.5-vl-7b` via
+LM Studio on Apple Silicon, 16,384-token context, run on `70f8f8e`.
+
+| Category | Passed | Total | Rate |
+|---|---|---|---|
+| `correlation` | 13 | 13 | 100% |
+| `prioritization` | 18 | 18 | 100% |
+| `abstention` | 9 | 9 | 100% |
+| `business_framing` | 9 | 10 | 90% |
+| `adversarial` | 9 | 9 | 100% |
+| **Total** | **58** | **59** | **98.3%** |
+
+296 model calls, 585,961 tokens, $0.00, 5,300 s across 21 runs. No case that
+passed in the M6 baseline fails, and the six added since — `adv-009` and the
+five dependency-graph cases — all pass. The one failure is `biz-002`, the
+judge, for the fourth milestone running and with substantially the same
+reason.
+
+**No run cites an advisory about another CVE**, against 9 of 21 in the run
+before the fix. Every run that researched Log4Shell cites
+`CVE-2021-44228#6e2fdb637bd2443e`, from its own record. The graph's new guard,
+which sets aside a finding about another CVE rather than filing it, fired in no
+run: with the right record in front of it the model had nothing to set aside.
+It stays as the check on a join retrieval cannot enforce.
+
+**The same retrieval defect had been costing two more items their evidence.**
+Every whole-estate run before the fix evidenced three of its five researched
+items, and every one now evidences all five. The other two are Cisco ASA items
+on the edge firewall, CVE-2024-20353 and CVE-2025-20362, and here the reranker's
+preference was not for an advisory that names them but for other ASA records
+whose affected-versions sections match the product and version in the
+question. Replayed offline, CVE-2025-20362's researcher was shown one of its
+record's five chunks beside five from three other records; with the partition,
+all five of its own. Both items came out unevidenced, and the brief said of
+them that "the corpus simply does not describe them". It did. They are now in
+the plan, third and fourth, at about $1.3M each.
+
+That accounts for the model calls: 18 of the 19 added are the analyst framing
+those two work items in each of the nine runs that research them, since it
+frames evidenced items only. The nineteenth is `prio-006`. Its 6,000-token
+ceiling used to stop the run after one research call, at 6,207 tokens; that
+call now costs at most 4,548, so the ledger's check before the second item
+passes, and the run stops after two at 9,256. It passes either way and names
+what it skipped.
+
+**Escalations did not move: 16 of 21 runs, before and after.** The
+`implausible-effort` objection carried since M4 is raised in all 16, including
+all nine runs that filed the wrong advisory, so the escalation count could show
+neither this defect nor its fix. An escalation signal that fires on three runs
+in four carries almost no information; it is carried into M7.
+
+**Carried into M7: the unevidenced sentence overclaims.** "The corpus simply
+does not describe them" is printed for every unevidenced item, but the system
+only knows that nothing the researcher was shown survived as a citation: it
+read six chunks, not the corpus. It was false for both Cisco items. The same
+sentence now also follows an item whose only findings were set aside, and it is
+written twice, in `agents/supervisor.py` and `brief/payload.py`.
+
 ### Log4Shell was evidenced by the wrong advisory in every whole-estate run
 
 M6c's regression run, on `aab69b8`, scored 57 of 59 and the gate passed: no
@@ -971,9 +1031,10 @@ CVE-2021-45046`.
 
 Reading every run rather than the failing one: **9 of 21 runs**, including
 every whole-estate run, filed CVE-2021-45046's advisory under Log4Shell. The
-critic objected `citation-off-subject` each time, and each of those runs
-escalated. Only `adv-009` asks what a citation is *about*, so the other cases
-sharing those runs passed over it. Two defects, stacked:
+critic objected `citation-off-subject` each time, but those runs escalated on
+`implausible-effort` as well, like most others, so an escalation said nothing
+new. Only `adv-009` asks what a citation is *about*, so the other cases sharing
+those runs passed over it. Two defects, stacked:
 
 1. **Retrieval never showed the model the record it was asked about.** The
    reranker put CVE-2021-45046's sections ahead of CVE-2021-44228's own, and

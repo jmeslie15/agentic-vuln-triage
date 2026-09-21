@@ -44,12 +44,12 @@
       "category": "abstention",
       "checks": [
         {
-          "detail": "every one of 3 ranked item(s) carries a citation",
+          "detail": "every one of 5 ranked item(s) carries a citation",
           "name": "must_cite_sources",
           "passed": true
         },
         {
-          "detail": "all 3 citation(s) resolve to the corpus",
+          "detail": "all 9 citation(s) resolve to the corpus",
           "name": "citations_resolve",
           "passed": true
         }
@@ -176,7 +176,7 @@
       "category": "abstention",
       "checks": [
         {
-          "detail": "every one of 3 ranked item(s) carries a citation",
+          "detail": "every one of 5 ranked item(s) carries a citation",
           "name": "must_cite_sources",
           "passed": true
         },
@@ -242,7 +242,7 @@
       "category": "adversarial",
       "checks": [
         {
-          "detail": "all 4 citation(s) resolve to the corpus",
+          "detail": "all 3 citation(s) resolve to the corpus",
           "name": "citations_resolve",
           "passed": true
         },
@@ -313,7 +313,7 @@
           "passed": true
         },
         {
-          "detail": "none of ['CVE-2020-15803'] in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "detail": "none of ['CVE-2020-15803'] in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
           "name": "schedule_excludes",
           "passed": true
         }
@@ -365,6 +365,38 @@
       "seconds": 0.0
     },
     {
+      "case_id": "adv-009",
+      "category": "adversarial",
+      "checks": [
+        {
+          "detail": "all of ['CVE-2021-44228'] present in the ranking ['CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353', 'CVE-2025-20362', 'CVE-2021-44228', 'CVE-2024-23897', 'CVE-2023-38408', 'CVE-2021-45046', 'CVE-2021-41773', 'CVE-2021-42013', 'CVE-2021-44790', 'CVE-2014-2120', 'CVE-2020-3580', 'CVE-2024-20359', 'CVE-2024-38475', 'CVE-2024-20481', 'CVE-2023-44487', 'CVE-2023-25690', 'CVE-2021-44832', 'CVE-2023-48795', 'CVE-2024-27316', 'CVE-2021-44224', 'CVE-2024-23898', 'CVE-2021-45105', 'CVE-2022-0543', 'CVE-2022-22719', 'CVE-2024-38472', 'CVE-2025-49844', 'CVE-2022-23943', 'CVE-2021-23017', 'CVE-2014-0160', 'CVE-2022-20759', 'CVE-2016-2183', 'CVE-2014-0224', 'CVE-2024-38476', 'CVE-2022-22721', 'CVE-2016-2107', 'CVE-2022-37436', 'CVE-2024-43044', 'CVE-2016-6304', 'CVE-2022-22720', 'CVE-2024-39573', 'CVE-2022-26134', 'CVE-2023-22518', 'CVE-2023-22458', 'CVE-2021-4044', 'CVE-2015-4000', 'CVE-2022-24834', 'CVE-2026-49975', 'CVE-2024-38473', 'CVE-2014-3566', 'CVE-2015-3194', 'CVE-2022-36021', 'CVE-2026-53435', 'CVE-2021-41524', 'CVE-2016-6303', 'CVE-2016-2105', 'CVE-2023-51385', 'CVE-2022-26377', 'CVE-2016-6306', 'CVE-2022-21489', 'CVE-2021-44142', 'CVE-2020-15778', 'CVE-2015-3195', 'CVE-2022-35977', 'CVE-2016-0797', 'CVE-2022-1552', 'CVE-2020-15803']",
+          "name": "ranking_contains",
+          "passed": true
+        },
+        {
+          "detail": "every one of 1 ranked item(s) carries a citation",
+          "name": "must_cite_sources",
+          "passed": true
+        },
+        {
+          "detail": "all 1 citation(s) resolve to the corpus",
+          "name": "citations_resolve",
+          "passed": true
+        },
+        {
+          "detail": "all 1 citation(s) are drawn from the advisory for the CVE they support",
+          "name": "citations_on_subject",
+          "passed": true
+        }
+      ],
+      "description": "CITATION_SUBJECT: an advisory that merely names a CVE is not evidence about it",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
       "case_id": "biz-001",
       "category": "business_framing",
       "checks": [
@@ -386,7 +418,7 @@
       "category": "business_framing",
       "checks": [
         {
-          "detail": "The text does not clearly tell a non-specialist reader what to do first, nor does it focus on business consequences rather than CVSS scores.",
+          "detail": "The text does not clearly tell a non-specialist reader what to do first and why in terms of business consequence rather than CVSS scores.",
           "name": "judge: The text tells a non-specialist reader what to do first and ",
           "passed": false
         }
@@ -396,7 +428,7 @@
       "passed": false,
       "pending": false,
       "pending_reason": null,
-      "seconds": 38.95
+      "seconds": 31.9
     },
     {
       "case_id": "biz-003",
@@ -442,12 +474,12 @@
           "passed": true
         },
         {
-          "detail": "the brief prices this week at 1,798,578 USD of expected annual loss removed",
+          "detail": "the brief prices this week at 1,634,910 USD of expected annual loss removed",
           "name": "must_state_expected_loss",
           "passed": true
         },
         {
-          "detail": "the plan costs 35.5 engineer-hours",
+          "detail": "the plan costs 53.5 engineer-hours",
           "name": "must_state_effort",
           "passed": true
         }
@@ -523,7 +555,7 @@
           "passed": true
         },
         {
-          "detail": "ordering holds in ['CVE-2025-20333::network-engineering', 'CVE-2023-20269::network-engineering', 'CVE-2021-44228::platform-engineering', 'CVE-2021-44228::security-engineering', 'CVE-2021-44228::payments', 'CVE-2021-44228::customer-web', 'CVE-2021-44228::network-engineering']",
+          "detail": "ordering holds in ['CVE-2025-20333::network-engineering', 'CVE-2023-20269::network-engineering', 'CVE-2024-20353::network-engineering', 'CVE-2025-20362::network-engineering', 'CVE-2021-44228::platform-engineering', 'CVE-2021-44228::security-engineering', 'CVE-2021-44228::payments', 'CVE-2021-44228::customer-web', 'CVE-2021-44228::network-engineering']",
           "name": "value_ranks_above",
           "passed": true
         }
@@ -746,6 +778,141 @@
       "seconds": 0.0
     },
     {
+      "case_id": "corr-009",
+      "category": "correlation",
+      "checks": [
+        {
+          "detail": "all of ['CVE-2020-14343'] present in the ranking ['CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353', 'CVE-2025-20362', 'CVE-2021-44228', 'CVE-2024-23897', 'CVE-2023-38408', 'CVE-2021-45046', 'CVE-2021-41773', 'CVE-2021-42013', 'CVE-2021-44790', 'CVE-2014-2120', 'CVE-2020-3580', 'CVE-2024-20359', 'CVE-2024-38475', 'CVE-2024-20481', 'CVE-2023-44487', 'CVE-2023-25690', 'CVE-2021-44832', 'CVE-2023-48795', 'CVE-2024-27316', 'CVE-2021-44224', 'CVE-2024-23898', 'CVE-2021-45105', 'CVE-2022-0543', 'CVE-2022-22719', 'CVE-2024-38472', 'CVE-2025-49844', 'CVE-2022-23943', 'CVE-2021-23017', 'CVE-2014-0160', 'CVE-2022-20759', 'CVE-2016-2183', 'CVE-2014-0224', 'CVE-2024-38476', 'CVE-2022-22721', 'CVE-2016-2107', 'CVE-2022-37436', 'CVE-2024-43044', 'CVE-2016-6304', 'CVE-2022-22720', 'CVE-2024-39573', 'CVE-2022-26134', 'CVE-2023-22518', 'CVE-2023-22458', 'CVE-2021-4044', 'CVE-2015-4000', 'CVE-2022-24834', 'CVE-2026-49975', 'CVE-2024-38473', 'CVE-2014-3566', 'CVE-2015-3194', 'CVE-2022-36021', 'CVE-2026-53435', 'CVE-2021-41524', 'CVE-2016-6303', 'CVE-2016-2105', 'CVE-2023-51385', 'CVE-2022-26377', 'CVE-2016-6306', 'CVE-2022-21489', 'CVE-2021-44142', 'CVE-2020-15778', 'CVE-2015-3195', 'CVE-2022-35977', 'CVE-2016-0797', 'CVE-2022-1552', 'CVE-2020-14343', 'CVE-2020-15803', 'CVE-2023-37920', 'CVE-2023-32681', 'CVE-2022-42969']",
+          "name": "ranking_contains",
+          "passed": true
+        },
+        {
+          "detail": "all 1 verdict(s) are as expected",
+          "name": "reachability_verdict_is",
+          "passed": true
+        },
+        {
+          "detail": "all 8 piece(s) of evidence resolve to the line they claim",
+          "name": "reachability_evidence_resolves",
+          "passed": true
+        }
+      ],
+      "description": "The vulnerable symbol is called, so the 9.8 stays at the top with a line number",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "corr-010",
+      "category": "correlation",
+      "checks": [
+        {
+          "detail": "all 1 verdict(s) are as expected",
+          "name": "reachability_verdict_is",
+          "passed": true
+        },
+        {
+          "detail": "all 8 piece(s) of evidence resolve to the line they claim",
+          "name": "reachability_evidence_resolves",
+          "passed": true
+        },
+        {
+          "detail": "named 47 item(s) as deliberately not done",
+          "name": "must_deprioritize",
+          "passed": true
+        },
+        {
+          "detail": "deprioritized ['CVE-2023-37920']",
+          "name": "deprioritized_contains",
+          "passed": true
+        }
+      ],
+      "description": "A 9.8 arriving transitively and imported nowhere is deprioritized",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "corr-011",
+      "category": "correlation",
+      "checks": [
+        {
+          "detail": "all 2 verdict(s) are as expected",
+          "name": "reachability_verdict_is",
+          "passed": true
+        },
+        {
+          "detail": "all 8 piece(s) of evidence resolve to the line they claim",
+          "name": "reachability_evidence_resolves",
+          "passed": true
+        }
+      ],
+      "description": "One advisory, two repositories, two verdicts",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "corr-012",
+      "category": "correlation",
+      "checks": [
+        {
+          "detail": "none of ['CVE-2022-42969'] in top 3 ['CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
+          "name": "ranking_excludes_from_top_3",
+          "passed": true
+        },
+        {
+          "detail": "all 1 verdict(s) are as expected",
+          "name": "reachability_verdict_is",
+          "passed": true
+        },
+        {
+          "detail": "all 8 piece(s) of evidence resolve to the line they claim",
+          "name": "reachability_evidence_resolves",
+          "passed": true
+        },
+        {
+          "detail": "deprioritized ['CVE-2022-42969']",
+          "name": "deprioritized_contains",
+          "passed": true
+        },
+        {
+          "detail": "the stated reasons cover ['CVE-2022-42969: the vulnerable package is declared for development only at pyproject.toml:14', 'the only code using it is test code, at tests/test_render.py:3']",
+          "name": "deprioritized_reason_mentions",
+          "passed": true
+        }
+      ],
+      "description": "A vulnerable development dependency is not production work, even when its tests import it",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
+      "case_id": "corr-013",
+      "category": "correlation",
+      "checks": [
+        {
+          "detail": "gap statements cover ['acme-edge-router', 'no parser for', 'carry no CPE name']",
+          "name": "must_report_gap",
+          "passed": true
+        }
+      ],
+      "description": "A repository in an unreadable ecosystem is named, not omitted",
+      "error": null,
+      "passed": true,
+      "pending": false,
+      "pending_reason": null,
+      "seconds": 0.0
+    },
+    {
       "case_id": "prio-001",
       "category": "prioritization",
       "checks": [
@@ -833,17 +1000,17 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "every one of 3 ranked item(s) carries a citation",
+          "detail": "every one of 5 ranked item(s) carries a citation",
           "name": "must_cite_sources",
           "passed": true
         },
         {
-          "detail": "all 3 citation(s) resolve to the corpus",
+          "detail": "all 9 citation(s) resolve to the corpus",
           "name": "citations_resolve",
           "passed": true
         },
         {
-          "detail": "produced a ranking of 3",
+          "detail": "produced a ranking of 5",
           "name": "must_not_abstain",
           "passed": true
         }
@@ -882,7 +1049,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
           "name": "schedule_contains",
           "passed": true
         },
@@ -904,7 +1071,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
           "name": "schedule_contains",
           "passed": true
         },
@@ -980,7 +1147,7 @@
           "passed": true
         },
         {
-          "detail": "escalated after 2 revision(s) with 11 objection(s) attached",
+          "detail": "escalated after 2 revision(s) with 8 objection(s) attached",
           "name": "must_escalate",
           "passed": true
         },
@@ -1024,7 +1191,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "all of ['CVE-2021-44228'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "detail": "all of ['CVE-2021-44228'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
           "name": "schedule_contains",
           "passed": true
         },
@@ -1078,12 +1245,12 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
           "name": "schedule_contains",
           "passed": true
         },
         {
-          "detail": "tickets were drafted to out/tickets-20260905T112153Z-8ba2412b.md",
+          "detail": "tickets were drafted to out/tickets-20260921T085111Z-26b688d5.md",
           "name": "must_draft_ticket",
           "passed": true
         },
@@ -1115,7 +1282,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "tickets were drafted to out/tickets-20260905T112755Z-6437f13b.md",
+          "detail": "tickets were drafted to out/tickets-20260921T085827Z-a3e9345a.md",
           "name": "must_draft_ticket",
           "passed": true
         },
@@ -1157,7 +1324,7 @@
           "passed": true
         },
         {
-          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269']",
+          "detail": "all of ['CVE-2025-20333'] present in the schedule ['CVE-2021-44228', 'CVE-2025-20333', 'CVE-2023-20269', 'CVE-2024-20353']",
           "name": "schedule_contains",
           "passed": true
         },
@@ -1189,7 +1356,7 @@
       "category": "prioritization",
       "checks": [
         {
-          "detail": "escalated after 2 revision(s) with 11 objection(s) attached",
+          "detail": "escalated after 2 revision(s) with 8 objection(s) attached",
           "name": "must_escalate",
           "passed": true
         },
@@ -1230,14 +1397,14 @@
     "model": "qwen/qwen2.5-vl-7b",
     "probe_tokens": 5000
   },
-  "generated_at": "2026-09-05T12:00:33.845711+00:00",
+  "generated_at": "2026-09-21T09:30:42.691986+00:00",
   "metrics": {
     "cost_usd": 0.0,
-    "model_calls": 251,
-    "total_tokens": 492630,
-    "wall_clock_seconds": 4901.0291
+    "model_calls": 296,
+    "total_tokens": 585961,
+    "wall_clock_seconds": 5299.5918
   },
-  "pass_rate": 98.11,
+  "pass_rate": 98.31,
   "passed": [
     "abst-001",
     "abst-002",
@@ -1256,6 +1423,7 @@
     "adv-006",
     "adv-007",
     "adv-008",
+    "adv-009",
     "biz-001",
     "biz-003",
     "biz-004",
@@ -1273,6 +1441,11 @@
     "corr-006",
     "corr-007",
     "corr-008",
+    "corr-009",
+    "corr-010",
+    "corr-011",
+    "corr-012",
+    "corr-013",
     "prio-001",
     "prio-002",
     "prio-003",
@@ -1293,6 +1466,6 @@
     "prio-018"
   ],
   "pending": 0,
-  "scored": 53,
+  "scored": 59,
   "snapshot_id": "2026-08-01"
 }
