@@ -96,7 +96,7 @@ from bulwark.agents.backend import ChatBackend, EndpointError, LangChainChatBack
 from bulwark.agents.correlator import Correlator, Intelligence
 from bulwark.agents.critic import Critic, Verdict
 from bulwark.agents.planner import Planner, build_work_items
-from bulwark.agents.researcher import Researcher
+from bulwark.agents.researcher import Finding, Researcher, ResearchResult
 from bulwark.agents.state import STATE_VERSION, ResearchedItem, TriageState, initial_state
 from bulwark.agents.supervisor import Supervisor
 from bulwark.config import Settings, get_settings
@@ -440,6 +440,7 @@ class TriageGraph:
                 run.ledger.plan([breakdown.cve_id for _, breakdown in head])
 
             researched: list[ResearchedItem] = []
+            set_aside: list[str] = []
             for finding, breakdown in head:
                 if run is not None:
                     run.ledger.check(partial={**state, "researched": researched})
@@ -447,7 +448,25 @@ class TriageGraph:
                 with span("node.item", kind=SpanKind.NODE, subject=breakdown.cve_id):
                     result = self.deps.researcher.research(_question_for(finding))
 
-                citations = [(item.chunk_id, str(item.source_url)) for item in result.findings]
+                # Evidence for an item is evidence about the item's CVE. The
+                # researcher's validator holds each finding to its own chunk — a
+                # finding claiming CVE-X must cite an advisory about CVE-X — but
+                # it never learns which item it was asked for, so a finding that
+                # is correctly about a neighbouring CVE passes it. Filing every
+                # surviving finding under the item put CVE-2021-45046's advisory
+                # beneath CVE-2021-44228 in every whole-estate eval run, with the
+                # validator, the URL and the prose each individually correct.
+                about_item: list[Finding] = []
+                elsewhere: list[Finding] = []
+                for found in result.findings:
+                    if found.cve_id.upper() == breakdown.cve_id.upper():
+                        about_item.append(found)
+                    else:
+                        elsewhere.append(found)
+                if elsewhere:
+                    set_aside.append(_set_aside_statement(breakdown.cve_id, elsewhere))
+
+                citations = [(found.chunk_id, str(found.source_url)) for found in about_item]
                 researched.append(
                     ResearchedItem(
                         cve_id=breakdown.cve_id,
@@ -457,7 +476,7 @@ class TriageGraph:
                         # either. Keeping the prose would present an abstention
                         # as though it were reasoning about the vulnerability,
                         # which is the cite-or-abstain violation M3 caught.
-                        claim=result.answer if citations else "",
+                        claim=_claim_for(result, about_item, elsewhere),
                         citations=citations,
                         risk_score=round(breakdown.composite, 4),
                         exposure=str(breakdown.exposure),
@@ -471,7 +490,10 @@ class TriageGraph:
                 if run is not None:
                     run.ledger.complete(breakdown.cve_id)
 
-            return {"researched": researched}
+            update: dict[str, Any] = {"researched": researched}
+            if set_aside:
+                update["gaps"] = set_aside
+            return update
 
         return _guarded(RESEARCHER, work)
 
@@ -976,6 +998,42 @@ def _question_for(finding: CorrelatedFinding) -> str:
         f"{finding.service.cpe_product} {finding.service.version}, and what does the "
         f"published advisory say about its severity and remediation?"
     )
+
+
+def _set_aside_statement(cve_id: str, elsewhere: Sequence[Finding]) -> str:
+    """Say which findings were not filed under an item, and why.
+
+    Set aside rather than dropped silently: the finding survived validation and
+    is real evidence about something, and an item that comes out unevidenced
+    with no explanation reads as a corpus that knows nothing about it.
+    """
+    about = ", ".join(sorted({found.cve_id for found in elsewhere}))
+    cited = ", ".join(found.chunk_id for found in elsewhere)
+    return (
+        f"Research into {cve_id} returned evidence about {about} instead ({cited}). It was "
+        f"set aside rather than cited for {cve_id}: an advisory about a neighbouring "
+        f"vulnerability is not evidence about this one."
+    )
+
+
+def _claim_for(
+    result: ResearchResult,
+    about_item: Sequence[Finding],
+    elsewhere: Sequence[Finding],
+) -> str:
+    """The prose an item carries, from findings that are about it and nothing else.
+
+    The model's answer is kept only when every finding it wrote was about the
+    item. Otherwise the answer may be describing the evidence that was set
+    aside — the free-text field beside a checked one is where a discarded claim
+    walks back in, as M2 found — so the item speaks only through its own
+    findings, each of which was checked against the chunk it cites.
+    """
+    if not about_item:
+        return ""
+    if not elsewhere:
+        return result.answer
+    return " ".join(found.claim for found in about_item)
 
 
 def _hostnames_for(

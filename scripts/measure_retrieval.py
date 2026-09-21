@@ -1,16 +1,17 @@
-"""Measure whether the rerank stage earns its cost.
+"""Measure whether each stage after fusion earns its place.
 
     uv run python scripts/measure_retrieval.py
 
-Builds a labelled retrieval set from the seeded corpus, runs every query with
-and without reranking, and reports recall@k, MRR and added latency. The numbers
-go into ``docs/evaluation.md``.
+Builds a labelled retrieval set from the seeded corpus, runs every query in
+each configuration of :data:`CONFIGURATIONS`, and reports recall@k, MRR and
+added latency. The numbers go into ``docs/evaluation.md``.
 
 This is a *measurement*, not an evaluation harness. It asks one narrow
-question — does the cross-encoder put better chunks in the top k than fusion
-alone — and answers it with a number. The evaluation harness, its cases, its
-gates and its adversarial suite are M3's work and are deliberately not started
-here.
+question per stage — does the cross-encoder put better chunks in the top k than
+fusion alone, and does putting the advisory about a named identifier first cost
+the reranker anything — and answers each with a number. The evaluation harness,
+its cases, its gates and its adversarial suite are M3's work and are
+deliberately not started here.
 
 **How the labelled set is built, and what that costs in validity.** The pairs
 are derived from the corpus rather than written by a human: for each sampled
@@ -66,6 +67,18 @@ _REMEDIATION_SECTIONS = ("patch", "fix", "mitigat", "workaround", "remediat", "u
 #: Below this many chunks an advisory has no internal structure to choose
 #: between, so a remediation query over it measures nothing.
 _MIN_CHUNKS_FOR_SECTION_QUERY = 3
+
+#: What is measured, in the order reported: a label, whether to rerank, and
+#: whether to put chunks about a named identifier first. Each row adds one stage
+#: to the row above it, so the difference between neighbours is that stage's
+#: alone. The first two are M2's configurations and pass ``subject_first=False``
+#: explicitly, because the setting now defaults on and would otherwise change
+#: what those rows mean.
+CONFIGURATIONS: tuple[tuple[str, bool, bool], ...] = (
+    ("hybrid only", False, False),
+    ("hybrid + rerank", True, False),
+    ("hybrid + rerank + subject first", True, True),
+)
 
 
 @dataclass(frozen=True)
@@ -209,6 +222,7 @@ def measure(
     embedder: Embedder,
     settings: Settings,
     use_rerank: bool,
+    subject_first: bool,
     label: str,
 ) -> Measurement:
     """Run every query in one configuration and score the results."""
@@ -225,6 +239,7 @@ def measure(
             settings=settings,
             limit=max(CUTOFFS),
             use_rerank=use_rerank,
+            subject_first=subject_first,
         )
         latencies.append((time.perf_counter() - started) * 1000.0)
 
@@ -278,7 +293,7 @@ def run(
         typer.Option("--sample", help="Advisories to sample; each yields up to two queries."),
     ] = 16,
 ) -> None:
-    """Measure retrieval with and without the rerank stage."""
+    """Measure retrieval in each configuration, overall and by query shape."""
     settings = get_settings()
 
     try:
@@ -309,18 +324,18 @@ def run(
         # Warm both models so the first query does not carry the load time.
         embedder.embed_query("warm up")
 
-        overall: list[Measurement] = []
-        for use_rerank, label in ((False, "hybrid only"), (True, "hybrid + rerank")):
-            overall.append(
-                measure(
-                    queries,
-                    store=store,
-                    embedder=embedder,
-                    settings=settings,
-                    use_rerank=use_rerank,
-                    label=label,
-                )
+        overall = [
+            measure(
+                queries,
+                store=store,
+                embedder=embedder,
+                settings=settings,
+                use_rerank=use_rerank,
+                subject_first=subject_first,
+                label=label,
             )
+            for label, use_rerank, subject_first in CONFIGURATIONS
+        ]
 
         console.print(_table(overall, "All queries"))
 
@@ -338,9 +353,10 @@ def run(
                             embedder=embedder,
                             settings=settings,
                             use_rerank=use_rerank,
+                            subject_first=subject_first,
                             label=label,
                         )
-                        for use_rerank, label in ((False, "hybrid only"), (True, "hybrid + rerank"))
+                        for label, use_rerank, subject_first in CONFIGURATIONS
                     ],
                     f"{kind.capitalize()} queries only",
                 )

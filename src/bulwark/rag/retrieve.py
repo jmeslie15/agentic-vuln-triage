@@ -21,11 +21,21 @@ than a weighted sum of the raw scores because the three arms produce numbers on
 incomparable scales — a cosine similarity, a ``ts_rank``, and a constant — and
 any weighting of those is an invented number pretending to be a measurement.
 Rank is the only thing the three agree on.
+
+Two stages follow fusion. A cross-encoder rereads the query against each
+candidate, which is what finds the right *section* of an advisory. It cannot
+see which advisory the question named, and left last it undoes the identifier
+arm's work — ranking a record with a near-identical identifier, or one that
+merely mentions the CVE, above the record about it. So when a question names
+an identifier, chunks about it then go first: a stable partition, which keeps
+the reranker's order within each half. Both are measured in
+``docs/evaluation.md``.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from bulwark.config import Settings, get_settings
@@ -63,6 +73,8 @@ class RetrievalTrace:
     fused_hits: int
     reranked: bool
     returned: int
+    #: How many returned chunks are about an identifier the question named.
+    about_named: int = 0
 
 
 def identifiers_in_query(query: str) -> tuple[str, ...]:
@@ -125,6 +137,7 @@ def retrieve(
     settings: Settings | None = None,
     limit: int | None = None,
     use_rerank: bool | None = None,
+    subject_first: bool | None = None,
 ) -> tuple[list[RetrievedChunk], RetrievalTrace]:
     """Retrieve the chunks most likely to answer a question.
 
@@ -136,6 +149,8 @@ def retrieve(
         limit: How many chunks to return. Defaults to ``retrieval_final_k``.
         use_rerank: Override the configured rerank setting. Used by the
             retrieval evaluation to measure both paths in one run.
+        subject_first: Override ``retrieval_subject_first``, for the same
+            reason.
 
     Returns:
         The chunks, best first, and a trace of what each arm contributed.
@@ -144,6 +159,7 @@ def retrieve(
     model = embedder or get_embedder()
     final_k = limit if limit is not None else resolved.retrieval_final_k
     rerank_on = resolved.rerank_enabled if use_rerank is None else use_rerank
+    subject_first_on = resolved.retrieval_subject_first if subject_first is None else subject_first
 
     identifiers = identifiers_in_query(query)
 
@@ -191,8 +207,16 @@ def retrieve(
                 results = rerank(query, fused, settings=resolved)
                 reranking.annotate(candidates=len(fused), model=resolved.rerank_model_name)
 
+        if subject_first_on and identifiers:
+            results = about_named_first(results, identifiers)
+
         results = results[:final_k]
-        hybrid.annotate(returned=len(results), reranked=bool(rerank_on and fused))
+        about_named = sum(1 for hit in results if _is_about(hit, identifiers))
+        hybrid.annotate(
+            returned=len(results),
+            reranked=bool(rerank_on and fused),
+            about_named=about_named,
+        )
 
     trace = RetrievalTrace(
         query=query,
@@ -203,5 +227,33 @@ def retrieve(
         fused_hits=len(fused),
         reranked=bool(rerank_on and fused),
         returned=len(results),
+        about_named=about_named,
     )
     return results, trace
+
+
+def about_named_first(
+    hits: Sequence[RetrievedChunk],
+    identifiers: Sequence[str],
+) -> list[RetrievedChunk]:
+    """Put chunks about an identifier the question names ahead of all others.
+
+    A stable partition, so both halves keep the order they arrived in. It
+    decides nothing about relevance between sections — that stays the
+    reranker's — only that a neighbouring advisory which merely names the
+    identifier cannot displace the advisory about it. The same distinction the
+    citation check draws, applied one stage earlier: a chunk the researcher
+    may not cite for a CVE should not take a place a citable one needed.
+    """
+    about = [hit for hit in hits if _is_about(hit, identifiers)]
+    rest = [hit for hit in hits if not _is_about(hit, identifiers)]
+    return about + rest
+
+
+def _is_about(hit: RetrievedChunk, identifiers: Sequence[str]) -> bool:
+    """Whether a chunk's own advisory is, or is about, a named identifier."""
+    named = {identifier.upper() for identifier in identifiers}
+    chunk = hit.chunk
+    return chunk.advisory_id.upper() in named or any(
+        cve.upper() in named for cve in chunk.subject_cve_ids
+    )

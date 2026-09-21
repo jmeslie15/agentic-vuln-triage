@@ -332,6 +332,36 @@ def test_evidence_from_a_neighbouring_advisory_reaches_nothing(misciting_deps):
     assert off_subject == []
 
 
+def test_a_finding_about_a_neighbouring_cve_is_not_filed_under_this_one(
+    neighbour_reporting_deps,
+):
+    """The honest version of the same mistake, which the validator cannot see.
+
+    The finding says it is about CVE-2021-45046 and cites CVE-2021-45046's
+    advisory, so every check on the finding itself passes. Whether it is
+    evidence for the *item* is a question only the graph can ask, because only
+    the graph knows which item the research was for.
+    """
+    state, _ = TriageGraph(neighbour_reporting_deps).run("What should we patch this week?")
+
+    assert state["researched"], "the head should have been researched"
+    for item in state["researched"]:
+        for chunk_id, _ in item["citations"]:
+            assert chunk_id.partition("#")[0] == item["cve_id"], (item["cve_id"], chunk_id)
+        if not item["citations"]:
+            assert item["unevidenced"]
+            assert item["claim"] == ""
+
+
+def test_evidence_set_aside_for_being_about_another_cve_is_named(neighbour_reporting_deps):
+    """Set aside, not dropped: the brief says what came back and why it was not used."""
+    state, _ = TriageGraph(neighbour_reporting_deps).run("What should we patch this week?")
+
+    set_aside = [gap for gap in state["gaps"] if "set aside rather than cited" in gap]
+    assert set_aside
+    assert all("returned evidence about CVE-" in gap for gap in set_aside)
+
+
 def test_an_item_whose_only_evidence_was_off_subject_is_reported_unevidenced(
     misciting_deps,
 ):

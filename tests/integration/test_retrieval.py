@@ -195,6 +195,49 @@ class TestEndToEndRetrieval:
         assert trace.returned == 0
 
 
+class TestTheAdvisoryAboutANamedCveComesFirst:
+    """A neighbouring advisory that names a CVE must not displace the one about it.
+
+    Against the committed snapshot, offline. The question is the one the graph
+    asks about every Log4Shell item. Fusion ranked four of CVE-2021-44228's
+    five chunks in its top five; the reranker then put CVE-2021-45046's
+    sections first — that record opens by naming CVE-2021-44228 — and the
+    description, severity and affected versions of the record the question was
+    about fell out of the six the researcher reads. The model then cited the
+    only substantive text it had, which was about the wrong vulnerability, in
+    every whole-estate eval run.
+    """
+
+    QUESTION = (
+        "What is known about CVE-2021-44228 affecting log4j 2.14.1, and what does the "
+        "published advisory say about its severity and remediation?"
+    )
+
+    @staticmethod
+    def _about(hits: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        return [hit for hit in hits if "CVE-2021-44228" in hit.chunk.subject_cve_ids]
+
+    def test_the_record_about_the_named_cve_reaches_the_researcher(self, golden_snapshot):
+        hits, trace = retrieve(self.QUESTION, store=golden_snapshot.store())
+        sections = {hit.chunk.section for hit in self._about(hits)}
+        assert {"Description", "Severity", "Affected versions"} <= sections
+        assert trace.about_named == len(self._about(hits))
+
+    def test_without_it_the_neighbouring_advisory_crowds_the_record_out(self, golden_snapshot):
+        """The defect, kept reproducible: the reranker alone returns this."""
+        hits, trace = retrieve(self.QUESTION, store=golden_snapshot.store(), subject_first=False)
+        assert {hit.chunk.section for hit in self._about(hits)} <= {"References"}
+        assert trace.about_named <= 1
+
+    def test_the_reranker_still_orders_the_sections_of_the_right_advisory(self, golden_snapshot):
+        """The job rerank was kept for is choosing between sections, and that survives."""
+        store = golden_snapshot.store()
+        first, _ = retrieve(self.QUESTION, store=store)
+        reranked, _ = retrieve(self.QUESTION, store=store, subject_first=False, limit=20)
+        kept = [hit.chunk_id for hit in self._about(first)]
+        assert kept == [hit.chunk_id for hit in self._about(reranked)][: len(kept)]
+
+
 class TestQueryIdentifierExtraction:
     @pytest.mark.parametrize(
         ("query", "expected"),

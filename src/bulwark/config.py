@@ -723,6 +723,18 @@ class Settings(BaseSettings):
     #: expensive and more attackable.
     retrieval_final_k: int = 6
 
+    #: Whether a question that names a CVE or an advisory is answered from the
+    #: advisory about it first. Applied after the reranker as a stable
+    #: partition: chunks about a named identifier keep the reranker's order
+    #: among themselves and go ahead of every chunk that is not. The
+    #: cross-encoder still chooses between sections of the right advisory, the
+    #: job it was kept for, and can no longer put a neighbouring advisory's
+    #: sections in front of it — which it did for CVE-2021-44228, pushing that
+    #: record's description, severity and affected versions out of the six
+    #: chunks the researcher reads in favour of CVE-2021-45046's. A flag so the
+    #: retrieval evaluation can measure both paths, as with ``rerank_enabled``.
+    retrieval_subject_first: bool = True
+
     # ----------------------------------------------------------------------
     # Reranking
     # ----------------------------------------------------------------------

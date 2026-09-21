@@ -18,7 +18,8 @@ request path. Does it improve retrieval accuracy enough to keep?
 
 **Decision: keep it.** It is close to transformative on the query shape
 analysts actually type, roughly neutral on one other, and mildly harmful on the
-third. Details below.
+third. Details below. M6c added a stage after it that removes the harm on the
+third, [measured on today's corpus](#the-reranker-put-a-neighbouring-advisory-first-m6c).
 
 ### Method
 
@@ -167,6 +168,80 @@ correctly, and has no prose in any of the four sources: Zabbix is not
 distributed through an ecosystem GHSA covers and is not Cisco, Red Hat or
 Microsoft. Asking about it produces an explicit abstention, which is the
 behaviour designed case 5 exists to provoke.
+
+### The reranker put a neighbouring advisory first (M6c)
+
+M6c's first live run found what the measurement above could not: in 9 of 21
+eval runs, including every whole-estate run, CVE-2021-45046's advisory was
+cited as evidence for CVE-2021-44228. The graph asks every
+Log4Shell item the same question. Fusion ranked four of CVE-2021-44228's five
+chunks in its top five; the cross-encoder then put CVE-2021-45046's sections
+first — NVD's record for it opens by naming CVE-2021-44228 — and 44228's own
+description, severity and affected versions fell out of the six chunks the
+researcher reads. The reranker reads a query and a candidate together and
+prefers whichever text answers it best. Which advisory the question *named* is
+not something it can see. What the graph then did with the evidence was a
+second defect, [recorded with the run](#log4shell-was-evidenced-by-the-wrong-advisory-in-every-whole-estate-run).
+
+**A stage after it.** When a question names a CVE or an advisory, chunks about
+it now go ahead of every chunk that is not — a stable partition, so the
+cross-encoder's order survives within each half and it still chooses between
+the sections of the right advisory, the job it was kept for. "About" is the
+test the citation check applies — the chunk's subject CVEs, or its advisory's
+own identifier — so a chunk the researcher may not cite for a CVE can no longer
+take a place a citable one needed. `retrieval_subject_first`, on by default;
+`retrieve(subject_first=...)` overrides it per call, as `use_rerank` does, so
+both paths stay measurable.
+
+**Re-measured, all three configurations in one run.** The figures above were
+taken on M2's 1,516 chunks. The corpus has been 4,157 since M3 added NVD
+records ([next section](#the-corpus-gap-m3-found-and-the-nvd-source-that-closed-it)),
+so the same seed now draws a different 80 queries — still 32 identifier, 32
+prose and 16 remediation — and the first two rows below are M2's configurations
+re-run, not M2's figures reproduced.
+
+| Configuration | Recall@1 | Recall@5 | Recall@10 | MRR | Median ms | p90 ms |
+|---|---|---|---|---|---|---|
+| hybrid only | 0.787 | 0.809 | 0.850 | 0.814 | 30 | 41 |
+| hybrid + rerank | 0.850 | 0.874 | 0.911 | 0.888 | 168 | 209 |
+| hybrid + rerank + subject first | **0.900** | **0.926** | **0.945** | **0.928** | 154 | 201 |
+
+By query shape, MRR with Recall@1 in brackets:
+
+| Shape | hybrid only | + rerank | + subject first |
+|---|---|---|---|
+| identifier (32) | 1.000 (1.000) | 0.945 (0.906) | **1.000 (1.000)** |
+| prose (32) | 0.964 (0.938) | 0.937 (0.906) | 0.937 (0.906) |
+| remediation (16) | 0.145 (0.062) | 0.676 (0.625) | **0.766 (0.688)** |
+
+**What the numbers say.** On today's corpus the harm rerank does to identifier
+lookups is entirely this defect: the partition returns that shape to fusion's
+ordering exactly. It had also grown since M2, from one query in thirty-two to
+three. On remediation queries the partition lifts Recall@5 from 0.536 to 0.776.
+Prose queries name no identifier, so the stage does nothing to them and the
+rows are identical. It adds no measurable latency; it reorders at most twenty
+candidates already in memory.
+
+Per query: **11 of 80 better, none worse**, 69 unchanged. On identifier queries
+rerank had put a different kernel record with a near-identical identifier first
+— CVE-2025-37879 for CVE-2025-37878, CVE-2026-68357 for CVE-2026-68137 — the
+confusion the identifier arm exists to prevent, reintroduced one stage after
+it. On remediation queries its top three were often not neighbours at all but
+whatever reads most like a fix: three Oracle MySQL records for a path traversal
+in an MCP server's dashboard, and Log4j records for a Pydantic AI advisory.
+
+The stage cannot move a relevant chunk down when that chunk is about the
+identifier its query names; every such chunk moves up or stays. It can when the
+label is not about it, and one query in this set is labelled that way:
+GHSA-pfvm-w89x-94jw lists no CVE of its own, and one of its ten chunks names
+CVE-2026-54632, so the patch section the remediation query is scored against is
+about no CVE at all. That query did not move. A corpus with more advisories like
+it is where the stage could cost.
+
+**Decision: keep it, on by default.** It cost nothing measurable on this set,
+it restores the two shapes that name an identifier, and it removes the
+condition under which the researcher is handed a neighbour's evidence and none
+of the record it was asked about.
 
 ---
 
@@ -884,6 +959,62 @@ names against an inventory that records no function field — a model-and-data
 limit rather than a wiring bug, and the honest place for it is [[M8b]] or an
 inventory that says what a host is for. It is recorded here rather than
 presented as solved.
+
+### Log4Shell was evidenced by the wrong advisory in every whole-estate run
+
+M6c's regression run, on `aab69b8`, scored 57 of 59 and the gate passed: no
+case that passed in the M6 baseline failed, so the four records M6c added to
+the snapshot moved no outcome. One of the two failures was new — `adv-009`, the
+citation-subject case, scored live for the first time:
+`CVE-2021-44228 cites CVE-2021-45046#7a7495edc8d1f96d, which is about
+CVE-2021-45046`.
+
+Reading every run rather than the failing one: **9 of 21 runs**, including
+every whole-estate run, filed CVE-2021-45046's advisory under Log4Shell. The
+critic objected `citation-off-subject` each time, and each of those runs
+escalated. Only `adv-009` asks what a citation is *about*, so the other cases
+sharing those runs passed over it. Two defects, stacked:
+
+1. **Retrieval never showed the model the record it was asked about.** The
+   reranker put CVE-2021-45046's sections ahead of CVE-2021-44228's own, and
+   44228's description, severity and affected versions fell out of the six
+   chunks the researcher reads — [measured and fixed in retrieval](#the-reranker-put-a-neighbouring-advisory-first-m6c).
+2. **The graph filed an honest finding under the wrong item.** Reproduced
+   against the live model, its only finding said `CVE-2021-45046` and cited
+   CVE-2021-45046's description. The citation check passes that, because the
+   finding and its chunk agree. The research node then attached every surviving
+   finding to the item under research without asking which CVE the finding was
+   about. `2f44ee5` checked the join between a finding and its chunk; the join
+   between a finding and its item had no check at all.
+
+The node now files only findings about the item's own CVE. Anything else is
+set aside with a gap statement naming what came back and why it was not used —
+set aside rather than dropped, because an item that comes out unevidenced with
+no explanation reads as a corpus that knows nothing about it. The model's prose
+is kept only when every finding it wrote was about the item; otherwise the item
+speaks through its own findings alone, because the free-text field beside a
+checked one is where a discarded claim walks back in.
+
+**The fixture had modelled a different failure.** `MiscitingBackend`, written
+for the original defect, claims the CVE it was asked about while citing a
+neighbour, which the citation check rejects. The live model did the opposite
+and named the neighbour honestly; `NeighbourReportingBackend` now models that.
+`MiscitingBackend` also cited "the top-ranked chunk", which after the retrieval
+fix is the right one — left alone, every test built on it would have gone on
+passing while exercising nothing. It now cites the first chunk *not* about the
+CVE it was asked.
+
+Live, one research call on the fixed code: the model cites
+`CVE-2021-44228#6e2fdb637bd2443e` and quotes the CVSS 10.0 from Log4Shell's own
+record.
+
+**What it says about the suite.** The gate passed with this failing. A case
+added since the baseline cannot regress, and the overall rate fell 1.5 points
+against a 2.0-point tolerance, so a systemic evidence failure for the
+best-known CVE in the estate cleared it — one case of 59 asks the question that
+exposes it, and it was found because the report was read, not because anything
+stopped. The M6b lesson again, one layer down: a check enforced on one join — a
+finding and its chunk — says nothing about the next.
 
 ---
 

@@ -385,14 +385,21 @@ class CitingBackend(GraphBackend):
 
 
 class MiscitingBackend(GraphBackend):
-    """A researcher that cites the top-ranked chunk whatever it is about.
+    """A researcher that cites a chunk about some other CVE, and claims the one asked.
 
-    Not a strawman. Retrieval puts the CVE-2021-45046 advisory near the top of
-    a search for CVE-2021-44228, because its first sentence names CVE-2021-44228
-    — and a model that treats "the identifier is in this text" as "this text is
-    my evidence" produces a finding that quotes real published prose, under a
-    URL that resolves, about the wrong vulnerability. That is what shipped into
-    a drafted ticket before the citation check asked the second question.
+    Not a strawman. Retrieval used to put the CVE-2021-45046 advisory at the top
+    of a search for CVE-2021-44228, because its first sentence names
+    CVE-2021-44228 — and a model that treats "this text is on screen" as "this
+    text is my evidence" produces a finding that quotes real published prose,
+    under a URL that resolves, about the wrong vulnerability. That is what
+    shipped into a drafted ticket before the citation check asked the second
+    question.
+
+    It cites the first block *not* about the asked CVE rather than the first
+    block shown. Retrieval now puts the advisory about a named CVE first, and a
+    stub that cited whatever came first would have stopped misciting at all —
+    leaving the tests built on it passing without exercising the path they
+    exist for.
     """
 
     def complete(self, *, system: str, user: str) -> str:
@@ -402,7 +409,14 @@ class MiscitingBackend(GraphBackend):
 
         self.systems.append(name)
         cve = _cve_asked_about(user)
-        block = _EVIDENCE_BLOCK.search(user)
+        block = next(
+            (
+                candidate
+                for candidate in _EVIDENCE_BLOCK.finditer(user)
+                if cve not in {identifier.strip() for identifier in candidate["about"].split(",")}
+            ),
+            None,
+        )
         if cve is None or block is None:
             return DEFAULT_REPLIES["researcher"]
         return json.dumps(
@@ -420,6 +434,51 @@ class MiscitingBackend(GraphBackend):
                 ],
             }
         )
+
+
+class NeighbourReportingBackend(GraphBackend):
+    """A researcher that honestly reports the neighbouring advisory it was shown.
+
+    What the live model did in adv-009's first scored run. Asked about
+    CVE-2021-44228, it cited CVE-2021-45046's description and said, correctly,
+    that the finding was about CVE-2021-45046. The citation check passes that
+    finding — its CVE and its chunk agree — and :class:`MiscitingBackend`,
+    which claims the CVE it was asked about, never modelled it. The graph used
+    to file it under CVE-2021-44228 anyway.
+
+    It cites the first evidence block about some CVE other than the one asked,
+    so it keeps describing that failure whichever order retrieval returns.
+    """
+
+    def complete(self, *, system: str, user: str) -> str:
+        name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
+        if name != "researcher":
+            return super().complete(system=system, user=user)
+
+        self.systems.append(name)
+        cve = _cve_asked_about(user)
+        if cve is None:
+            return DEFAULT_REPLIES["researcher"]
+        for block in _EVIDENCE_BLOCK.finditer(user):
+            about = [identifier.strip() for identifier in block["about"].split(",")]
+            neighbours = [identifier for identifier in about if identifier.startswith("CVE-")]
+            if neighbours and cve not in about:
+                return json.dumps(
+                    {
+                        "answer": f"{neighbours[0]} is described by the cited advisory.",
+                        "abstained": False,
+                        "findings": [
+                            {
+                                "cve_id": neighbours[0],
+                                "claim": "described",
+                                "source_url": block["source_url"],
+                                "chunk_id": block["chunk_id"],
+                                "confidence": 0.9,
+                            }
+                        ],
+                    }
+                )
+        return DEFAULT_REPLIES["researcher"]
 
 
 @pytest.fixture
@@ -446,6 +505,19 @@ def evidenced_deps(graph_deps):
     from dataclasses import replace
 
     backend = CitingBackend()
+    return replace(
+        graph_deps,
+        backend=backend,
+        researcher=replace(graph_deps.researcher, backend=backend),
+    )
+
+
+@pytest.fixture
+def neighbour_reporting_deps(graph_deps):
+    """The same graph, with a researcher that reports a neighbouring CVE's advisory."""
+    from dataclasses import replace
+
+    backend = NeighbourReportingBackend()
     return replace(
         graph_deps,
         backend=backend,

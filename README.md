@@ -201,6 +201,16 @@ and the only one that requires finding the right *section* of the right
 document. Full method, latency cost and the sensitivity analysis are in
 [docs/evaluation.md](docs/evaluation.md).
 
+On today's corpus that harm is entirely one defect, which a live run found. The
+cross-encoder cannot see which advisory a question *named*: asked about
+Log4Shell, it ranked CVE-2021-45046's record — which opens by naming Log4Shell —
+above Log4Shell's own, and pushed Log4Shell's description and severity out of
+what the researcher reads. A stable partition after the reranker now puts the
+advisory about a named identifier first and leaves the reranker to choose
+between its sections. That returns identifier lookups to an MRR of 1.000 from
+0.945 and lifts remediation from 0.676 to 0.766: 11 of 80 queries better, none
+worse.
+
 ---
 
 ## Decision records
