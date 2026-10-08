@@ -1013,12 +1013,26 @@ all nine runs that filed the wrong advisory, so the escalation count could show
 neither this defect nor its fix. An escalation signal that fires on three runs
 in four carries almost no information; it is carried into M7.
 
-**Carried into M7: the unevidenced sentence overclaims.** "The corpus simply
-does not describe them" is printed for every unevidenced item, but the system
-only knows that nothing the researcher was shown survived as a citation: it
-read six chunks, not the corpus. It was false for both Cisco items. The same
-sentence now also follows an item whose only findings were set aside, and it is
-written twice, in `agents/supervisor.py` and `brief/payload.py`.
+**The unevidenced sentence overclaimed, and has been reworded.** "The corpus
+simply does not describe them" was printed for every unevidenced item, but the
+system only knows that nothing the researcher was shown survived as a
+citation: it read six chunks, not the corpus. It was false for both Cisco
+items, whose NVD records were in the snapshot the whole time. The same
+sentence had also come to follow an item whose only findings were *set aside*
+— real published evidence about the vulnerability next door, quoted in the
+gaps two lines above a sentence saying nothing was published about this one.
+
+Both artefacts now print one string from one function,
+`supervisor._unevidenced_statement`, which says that this run produced no
+cited evidence for the item, that no claim is therefore made about it beyond
+its scoring factors, and that it has not been shown to be low risk — and,
+where findings were set aside, which vulnerability the evidence turned out to
+be about instead. The item carries `set_aside_cve_ids` out of the research
+node so the brief reads that from the state rather than from its own prose.
+Two further disagreements between the artefacts fell out of writing it down:
+the brief named no unevidenced item at all when a run evidenced nothing, while
+the page's gaps named them all; and the brief's no-priority line called itself
+"a statement about the corpus" where the page already said "about this run".
 
 ### Log4Shell was evidenced by the wrong advisory in every whole-estate run
 
@@ -1118,10 +1132,11 @@ dressed as reasoning. Two cases failed on it (`abst-003`, `prio-005`).
 
 The fix was not to relax the check. Items with no surviving citation are now
 kept out of `ranking` entirely and named in a new `unevidenced` field and in
-the narrative: *"identified and ranked but carry no advisory text in this
-corpus… they have not been shown to be low risk; the corpus simply does not
-describe them."* They stay in `full_ranking`, because that ordering is computed
-from NVD, KEV and EPSS — structured feed data, not an advisory claim.
+the narrative, which then said *"identified and ranked but carry no advisory
+text in this corpus… the corpus simply does not describe them"* — a claim M6c
+measured as false and [reworded](#m6c-results). They stay in `full_ranking`,
+because that ordering is computed from NVD, KEV and EPSS — structured feed
+data, not an advisory claim.
 
 The fix is exercised rather than incidental: `CVE-2024-20353` lands in
 `unevidenced` on both runs, so the path is live and reproducible.

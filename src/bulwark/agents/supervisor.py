@@ -551,14 +551,32 @@ def _render_brief(state: TriageState, settings: Settings | None = None) -> str:
     lines.append("# What to do this week")
     lines.append("")
 
+    # Read once and printed in both branches. The page names every unevidenced
+    # item in its gaps whatever else the run produced; this brief used to name
+    # them only when something *was* evidenced, so a run that evidenced nothing
+    # produced two artefacts that disagreed about which vulnerabilities it had
+    # looked at — the page listing them, the brief silent.
+    unevidenced_statement = _unevidenced_statement(state)
+
     if not evidenced:
+        # "About this run", not about the corpus. This branch is reached when
+        # nothing the researcher was shown survived citation checking, which is
+        # a fact about what retrieval handed it and what it did with it. What
+        # the corpus holds is not in evidence here — see
+        # :func:`_unevidenced_statement`.
         lines.append(
             "No item in this run carried advisory evidence that survived citation checking, "
-            "so no priority is offered. That is a statement about the corpus, not about the "
+            "so no priority is offered. That is a statement about this run, not about the "
             "estate: nothing below has been shown to be low risk."
         )
+        if unevidenced_statement is not None:
+            lines.append("")
+            lines.append(unevidenced_statement)
     else:
         lines.extend(_executive_lines(state, evidenced, assessments, deprioritized, resolved))
+        if unevidenced_statement is not None:
+            lines.append("")
+            lines.append(unevidenced_statement)
         lines.append("")
         # Both halves are load-bearing and M6 briefly lost one of them. Saying
         # only what was assessed leaves the reader to assume the ranked items
@@ -1262,14 +1280,75 @@ def _executive_lines(
         # of the string, which turns CISA into cisa.
         lines.append("; ".join(parts) + ".")
 
-    unevidenced = [item for item in state.get("researched", []) if item["unevidenced"]]
-    if unevidenced:
-        lines.append("")
-        lines.append(
-            f"{len(unevidenced)} further item(s) were identified and ranked but carry no "
-            f"advisory text in this corpus, so no claim is made about them beyond their "
-            f"scoring factors: {', '.join(item['cve_id'] for item in unevidenced)}. They have "
-            f"not been shown to be low risk; the corpus simply does not describe them."
+    return lines
+
+
+def _unevidenced_items(state: TriageState) -> list[ResearchedItem]:
+    """The items the researcher was asked about and that came back with no citation."""
+    return [item for item in state.get("researched", []) if item["unevidenced"]]
+
+
+def _unevidenced_statement(state: TriageState) -> str | None:
+    """What a run may say about an item it produced no cited evidence for.
+
+    ``None`` when every researched item carries a citation, so a caller
+    appends nothing rather than printing a sentence about an empty set.
+
+    **It makes no claim about the corpus, and it used to.** The sentence here
+    read "they carry no advisory text in this corpus … the corpus simply does
+    not describe them", which is not a thing this system is in a position to
+    know: the researcher reads the chunks retrieval handed it, not the corpus,
+    and all that survives of a research call is whether anything came out of
+    it as a citation. M6c proved the old sentence false rather than
+    merely unsupported — CVE-2024-20353 and CVE-2025-20362 came back
+    unevidenced in every whole-estate run and the brief said the corpus did
+    not describe them, while both NVD records sat in the committed snapshot
+    the whole time, kept out of the six chunks by a reranker that preferred
+    other Cisco ASA records. An overclaim that happens to be true is still the
+    same defect; this one was not even true.
+
+    **One function, two artefacts.** The Markdown brief and the page's gaps
+    both print the string this returns, for the reason given in
+    :mod:`bulwark.brief.payload`: a second artefact of one run is a second
+    implementation of every figure in it, and two sentences hand-kept in step
+    are two sentences that eventually disagree without either being wrong on
+    its own terms.
+
+    Args:
+        state: A run that has reached the brief node.
+
+    Returns:
+        One paragraph naming the items and what is and is not known about
+        them, or ``None`` when there are none.
+    """
+    unevidenced = _unevidenced_items(state)
+    if not unevidenced:
+        return None
+
+    named = ", ".join(item["cve_id"] for item in unevidenced)
+    statement = (
+        f"{len(unevidenced)} further item(s) were identified and ranked, but this run "
+        f"produced no cited evidence for them, so no claim is made about them beyond "
+        f"their scoring factors: {named}. They have not been shown to be low risk; this "
+        f"run did not evidence them, which is a fact about the run and not about the "
+        f"vulnerabilities."
+    )
+
+    # An item whose findings were set aside is not an item nothing came back
+    # for, and saying so is the whole point of setting them aside rather than
+    # dropping them. Without this clause the sentence above reads as absence
+    # for an item whose research returned real, published evidence about the
+    # vulnerability next door.
+    set_aside = [item for item in unevidenced if item.get("set_aside_cve_ids")]
+    if set_aside:
+        pointers = "; ".join(
+            f"{item['cve_id']} returned evidence about "
+            f"{', '.join(item.get('set_aside_cve_ids', []))}"
+            for item in set_aside
+        )
+        statement += (
+            f" Evidence did come back for {len(set_aside)} of those and was set aside for "
+            f"being about a different vulnerability: {pointers}."
         )
 
-    return lines
+    return statement

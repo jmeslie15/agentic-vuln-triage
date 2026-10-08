@@ -135,10 +135,11 @@ def payload() -> BriefPayload:
             "Two hosts carry no attributed revenue figure, so nothing was costed for them.",
             # Appended by `build_payload` on a real run; carried here so the
             # fixture is shaped like something the builder would produce.
-            "3 further item(s) were identified and ranked but carry no advisory text in this "
-            "corpus, so no claim is made about them beyond their scoring factors: "
-            "CVE-2025-40001, CVE-2025-40002, CVE-2025-40003. They have not been shown to be "
-            "low risk; the corpus simply does not describe them.",
+            "3 further item(s) were identified and ranked, but this run produced no cited "
+            "evidence for them, so no claim is made about them beyond their scoring "
+            "factors: CVE-2025-40001, CVE-2025-40002, CVE-2025-40003. They have not been "
+            "shown to be low risk; this run did not evidence them, which is a fact about "
+            "the run and not about the vulnerabilities.",
         ],
         run_cost_usd=0.0,
         run_duration_seconds=4901.0,
@@ -440,7 +441,22 @@ def test_items_that_could_not_be_evidenced_are_counted_and_named(page, payload):
     assert "not been shown to be low risk" in above
 
     gaps = page[page.index('<section id="gaps">') : page.index('class="colophon"')]
-    assert "the corpus simply does not describe them" in _flat(gaps)
+    assert "this run did not evidence them" in _flat(gaps)
+
+
+def test_neither_half_of_the_page_claims_the_corpus_is_silent(page):
+    """What the page knows is what this run produced, and nothing beyond it.
+
+    The old copy said the unevidenced items "carry no advisory text in this
+    corpus" and that "the corpus simply does not describe them". The
+    researcher reads the chunks retrieval hands it, never the corpus, so
+    neither sentence was the page's to write — and M6c showed both were false
+    of CVE-2024-20353 and CVE-2025-20362, whose NVD records were in the
+    snapshot all along while the page said the corpus did not describe them.
+    """
+    flat = _flat(page)
+    assert "no advisory text in this corpus" not in flat
+    assert "the corpus simply does not describe" not in flat
 
 
 def test_the_builder_derives_the_unevidenced_gap_from_the_run():
@@ -450,6 +466,7 @@ def test_the_builder_derives_the_unevidenced_gap_from_the_run():
     items the run could not evidence — so a page that reports one without the
     other is reporting a run that did not happen.
     """
+    from bulwark.agents.supervisor import _unevidenced_statement
     from bulwark.brief.payload import _gaps, _unevidenced
 
     state = {
@@ -471,6 +488,9 @@ def test_the_builder_derives_the_unevidenced_gap_from_the_run():
     assert gaps[:1] == ["The planner could not place one item."]
     assert "CVE-2025-40001, CVE-2025-40003" in gaps[-1]
     assert "CVE-2025-40002" not in gaps[-1]
+    # The supervisor's sentence, not a reworded copy of it. Two artefacts of
+    # one run may not make two differently-worded claims about the same items.
+    assert gaps[-1] == _unevidenced_statement(state)
 
 
 # ---------------------------------------------------------------------------
@@ -483,6 +503,51 @@ def test_the_builder_derives_the_unevidenced_gap_from_the_run():
 # fixture tests cannot see the failure that matters: a payload built by hand
 # agrees with itself by construction, and the disagreements this project has
 # actually shipped were all between two things that were each self-consistent.
+
+
+def _assert_the_two_artefacts_agree_about_unevidenced_items(state, settings) -> str | None:
+    """Render both artefacts of one run and hold them to the same claim.
+
+    The sentence is the thing being checked, not the figures: a page that
+    names three items the brief never mentions, or that says of them something
+    the brief does not, reports a run that did not happen. Returns the
+    statement so a caller can go on to assert what is in it.
+    """
+    from bulwark.agents.supervisor import _render_brief, _unevidenced_statement
+    from bulwark.brief.payload import build_payload
+
+    payload = build_payload(state, settings=settings)
+    markdown = _render_brief(state, settings)
+    page = _flat(render_brief_page(payload, settings))
+
+    # Neither artefact may say what the corpus holds. The researcher reads the
+    # chunks retrieval handed it; what the corpus contains is not something
+    # this run measured, and in M6c the claim was false as well as unfounded.
+    for artefact, name in ((markdown, "brief"), (page, "page")):
+        assert "no advisory text in this corpus" not in artefact, name
+        assert "the corpus simply does not describe" not in artefact, name
+
+    statement = _unevidenced_statement(state)
+    if statement is None:
+        assert "produced no cited evidence" not in markdown
+        assert "produced no cited evidence" not in page
+        return None
+
+    # Verbatim in both, because it is one function's output in both.
+    assert statement in markdown
+    assert statement in page
+
+    above = _flat(_above_the_fold(page))
+    if payload.recommendations:
+        # The page's count-only summary of the same claim, in the form the
+        # no-identifiers rule allows above the fold.
+        assert "produced no cited evidence" in above
+        assert "not been shown to be low risk" in above
+    else:
+        # A page with no ranking at all makes the stronger version of the
+        # claim in its headline instead, and must still make it.
+        assert "nothing has been shown to be low risk" in above
+    return statement
 
 
 def test_the_page_and_the_markdown_brief_agree_about_the_same_run(evidenced_deps):
@@ -524,3 +589,69 @@ def test_the_page_and_the_markdown_brief_agree_about_the_same_run(evidenced_deps
     for entry in payload.deprioritized[: settings.deprioritized_items_shown]:
         assert entry.cve_ids[0] in page
         assert entry.cve_ids[0] in markdown
+
+    # And neither artefact invents a sentence about items it could not
+    # evidence when there are none: every item in this run carries a citation.
+    assert _assert_the_two_artefacts_agree_about_unevidenced_items(state, settings) is None
+
+
+def test_both_artefacts_point_at_set_aside_evidence_rather_than_implying_absence(
+    partly_neighbour_reporting_deps,
+):
+    """An item whose evidence was set aside is not an item nothing came back for.
+
+    This is the second route into the sentence, opened by `70f8f8e`: the
+    research node files only findings about the item's own CVE and sets the
+    rest aside, so an item can come back unevidenced with real published
+    evidence about the vulnerability next door sitting beside it in the gaps.
+    Saying "no cited evidence came out of this run for them" and stopping
+    there reads as absence for exactly the item the run has most in hand —
+    and the copy before this said the corpus did not describe it, two lines
+    above a gap quoting its neighbour's advisory.
+
+    The run is the shape M6c actually read: four items citing their own
+    advisories and one that came back about its neighbour, so the brief has a
+    ranking in it and the page renders its above-the-fold summary.
+    """
+    from bulwark.agents.graph import TriageGraph
+
+    settings = partly_neighbour_reporting_deps.settings
+    state, _ = TriageGraph(partly_neighbour_reporting_deps).run("What should we patch this week?")
+
+    evidenced = [item for item in state["researched"] if not item["unevidenced"]]
+    set_aside = [item for item in state["researched"] if item.get("set_aside_cve_ids")]
+    assert evidenced, "the other items should have cited their own advisories"
+    assert set_aside, "one item's findings should have been set aside"
+
+    statement = _assert_the_two_artefacts_agree_about_unevidenced_items(state, settings)
+    assert statement is not None
+    assert "was set aside for being about a different vulnerability" in statement
+    for item in set_aside:
+        assert f"{item['cve_id']} returned evidence about" in statement
+        for other in item["set_aside_cve_ids"]:
+            assert other in statement
+
+
+def test_a_run_that_evidenced_nothing_still_names_the_items_in_both_artefacts(
+    neighbour_reporting_deps,
+):
+    """The branch the brief used to skip entirely.
+
+    Every item in this run comes back unevidenced, so the brief takes its
+    no-priority path — which named none of them, while the page's gaps named
+    all of them. Two artefacts of one run disagreeing about which
+    vulnerabilities it had looked at, in the run where that is hardest to
+    notice because there is no ranking to read either one against.
+    """
+    from bulwark.agents.graph import TriageGraph
+
+    state, _ = TriageGraph(neighbour_reporting_deps).run("What should we patch this week?")
+
+    assert state["researched"], "the head should have been researched"
+    assert all(item["unevidenced"] for item in state["researched"])
+    statement = _assert_the_two_artefacts_agree_about_unevidenced_items(
+        state, neighbour_reporting_deps.settings
+    )
+    assert statement is not None
+    for item in state["researched"]:
+        assert item["cve_id"] in statement

@@ -19,6 +19,12 @@ no decision on it, which is exactly what a run that never reached a gate should
 look like. The bump is owed when a key is removed, renamed, or changes meaning,
 and none of those happened.
 
+**M7 added one key to :class:`ResearchedItem` and did not bump it either.**
+``set_aside_cve_ids`` is optional and absent from every state written before
+it, which reads correctly as "nothing was set aside for this item" — the thing
+such a run is in fact known to have done. Every site that reads it uses
+``.get``, because a key that old states lack is not a key the code may index.
+
 **The migration expectation.** Bump :data:`STATE_VERSION` whenever a key is
 removed, renamed, or changes meaning — adding an optional key does not need it,
 because old states read correctly with the new code. Loading a state whose
@@ -40,7 +46,7 @@ the last pass.
 from __future__ import annotations
 
 import operator
-from typing import Annotated, TypedDict
+from typing import Annotated, NotRequired, TypedDict
 
 # Imported for real rather than under ``TYPE_CHECKING``, and that is a
 # requirement rather than a style choice: LangGraph reads this schema with
@@ -114,6 +120,13 @@ class ResearchedItem(TypedDict):
     cvss_base_score: float
     #: Set when the researcher abstained or every claim it made was discarded.
     unevidenced: bool
+    #: CVE identifiers the research call returned evidence about instead of
+    #: this item's own, set aside rather than filed under it. Non-empty means
+    #: the item came back unevidenced because what came back was about
+    #: something else — a different fact from nothing coming back at all, and
+    #: the one the brief is entitled to state. Absent on states written before
+    #: this key existed, so read it with ``.get``.
+    set_aside_cve_ids: NotRequired[list[str]]
 
 
 class TriageState(TypedDict, total=False):

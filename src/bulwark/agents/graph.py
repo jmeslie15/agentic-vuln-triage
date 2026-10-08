@@ -463,6 +463,7 @@ class TriageGraph:
                         about_item.append(found)
                     else:
                         elsewhere.append(found)
+                set_aside_cve_ids = _set_aside_cve_ids(elsewhere)
                 if elsewhere:
                     set_aside.append(_set_aside_statement(breakdown.cve_id, elsewhere))
 
@@ -485,6 +486,15 @@ class TriageGraph:
                         epss_probability=breakdown.epss_probability,
                         cvss_base_score=breakdown.cvss_base_score,
                         unevidenced=not citations,
+                        # Carried on the item rather than left implicit in
+                        # the gap statement. The brief has to distinguish an
+                        # item nothing came back for from an item whose
+                        # evidence came back about something else, and those
+                        # are owed different sentences; recovering the
+                        # difference by parsing the gap prose would be reading
+                        # a sentence to get back a fact the graph had in hand
+                        # when it wrote it.
+                        set_aside_cve_ids=set_aside_cve_ids,
                     )
                 )
                 if run is not None:
@@ -1000,14 +1010,19 @@ def _question_for(finding: CorrelatedFinding) -> str:
     )
 
 
+def _set_aside_cve_ids(elsewhere: Sequence[Finding]) -> list[str]:
+    """The CVEs a research call returned evidence about instead of the item's own."""
+    return sorted({found.cve_id for found in elsewhere})
+
+
 def _set_aside_statement(cve_id: str, elsewhere: Sequence[Finding]) -> str:
     """Say which findings were not filed under an item, and why.
 
     Set aside rather than dropped silently: the finding survived validation and
     is real evidence about something, and an item that comes out unevidenced
-    with no explanation reads as a corpus that knows nothing about it.
+    with no explanation reads as nothing having been published about it.
     """
-    about = ", ".join(sorted({found.cve_id for found in elsewhere}))
+    about = ", ".join(_set_aside_cve_ids(elsewhere))
     cited = ", ".join(found.chunk_id for found in elsewhere)
     return (
         f"Research into {cve_id} returned evidence about {about} instead ({cited}). It was "

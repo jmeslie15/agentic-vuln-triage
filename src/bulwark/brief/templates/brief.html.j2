@@ -71,13 +71,21 @@
     {% if payload.unevidenced_count %}
     {# The count here and the identifiers at the foot of the page. Both halves
        are load-bearing: without the count the estate reads as smaller than it
-       is, and the identifiers cannot be above the fold. #}
+       is, and the identifiers cannot be above the fold.
+
+       What this says is about the run and not about the corpus, and it has to
+       keep saying only that: the researcher reads the chunks retrieval handed
+       it, never the corpus, so "no advisory text in this corpus" — which this
+       paragraph used to assert — is a claim no part of this system is in a
+       position to make. The named version of the sentence, with the reason it
+       is worded this way, is in `supervisor._unevidenced_statement`, and the
+       gaps section at the foot prints it verbatim. #}
     <p class="standfirst">
       A further {{ payload.unevidenced_count }}
       {{ payload.unevidenced_count | plural("item") }}
-      {{ "was" if payload.unevidenced_count == 1 else "were" }} identified and ranked but
-      {{ "carries" if payload.unevidenced_count == 1 else "carry" }} no advisory text in this
-      corpus, so no claim is made about
+      {{ "was" if payload.unevidenced_count == 1 else "were" }} identified and ranked, but this
+      run produced no cited evidence for
+      {{ "it" if payload.unevidenced_count == 1 else "them" }}, so no claim is made about
       {{ "it" if payload.unevidenced_count == 1 else "them" }} beyond the scoring factors.
       {{ "It has" if payload.unevidenced_count == 1 else "They have" }} not been shown to be low
       risk &mdash; {{ "it is" if payload.unevidenced_count == 1 else "they are" }} named at the

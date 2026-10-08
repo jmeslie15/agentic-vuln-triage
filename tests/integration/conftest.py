@@ -481,6 +481,58 @@ class NeighbourReportingBackend(GraphBackend):
         return DEFAULT_REPLIES["researcher"]
 
 
+class PartlyNeighbourReportingBackend(CitingBackend):
+    """A researcher that reports the neighbour's advisory for one item and cites the rest.
+
+    :class:`NeighbourReportingBackend` leaves a run with nothing evidenced at
+    all, which is a real shape and not the common one: the live failure M6c
+    read had Log4Shell's research come back about CVE-2021-45046 while four
+    other items cited their own advisories perfectly well. That run produces a
+    brief *with* a ranking in it and one item beside it that came back bare for
+    a reason the run knows — the state both artefacts have to describe the
+    same way.
+
+    It reports the neighbour for the first item it is asked about that has a
+    neighbouring advisory in front of it, and cites correctly from then on, so
+    exactly one item comes back unevidenced whatever order retrieval returns
+    and whichever CVEs the snapshot holds.
+    """
+
+    def __init__(self, **overrides: str) -> None:
+        """Remember which item the neighbour was reported for, so it happens once."""
+        super().__init__(**overrides)
+        self.reported_neighbour_for: str | None = None
+
+    def complete(self, *, system: str, user: str) -> str:
+        name = system.splitlines()[0].removeprefix("# ").split(" —")[0].strip().lower()
+        cve = None if name != "researcher" else _cve_asked_about(user)
+        if cve is None or self.reported_neighbour_for is not None:
+            return super().complete(system=system, user=user)
+
+        for block in _EVIDENCE_BLOCK.finditer(user):
+            about = [identifier.strip() for identifier in block["about"].split(",")]
+            neighbours = [identifier for identifier in about if identifier.startswith("CVE-")]
+            if neighbours and cve not in about:
+                self.reported_neighbour_for = cve
+                self.systems.append(name)
+                return json.dumps(
+                    {
+                        "answer": f"{neighbours[0]} is described by the cited advisory.",
+                        "abstained": False,
+                        "findings": [
+                            {
+                                "cve_id": neighbours[0],
+                                "claim": "described",
+                                "source_url": block["source_url"],
+                                "chunk_id": block["chunk_id"],
+                                "confidence": 0.9,
+                            }
+                        ],
+                    }
+                )
+        return super().complete(system=system, user=user)
+
+
 @pytest.fixture
 def graph_deps(golden_snapshot, graph_settings):
     """Dependencies for a whole-graph run, with every specialist scripted."""
@@ -518,6 +570,19 @@ def neighbour_reporting_deps(graph_deps):
     from dataclasses import replace
 
     backend = NeighbourReportingBackend()
+    return replace(
+        graph_deps,
+        backend=backend,
+        researcher=replace(graph_deps.researcher, backend=backend),
+    )
+
+
+@pytest.fixture
+def partly_neighbour_reporting_deps(graph_deps):
+    """The same graph, with one item's research coming back about its neighbour."""
+    from dataclasses import replace
+
+    backend = PartlyNeighbourReportingBackend()
     return replace(
         graph_deps,
         backend=backend,

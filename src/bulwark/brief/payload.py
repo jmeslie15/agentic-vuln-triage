@@ -32,6 +32,8 @@ from bulwark.agents.supervisor import (
     _deprioritized,
     _portfolio,
     _suppressing_factor,
+    _unevidenced_items,
+    _unevidenced_statement,
     _window_phrase,
 )
 from bulwark.config import Settings, get_settings
@@ -277,8 +279,13 @@ def build_payload(
 
 
 def _unevidenced(state: TriageState) -> list[ResearchedItem]:
-    """Items the researcher was asked about and could not evidence."""
-    return [item for item in state.get("researched", []) if item["unevidenced"]]
+    """Items the researcher was asked about and could not evidence.
+
+    The supervisor's own list, not a second comprehension over the same state:
+    the count in this page's headline and the count in the Markdown brief's
+    gap statement have to come out of one place to be the same count.
+    """
+    return _unevidenced_items(state)
 
 
 def _gaps(state: TriageState) -> list[str]:
@@ -293,17 +300,15 @@ def _gaps(state: TriageState) -> list[str]:
     The unevidenced items are appended here because they belong to the same
     question — what this run could not assess — and because the page cannot
     name them anywhere above the fold without printing CVE identifiers there.
+
+    The sentence itself is the supervisor's, verbatim, for the reason in this
+    module's docstring: the Markdown brief prints the same string, and a
+    reworded copy of it here would be a second claim about the same items.
     """
     gaps = list(dict.fromkeys(state.get("gaps", [])))
-    unevidenced = _unevidenced(state)
-    if unevidenced:
-        named = ", ".join(item["cve_id"] for item in unevidenced)
-        gaps.append(
-            f"{len(unevidenced)} further item(s) were identified and ranked but carry no "
-            f"advisory text in this corpus, so no claim is made about them beyond their "
-            f"scoring factors: {named}. They have not been shown to be low risk; the corpus "
-            f"simply does not describe them."
-        )
+    statement = _unevidenced_statement(state)
+    if statement is not None:
+        gaps.append(statement)
     return gaps
 
 
